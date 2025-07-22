@@ -1,90 +1,51 @@
-# Xcode
-#
-# gitignore contributors: remember to update Global/Xcode.gitignore, Objective-C.gitignore & Swift.gitignore
+#===========================
+# Xcode 관련 무시 파일들
+#===========================
 
-## User settings
+# 빌드 결과물 (Xcode가 생성)
+build/
+
+# 파생 데이터 (컴파일 캐시 등, 자동 생성됨)
+DerivedData/
+
+# 사용자 설정 파일 (개인마다 다름, 충돌 방지)
+*.xcuserstate
 xcuserdata/
 
-## compatibility with Xcode 8 and earlier (ignoring not required starting Xcode 9)
-*.xcscmblueprint
-*.xccheckout
+# 사용자 별 UI 상태 (편집기 탭 등 개인화된 설정)
+*.xcworkspace/xcuserdata/
 
-## compatibility with Xcode 3 and earlier (ignoring not required starting Xcode 4)
-build/
-DerivedData/
-*.moved-aside
+# 사용자 작업 공간 (개인 설정, 공유 불필요)
 *.pbxuser
-!default.pbxuser
 *.mode1v3
-!default.mode1v3
 *.mode2v3
-!default.mode2v3
 *.perspectivev3
-!default.perspectivev3
 
-## Obj-C/Swift specific
-*.hmap
+# SwiftUI 미리보기 관련 캐시
+PreviewContent/
 
-## App packaging
-*.ipa
-*.dSYM.zip
-*.dSYM
-
-## Playgrounds
-timeline.xctimeline
-playground.xcworkspace
-
-# Swift Package Manager
-#
-# Add this line if you want to avoid checking in source code from Swift Package Manager dependencies.
-# Packages/
-# Package.pins
-# Package.resolved
-# *.xcodeproj
-#
-# Xcode automatically generates this directory with a .xcworkspacedata file and xcuserdata
-# hence it is not needed unless you have added a package configuration file to your project
-# .swiftpm
-
+# Swift 패키지 매니저가 생성하는 디렉토리
+.swiftpm/
 .build/
+Packages/
 
-# CocoaPods
-#
-# We recommend against adding the Pods directory to your .gitignore. However
-# you should judge for yourself, the pros and cons are mentioned at:
-# https://guides.cocoapods.org/using/using-cocoapods.html#should-i-check-the-pods-directory-into-source-control
-#
-# Pods/
-#
-# Add this line if you want to avoid checking in source code from the Xcode workspace
-# *.xcworkspace
+#===========================
+# Firebase 관련 무시 파일들
+#===========================
 
-# Carthage
-#
-# Add this line if you want to avoid checking in source code from Carthage dependencies.
-# Carthage/Checkouts
+# 민감 정보가 담긴 Firebase 설정 파일
+GoogleService-Info.plist
 
-Carthage/Build/
+# Firebase 로그 파일
+*.log
 
-# Accio dependency management
-Dependencies/
-.accio/
+#===========================
+# 기타 무시 파일들
+#===========================
 
-# fastlane
-#
-# It is recommended to not store the screenshots in the git repo.
-# Instead, use fastlane to re-generate the screenshots whenever they are needed.
-# For more information about the recommended setup visit:
-# https://docs.fastlane.tools/best-practices/source-control/#source-control
+# macOS에서 생성하는 숨김 파일
+.DS_Store
 
-fastlane/report.xml
-fastlane/Preview.html
-fastlane/screenshots/**/*.png
-fastlane/test_output
-
-# Code Injection
-#
-# After new code Injection tools there's a generated folder /iOSInjectionProject
-# https://github.com/johnno1962/injectionforxcode
-
-iOSInjectionProject/
+# vim 등 편집기에서 생성하는 임시 파일
+*.swp
+*.swo
