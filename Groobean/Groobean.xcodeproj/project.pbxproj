@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		63B70B182E322D7E00AAA993 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 63B70B172E322D7E00AAA993 /* Kingfisher */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		64C067CA2E2F4C1700906F80 /* Groobean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Groobean.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				63B70B182E322D7E00AAA993 /* Kingfisher in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +70,7 @@
 			);
 			name = Groobean;
 			packageProductDependencies = (
+				63B70B172E322D7E00AAA993 /* Kingfisher */,
 			);
 			productName = Groobean;
 			productReference = 64C067CA2E2F4C1700906F80 /* Groobean.app */;
@@ -94,6 +100,9 @@
 			);
 			mainGroup = 64C067C12E2F4C1700906F80;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				63B70B162E322D7E00AAA993 /* XCRemoteSwiftPackageReference "Kingfisher" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 64C067CB2E2F4C1700906F80 /* Products */;
 			projectDirPath = "";
@@ -252,6 +261,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -283,6 +293,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -328,6 +339,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		63B70B162E322D7E00AAA993 /* XCRemoteSwiftPackageReference "Kingfisher" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/onevcat/Kingfisher.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.5.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		63B70B172E322D7E00AAA993 /* Kingfisher */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 63B70B162E322D7E00AAA993 /* XCRemoteSwiftPackageReference "Kingfisher" */;
+			productName = Kingfisher;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 64C067C22E2F4C1700906F80 /* Project object */;
 }
