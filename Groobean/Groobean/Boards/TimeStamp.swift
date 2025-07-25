@@ -36,7 +36,10 @@ extension Date {
             return "\(hour)시간 전"
         }
         if let minute = components.minute, minute >= 1 {
-            return "\(minute) 분\(minute > 1 ? "초" : "") 전"
+            return "\(minute)분 전"
+        }
+        if let second = components.second, second >= 1 {
+            return "\(second)초 전"
         }
         return "지금"
     }

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct BoardListCellView: View {
+struct BoardCommentListCellView: View {
     let thread: GrooBeanModel
     
     var onLikeTapped: (() -> Void)?
@@ -101,7 +101,7 @@ struct BoardListCellView: View {
 
 struct BoardListCellView_Previews: PreviewProvider {
     static var previews: some View {
-        BoardListCellView(thread: dev.thread)
+        BoardCommentListCellView(thread: dev.thread)
             .previewLayout(.sizeThatFits)
             .padding()
     }
