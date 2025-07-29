@@ -49,3 +49,4 @@ GoogleService-Info.plist
 # vim 등 편집기에서 생성하는 임시 파일
 *.swp
 *.swo
+Groobean/Groobean/GoogleService-Info.plist
