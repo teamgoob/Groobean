@@ -9,13 +9,16 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        switch AuthManager.shared.isLoggedIn {
+        case nil:
+            LoginCheckingView()
+        case true:
+            MainTabView()
+        case false:
+            LoginView()
+        case .some(_):
+            LoginCheckingView()
         }
-        .padding()
     }
 }
 
