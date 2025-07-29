@@ -9,7 +9,9 @@ import SwiftUI
 
 struct LoginCheckingView: View {
     var body: some View {
-        Text("loading...")
+        Constants.Images.mainImage
+            .resizable()
+            .frame(width: 300, height: 300)
     }
 }
 

@@ -21,6 +21,13 @@ public struct Constants {
         private init() {}
     }
     
+    // MARK: - 이미지
+    struct Images {
+        static let mainImage = Image("kongdol")
+        
+        private init() {}
+    }
+    
     // MARK: - 글꼴
     struct Fonts {
         
