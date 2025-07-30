@@ -9,21 +9,73 @@ import SwiftUI
 
 // MARK: - 로그인 화면
 struct LoginView: View {
+    // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
+    @State var loginViewModel = LoginViewModel()
     
     var body: some View {
-        Text("Login View")
-            .navigationBarBackButtonHidden()
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .tint(Constants.Colors.tintColor)
-                    }
+        VStack {
+            Spacer()
+            // 콩돌이 이미지
+            Constants.Images.mainImage
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 100)
+                .shadow(radius: 5, y: 5)
+            
+            // 이메일, 비밀번호 입력 필드
+            VStack(spacing: 20) {
+                // 이메일 입력 텍스트필드
+                VStack(alignment: .leading) {
+                    Text("Email")
+                        .padding(.horizontal, 20)
+                    TextField("이메일 입력", text: $loginViewModel.email)
+                        .padding()
+                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                        .padding(.horizontal)
+                }
+                // 비밀번호 입력 텍스트필드
+                VStack(alignment: .leading) {
+                    Text("Password")
+                        .padding(.horizontal, 20)
+                    SecureField("비밀번호 입력", text: $loginViewModel.password)
+                        .padding()
+                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                        .padding(.horizontal)
                 }
             }
+            .padding(.vertical)
+            Spacer()
+            // 로그인 버튼
+            Button {
+                // 로그인 기능 구현
+                print("로그인 버튼 클릭")
+            } label: {
+                Text("로그인")
+                    .foregroundStyle(Constants.Colors.textColor)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(Constants.Colors.primaryColor)
+                    .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton))
+                    .padding(.horizontal)
+            }
+        }
+        .padding(.vertical)
+        // 커스텀 돌아가기 버튼 적용
+        .navigationBarBackButtonHidden()
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .tint(Constants.Colors.tintColor)
+                }
+            }
+        }
     }
 }
 

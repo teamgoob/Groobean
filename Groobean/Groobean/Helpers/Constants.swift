@@ -39,6 +39,8 @@ public struct Constants {
     
     // MARK: - 크기
     struct Sizes {
+        // 외곽선 두께
+        static let borderLineWidth: CGFloat = 2
         
         private init() {}
     }
