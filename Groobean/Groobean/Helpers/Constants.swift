@@ -17,12 +17,15 @@ public struct Constants {
         static let backgroundColor = Color(.white)
         // 앱 텍스트 색상
         static let textColor = Color("#333333")
+        // 앱 tint 색상
+        static let tintColor = Color("#333333")
         
         private init() {}
     }
     
     // MARK: - 이미지
     struct Images {
+        // 콩돌이 이미지
         static let mainImage = Image("kongdol")
         
         private init() {}
@@ -42,6 +45,20 @@ public struct Constants {
     
     // MARK: - 여백
     struct Spacing {
+        
+        private init() {}
+    }
+    
+    // MARK: - 곡률
+    struct CornerRadius {
+        // 텍스트필드 곡률
+        static let textField: CGFloat = 10
+        // 박스 형태 블럭 곡률
+        static let block: CGFloat = 17
+        // 박스 내 작은 버튼 곡률
+        static let smallButton: CGFloat = 5
+        // 좌우로 긴 버튼 곡률
+        static let longButton: CGFloat = 15
         
         private init() {}
     }

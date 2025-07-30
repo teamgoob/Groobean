@@ -7,9 +7,23 @@
 
 import SwiftUI
 
+// MARK: - 회원 가입 화면
 struct SignUpView: View {
+    @Environment(\.dismiss) var dismiss
+    
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        Text("SignUpView")
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .tint(Constants.Colors.tintColor)
+                    }
+                }
+            }
     }
 }
 

@@ -7,9 +7,23 @@
 
 import SwiftUI
 
+// MARK: - 로그인 화면
 struct LoginView: View {
+    @Environment(\.dismiss) var dismiss
+    
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        Text("Login View")
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .tint(Constants.Colors.tintColor)
+                    }
+                }
+            }
     }
 }
 
