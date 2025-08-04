@@ -14,7 +14,7 @@ import PhotosUI
  ViewModel 필요
  
 */
-struct ProfileImageChangingView: View {
+struct ProfileChangingView: View {
     
     @State private var newNickname: String = ""
     @State private var new: String = ""
@@ -117,5 +117,5 @@ struct ProfileImageChangingView: View {
 }
 
 #Preview {
-    ProfileImageChangingView()
+    ProfileChangingView()
 }
