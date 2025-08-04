@@ -10,10 +10,38 @@ import SwiftUI
 
 struct ProfileSettingView: View {
     
+    private let sections: [SettingSection] = [
+        // 기본 설정 섹션
+        SettingSection(title: "기본 설정", items: [
+            SettingItem(title: "프로필 정보 변경", destination: AnyView(ProfileChangingView())),
+            SettingItem(title: "그룹별 설정 변경", destination: AnyView(GroupListView())),
+            SettingItem(title: "새로운 그룹 생성", destination: AnyView(GroupCreatingView()))
+        ]),
+        
+        // 앱 설정 섹션
+        SettingSection(title: "앱 설정", items: [
+            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
+            SettingItem(title: "서비스 공지사항", destination: AnyView(ProgressView())),
+            SettingItem(title: "개인정보 처리방침", destination: AnyView(ProgressView())),
+            SettingItem(title: "앱 정보", destination: AnyView(ProgressView())),
+            SettingItem(title: "FAQ/Feedback", destination: AnyView(ProgressView())),
+        ]),
+        
+        // 로그아웃
+        SettingSection(title: "", items: [
+            SettingItem(title: "로그아웃", destination: AnyView(ProgressView()))
+        ]),
+        
+        // 회원탈퇴
+        SettingSection(title: "", items: [
+            SettingItem(title: "회원탈퇴", destination: AnyView(ProgressView()))
+        ])
+    ]
+    
     var body: some View {
         NavigationStack {
             ScrollView {
-                // 네비바 배경
+                // 고무줄 네비게이션바
                 ZStack(alignment: .top) {
                     GeometryReader { geo in
                         Constants.Colors.primaryColor
@@ -36,269 +64,59 @@ struct ProfileSettingView: View {
                 .padding(.bottom, 30)
                 
                 // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
-                VStack(spacing: 32) {
-                    // MARK: - 섹션 1
-                    VStack(spacing: 8) {
-                        Text("기본 설정")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.leading, 10)
-                        
-                        VStack(spacing: 1) {
-                            NavigationLink {
-                                ProfileImageChangingView()
-                            } label: {
-                                HStack {
-                                    Text("프로필 사진 변경")
-                                        .foregroundColor(.black)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("닉네임 변경")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                                                        
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("자기 소개 변경")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("그룹별 설정 변경")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("새로운 그룹 생성")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                        }
-                        .background(Color(UIColor.systemGray5))
-                        .cornerRadius(10)
-                        .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
-                        .padding(.horizontal)
-                        
-                    }
-                    
-                    
-                    
-                    
-                    // MARK: - 섹션 2
-                    VStack(spacing: 8) {
-                        Text("앱 설정")
+                VStack(spacing: 8) {
+                    ForEach(sections) { section in
+                        Text(section.title)
                             .font(.caption)
                             .foregroundColor(.gray)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal)
                             .padding(.leading, 10)
                         VStack(spacing: 1) {
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("앱 알림 설정")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
+                            ForEach(section.items) { item in
+                                
+                                NavigationLink {
+                                    item.destination
+                                } label: {
+                                    HStack {
+                                        if item.title == "회원탈퇴" {
+                                            Text(item.title)
+                                                .foregroundColor(.red)
+                                        } else {
+                                            Text(item.title)
+                                                .foregroundColor(Constants.Colors.textColor)
+                                        }
+
+                                        Spacer()
+                                        
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(.gray)
+                                    }
+                                    .padding()
+                                    .background(Constants.Colors.backgroundColor)
                                 }
-                                .padding()
-                                .background(.white)
                             }
                             
-                            NavigationLink {
-                                // MARK: [Note] - 웹뷰(PrivacyPolicyView())
-//                                PrivacyPolicyView()
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("개인정보 처리방침")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                // MARK: [Note] - 웹뷰(FAQFeedbackView())
-//                                FAQFeedbackView()
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("FAQ / 피드백")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("앱 정보")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
-                            
-                            NavigationLink {
-                                // MARK: [Note] - 웹뷰(NoticeView())
-//                                NoticeView()
-                                ProgressView()
-                            } label: {
-                                HStack {
-                                    Text("공지사항")
-                                        .foregroundColor(Constants.Colors.textColor)
-                                    
-                                    Spacer()
-                                    
-                                    Image(systemName: "chevron.right")
-                                        .foregroundColor(.gray)
-                                }
-                                .padding()
-                                .background(.white)
-                            }
                         }
                         .background(Color(UIColor.systemGray5))
                         .cornerRadius(10)
                         .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
                         .padding(.horizontal)
+                        .padding(.bottom, 20)
                     }
-                    
-                    // MARK: - 섹션 3(로그아웃)
-                    VStack(spacing: 1) {
-                        NavigationLink {
-                            ProgressView()
-                        } label: {
-                            HStack {
-                                Text("로그아웃")
-                                    .foregroundStyle(Constants.Colors.textColor)
-                                
-                                Spacer()
-                                
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.gray)
-                            }
-                            .padding()
-                            .background(.white)
-                        }
-                    }
-                    .background(Color(UIColor.systemGray5))
-                    .cornerRadius(10)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
-                    .padding(.top, 50)
-                    .padding(.horizontal)
-                    
-                    // MARK: - 섹션 4(회원탈퇴)
-                    VStack(spacing: 1) {
-                        NavigationLink {
-                            ProgressView()
-                        } label: {
-                            HStack {
-                                Text("회원탈퇴")
-                                    .foregroundStyle(.red)
-                                    .fontWeight(.semibold)
-                                
-                                Spacer()
-                                
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.gray)
-                            }
-                            .padding()
-                            .background(.white)
-                        }
-                    }
-                    .background(Color(UIColor.systemGray5))
-                    .cornerRadius(10)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
-                    .padding(.horizontal)
                 }
-                .padding(.vertical, 20)
+                .padding(.bottom, 100)
             }
         }
+        
     }
 }
-    
+
+
+
 
 
 #Preview {
     ProfileSettingView()
 }
-
-
-
