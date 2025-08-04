@@ -116,6 +116,18 @@ struct ProfileSettingView: View {
 
 
 
+// MARK: - 해당 파일에서만 사용하는 데이터 모델 구조체
+private struct SettingItem: Identifiable {
+    let id = UUID()
+    let title: String
+    let destination: AnyView
+}
+
+private struct SettingSection: Identifiable {
+    let id = UUID()
+    let title: String
+    let items: [SettingItem]
+}
 
 #Preview {
     ProfileSettingView()
