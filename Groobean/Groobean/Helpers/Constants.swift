@@ -47,4 +47,21 @@ public struct Constants {
     }
     
     private init() {}
+    
+    // MARK: - 커스텀 Shape
+    struct RoundedCornerShape: Shape {
+        // 원하는 모서리만 raidus 적용
+        var radius: CGFloat = 30
+        var corners: UIRectCorner = .allCorners
+        
+        func path(in rect: CGRect) -> Path {
+            let path = UIBezierPath(
+                roundedRect: rect,
+                byRoundingCorners: corners,
+                cornerRadii: CGSize(width: radius, height: radius)
+            )
+            return Path(path.cgPath)
+        }
+    }
+
 }
