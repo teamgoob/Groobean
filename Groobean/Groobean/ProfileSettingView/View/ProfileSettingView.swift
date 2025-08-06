@@ -9,6 +9,8 @@ import SwiftUI
 
 
 struct ProfileSettingView: View {
+    // MARK: [Note] - ViewModel 구현 후 수정 필요
+    @State var userData: UserData = UserData.dummys[0]
     
     private let sections: [SettingSection] = [
         // 기본 설정 섹션
@@ -111,20 +113,59 @@ struct ProfileSettingView: View {
         }
         
     }
+    
+    @ViewBuilder
+    private func viewFor(_ destination: SettingDestination) -> some View {
+        switch destination {
+        case .profileChanging:
+            ProfileChangingView(userData: self.$userData)
+        case .groupSetting:
+            GroupListView(userData: $userData)
+        case .createGroup:
+            GroupCreatingView()
+        case .notice:
+            ProgressView()
+        case .privacyPolicy:
+            ProgressView()
+        case .appInfo:
+            ProgressView()
+        case .faqFeedback:
+            ProgressView()
+        case .logout:
+            ProgressView()
+        case .deleteAccount:
+            ProgressView()
+        }
+    }
 }
 
+// MARK: - 해당 파일에서만 사용하는 열거형, 구조체 (SettingDestination, SettingItem, SettingSection)
+// 리스트에서 각 셀마다 넘어갈 뷰를 직접 가지지 않고 enum으로 처리
+private enum SettingDestination: String, Identifiable {
+    case profileChanging
+    case groupSetting
+    case createGroup
+    case notice
+    case appInfo
+    case faqFeedback
+    case privacyPolicy
+    case logout
+    case deleteAccount
+    
+    var id: String { self.rawValue }
+    
+}
 
-
-
-// MARK: - 해당 파일에서만 사용하는 데이터 모델 구조체
+// 각 셀 마다 넘어갈 뷰를 enum타입으로 가지고 셀의 제목을 가지기 위한 구조체
 private struct SettingItem: Identifiable {
-    let id = UUID()
+    let id = UUID()         //foreach 사용을 위한 id 프로퍼티
     let title: String
-    let destination: AnyView
+    let destination: SettingDestination
 }
 
+// 설정 리스트를 섹션 별로 분리하기 위한 구조체
 private struct SettingSection: Identifiable {
-    let id = UUID()
+    let id = UUID()         // foreach 사용을 위한 id 프로퍼티
     let title: String
     let items: [SettingItem]
 }
