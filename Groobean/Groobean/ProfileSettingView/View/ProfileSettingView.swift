@@ -12,33 +12,34 @@ struct ProfileSettingView: View {
     // MARK: [Note] - ViewModel 구현 후 수정 필요
     @State var userData: UserData = UserData.dummys[0]
     
-    private let sections: [SettingSection] = [
+    
+    private var sections: [SettingSection] {[
         // 기본 설정 섹션
         SettingSection(title: "기본 설정", items: [
-            SettingItem(title: "프로필 정보 변경", destination: AnyView(ProfileChangingView())),
-            SettingItem(title: "그룹별 설정 변경", destination: AnyView(GroupListView())),
-            SettingItem(title: "새로운 그룹 생성", destination: AnyView(GroupCreatingView()))
+            SettingItem(title: "프로필 정보 변경", destination: .profileChanging),
+            SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
+            SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
         ]),
         
         // 앱 설정 섹션
         SettingSection(title: "앱 설정", items: [
-            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
-            SettingItem(title: "서비스 공지사항", destination: AnyView(ProgressView())),
-            SettingItem(title: "개인정보 처리방침", destination: AnyView(ProgressView())),
-            SettingItem(title: "앱 정보", destination: AnyView(ProgressView())),
-            SettingItem(title: "FAQ/Feedback", destination: AnyView(ProgressView())),
+            //            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
+            SettingItem(title: "서비스 공지사항", destination: .notice),
+            SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy),
+            SettingItem(title: "앱 정보", destination: .appInfo),
+            SettingItem(title: "FAQ/Feedback", destination: .faqFeedback),
         ]),
         
         // 로그아웃
         SettingSection(title: "", items: [
-            SettingItem(title: "로그아웃", destination: AnyView(ProgressView()))
+            SettingItem(title: "로그아웃", destination: .logout)
         ]),
         
         // 회원탈퇴
         SettingSection(title: "", items: [
-            SettingItem(title: "회원탈퇴", destination: AnyView(ProgressView()))
+            SettingItem(title: "회원탈퇴", destination: .deleteAccount)
         ])
-    ]
+    ]}
     
     var body: some View {
         NavigationStack {
@@ -59,7 +60,8 @@ struct ProfileSettingView: View {
                             .font(.title3)
                             .foregroundStyle(Constants.Colors.textColor)
                             .bold()
-                        ProfileView()
+                        //                        ProfileView()
+                        ProfileView(userData: $userData)
                             .padding(.top, 5)
                     }
                 }
@@ -76,29 +78,60 @@ struct ProfileSettingView: View {
                             .padding(.leading, 10)
                         VStack(spacing: 1) {
                             ForEach(section.items) { item in
-                                
-                                NavigationLink {
-                                    item.destination
-                                } label: {
-                                    HStack {
-                                        if item.title == "회원탈퇴" {
-                                            Text(item.title)
-                                                .foregroundColor(.red)
-                                        } else {
+                                if item.title == "로그아웃" {
+                                    Button {
+                                        showAlert = true
+                                    } label: {
+                                        HStack {
+                                            
                                             Text(item.title)
                                                 .foregroundColor(Constants.Colors.textColor)
+                                            Spacer()
+                                            
+                                            Image(systemName: "chevron.right")
+                                                .foregroundColor(.gray)
                                         }
-
-                                        Spacer()
-                                        
-                                        Image(systemName: "chevron.right")
-                                            .foregroundColor(.gray)
+                                        .padding()
+                                        .background(Constants.Colors.backgroundColor)
+                                        .alert("로그아웃", isPresented: $showAlert) {
+                                            Button("로그아웃", role: .destructive) {
+                                                Task {
+                                                    print("탈퇴 처리 실행")
+                                                    // AuthManager에서  로그아웃하는 메서드 필요
+                                                    print("탈퇴 처리 실행")
+                                                }
+                                            }
+                                            Button("취소", role: .cancel) {
+                                                print("취소 선택됨")
+                                            }
+                                        } message: {
+                                            Text("로그아웃 하시겠습니까?")
+                                        }
                                     }
-                                    .padding()
-                                    .background(Constants.Colors.backgroundColor)
+                                } else {
+                                    let destinationView = viewFor(item.destination)
+                                    NavigationLink {
+                                        destinationView
+                                    } label: {
+                                        HStack {
+                                            if item.title == "회원탈퇴" {
+                                                Text(item.title)
+                                                    .foregroundColor(.red)
+                                            } else {
+                                                Text(item.title)
+                                                    .foregroundColor(Constants.Colors.textColor)
+                                            }
+                                            
+                                            Spacer()
+                                            
+                                            Image(systemName: "chevron.right")
+                                                .foregroundColor(.gray)
+                                        }
+                                        .padding()
+                                        .background(Constants.Colors.backgroundColor)
+                                    }
                                 }
                             }
-                            
                         }
                         .background(Color(UIColor.systemGray5))
                         .cornerRadius(10)
@@ -111,7 +144,7 @@ struct ProfileSettingView: View {
                 .padding(.bottom, 100)
             }
         }
-        
+        .tint(.black)
     }
     
     @ViewBuilder
