@@ -61,8 +61,10 @@ struct SignUpView: View {
             Spacer()
             // 회원 가입 버튼
             Button {
-                // 회원 가입 기능 구현
-                print("회원 가입 버튼 클릭")
+                // 회원 가입 메서드 호출
+                Task {
+                    await signUpViewModel.createUser()
+                }
             } label: {
                 Text("회원 가입")
                     .foregroundStyle(Constants.Colors.textColor)
