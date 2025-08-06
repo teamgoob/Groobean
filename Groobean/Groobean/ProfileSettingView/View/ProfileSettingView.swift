@@ -12,6 +12,7 @@ struct ProfileSettingView: View {
     // MARK: [Note] - ViewModel 구현 후 수정 필요
     @State var userData: UserData = UserData.dummys[0]
     
+    @State private var showLogoutAlert = false
     
     private var sections: [SettingSection] {[
         // 기본 설정 섹션
