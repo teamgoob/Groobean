@@ -19,15 +19,56 @@ struct GroupData: Codable, Identifiable {
     
 
     
-    // MARK: - 프리뷰 및 테스트용 더미 데이터
+}
+
+// MARK: - 프리뷰 및 테스트용 더미 데이터
+extension GroupData {
     static let dummy = GroupData(
-        id: UUID().uuidString,
-        name: "iOS 개발자 그룹",
-        ownerId: "user1",
-        members: ["user1", "user2", "user3", "user4", "user5", "user6", "user7", "user8", "user9", "user10"],
+        id: "DummyGroupId1",
+        name: "더미그룹1",
+        ownerId: "DummyUser1",
+        members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
         description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
         createdAt: Date()
     )
     
-
+    
+    
+    static let dummys: Dictionary<String, GroupData> = [
+        "DummyGroupId1" : GroupData(
+            id: "DummyGroupId1",
+            name: "더미그룹1",
+            ownerId: "DummyUser1",
+            members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
+            description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
+            createdAt: Date()
+        ),
+        
+        "DummyGroupId2" : GroupData(
+            id: "DummyGroupId2",
+            name: "더미그룹2",
+            ownerId: "DummyUser1",
+            members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
+            description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
+            createdAt: Date()
+        ),
+        
+        "DummyGroupId3" : GroupData(
+            id: "DummyGroupId3",
+            name: "더미그룹3",
+            ownerId: "DummyUser2",
+            members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
+            description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
+            createdAt: Date()
+        ),
+        
+        "DummyGroupId4" : GroupData(
+            id: "DummyGroupId4",
+            name: "더미그룹4",
+            ownerId: "DummyUser2",
+            members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
+            description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
+            createdAt: Date()
+        )
+    ]
 }
