@@ -19,6 +19,10 @@ public struct Constants {
         static let textColor = Color("#333333")
         // 앱 tint 색상
         static let tintColor = Color("#333333")
+        // 연회색
+        static let lightGrayColor = Color("#777777")
+        // 빨간색
+        static let redColor = Color("#FF6666")
         
         private init() {}
     }
