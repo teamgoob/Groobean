@@ -53,6 +53,6 @@ struct CircularProfileImageView: View {
 
 struct CircularProfileImageView_Previews: PreviewProvider {
     static var previews: some View {
-        CircularProfileImageView(profileImageUrl: dev.user.profileImageUrl, size: .medium)
+        CircularProfileImageView(profileImageUrl: nil, size: .medium)
     }
 }

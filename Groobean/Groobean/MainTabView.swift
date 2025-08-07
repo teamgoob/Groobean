@@ -17,7 +17,7 @@ struct MainTabView: View {
                     Image(systemName: "house")
                 }
             // 공지 / 게시글 탭
-            Text("Notification & Post List View")
+            PostListView()
                 .tabItem {
                     Image(systemName: "clipboard")
                 }
