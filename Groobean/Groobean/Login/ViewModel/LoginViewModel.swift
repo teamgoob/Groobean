@@ -13,4 +13,18 @@ import Foundation
 final class LoginViewModel {
     var email = ""
     var password = ""
+    
+    // MARK: - 로그인 기능
+    // AuthManager의 signIn 메서드 호출
+    // 메서드 호출 후, 입력된 로그인 정보 삭제
+    func signIn() async {
+        await AuthManager.shared.signIn(email: email, password: password)
+        clearLoginInfo()
+    }
+    
+    // 현재 LoginViewModel에 저장된 정보 삭제
+    private func clearLoginInfo() {
+        email = ""
+        password = ""
+    }
 }

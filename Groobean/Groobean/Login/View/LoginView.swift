@@ -31,6 +31,7 @@ struct LoginView: View {
                     Text("Email")
                         .padding(.horizontal, 20)
                     TextField("이메일 입력", text: $loginViewModel.email)
+                        .textInputAutocapitalization(.never)
                         .padding()
                         .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                             .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
@@ -41,6 +42,7 @@ struct LoginView: View {
                     Text("Password")
                         .padding(.horizontal, 20)
                     SecureField("비밀번호 입력", text: $loginViewModel.password)
+                        .textInputAutocapitalization(.never)
                         .padding()
                         .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                             .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
@@ -51,8 +53,10 @@ struct LoginView: View {
             Spacer()
             // 로그인 버튼
             Button {
-                // 로그인 기능 구현
-                print("로그인 버튼 클릭")
+                // 로그인 메서드 호출
+                Task {
+                    await loginViewModel.signIn()
+                }
             } label: {
                 Text("로그인")
                     .foregroundStyle(Constants.Colors.textColor)
