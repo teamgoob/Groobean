@@ -10,7 +10,7 @@ import SwiftUI
 
 struct ProfileSettingView: View {
     // MARK: [Note] - ViewModel 구현 후 수정 필요
-    @State var userData: UserData = UserData.dummys[0]
+    @State var userData: UserData = UserData.dummys[4]
     
     @State private var showLogoutAlert = false
     
@@ -81,7 +81,7 @@ struct ProfileSettingView: View {
                             ForEach(section.items) { item in
                                 if item.title == "로그아웃" {
                                     Button {
-                                        showAlert = true
+                                        showLogoutAlert = true
                                     } label: {
                                         HStack {
                                             
@@ -94,12 +94,14 @@ struct ProfileSettingView: View {
                                         }
                                         .padding()
                                         .background(Constants.Colors.backgroundColor)
-                                        .alert("로그아웃", isPresented: $showAlert) {
+                                        .alert("로그아웃", isPresented: $showLogoutAlert) {
                                             Button("로그아웃", role: .destructive) {
                                                 Task {
-                                                    print("탈퇴 처리 실행")
+                                                    print("로그아웃 처리 실행")
+                                                    //
                                                     // AuthManager에서  로그아웃하는 메서드 필요
-                                                    print("탈퇴 처리 실행")
+                                                    //
+                                                    print("로그아웃 처리 성공")
                                                 }
                                             }
                                             Button("취소", role: .cancel) {
@@ -152,21 +154,21 @@ struct ProfileSettingView: View {
     private func viewFor(_ destination: SettingDestination) -> some View {
         switch destination {
         case .profileChanging:
-            ProfileChangingView(userData: self.$userData)
+            ProfileChangingView()
         case .groupSetting:
             GroupListView(userData: $userData)
         case .createGroup:
             GroupCreatingView()
         case .notice:
-            ProgressView()
+            NoticeView()
         case .privacyPolicy:
-            ProgressView()
+            PrivacyPolicyView()
         case .appInfo:
             ProgressView()
         case .faqFeedback:
-            ProgressView()
+            FAQFeedbackView()
         case .logout:
-            ProgressView()
+            EmptyView()
         case .deleteAccount:
             ProgressView()
         }
