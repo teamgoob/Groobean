@@ -49,7 +49,7 @@ struct ProfileView: View {
                             Text(userData.name) // 이름
                                 .font(.subheadline)
                                 .foregroundColor(.gray)
-                            Text(userData.nickname) // 별명 (강조)
+                            Text(userData.nickname ?? "") // 별명 (강조)
                                 .font(.title3)
                                 .fontWeight(.bold)
                                 .foregroundStyle(Constants.Colors.textColor)

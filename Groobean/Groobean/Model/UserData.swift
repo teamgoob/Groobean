@@ -13,7 +13,7 @@ struct UserData: Codable, Identifiable {
     let id: String
     let email: String
     var name: String
-    var nickname: String
+    var nickname: String?
     var bio: String?
     var profileImageUrl: String?
     
