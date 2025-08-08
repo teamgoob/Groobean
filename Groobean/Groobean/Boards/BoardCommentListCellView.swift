@@ -8,7 +8,8 @@
 import SwiftUI
 
 struct BoardCommentListCellView: View {
-    let thread: GrooBeanModel
+    let thread: CommentModel
+    let isAuthor: Bool
     
     var onLikeTapped: (() -> Void)?
     var onCommentTapped: (() -> Void)?
@@ -33,33 +34,48 @@ struct BoardCommentListCellView: View {
                 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        // Username and timestamp
-                        Text(thread.user?.username ?? "Unknown User")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.primary)
+                        // Username and author badge
+                        HStack(spacing: 6) {
+                            Text(thread.user?.username ?? "Unknown User")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.black)
+                            
+                            // 작성자 배지
+                            if isAuthor {
+                                Text("작성자")
+                                    .font(.caption2)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.red)
+                                    .cornerRadius(4)
+                            }
+                        }
                         
                         Spacer()
                         
+
+                    }
+                    
+                    // Thread content
+                    Text(thread.content)
+                        .font(.subheadline)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.leading)
+                        .padding(.bottom, 2)
+                    
+                    // Actions (like, comment, repost, share)
+                    HStack(spacing: 10) {
                         Text(thread.timestamp.timeAgoDisplay())
                             .font(.caption)
                             .foregroundColor(Color.gray)
-                    }
-                    
-                    // Thread caption
-                    Text(thread.caption)
-                        .font(.subheadline)
-                        .foregroundColor(.primary)
-                        .lineLimit(4)
-                        .multilineTextAlignment(.leading)
-                        .padding(.bottom, 8)
-                    
-                    // Actions (like, comment, repost, share)
-                    HStack(spacing: 20) {
+                        
                         Button(action: {
                             onLikeTapped?()
                         }) {
-                            HStack {
+                            HStack(spacing: 2) {
                                 Image(systemName: thread.isLikedByAuthUser ? "heart.fill" : "heart")
                                     .foregroundColor(.red)
                                     .font(.body)
@@ -77,14 +93,19 @@ struct BoardCommentListCellView: View {
                         Button(action: {
                             onCommentTapped?()
                         }) {
-                            Image(systemName: "bubble.right")
-                                .foregroundColor(.black)
-                                .font(.body)
+                            HStack(spacing: 4) {
+                                Image(systemName: "bubble.right")
+                                    .foregroundColor(.black)
+                                    .font(.body)
+                                
+                                Text("답글쓰기")
+                                    .font(.caption)
+                                    .foregroundColor(.black)
+                            }
                         }
                         
                     }
-                    .padding(.top, 8)
-                    .foregroundColor(.primary)
+                    .foregroundColor(.black)
                     .font(.system(size: 20))
                 }
             }
@@ -101,7 +122,7 @@ struct BoardCommentListCellView: View {
 
 struct BoardListCellView_Previews: PreviewProvider {
     static var previews: some View {
-        BoardCommentListCellView(thread: dev.thread)
+        BoardCommentListCellView(thread: BoardViewPreviewData.sampleComments[0], isAuthor: false)
             .previewLayout(.sizeThatFits)
             .padding()
     }

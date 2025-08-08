@@ -8,46 +8,23 @@
 import SwiftUI
 
 struct PostDetailView: View {
-    @State private var post: GrooBeanModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var post: PostModel
     @State private var isLiked: Bool = false
-    @State private var likeCount: Int = 3
+    @State private var likeCount: Int = 0
     
-    init(post: GrooBeanModel? = nil) {
-        // 기본값으로 더미 데이터 사용
-        self._post = State(initialValue: post ?? GrooBeanModel(
-            GrooBeanID: "post123", 
-            ownerUid: "user123", 
-            caption: "스터디 공지입니다\n\n안녕하세요\n다음 모임 일정 \n확인 부탁드립니다\n\n각자 노트북 꼭 챙겨와주세요!", 
-            timestamp: Date(),
-            likes: 3, 
-            isLikedByAuthUser: false,
-            user: UserModel(
-                id: "david123",
-                fullname: "David",
-                email: "david@example.com", 
-                username: "문주성",
-                profileImageUrl: nil,
-                isPrivateProfile: false,
-                isFollowedByAuthUser: false
-            )
-        ))
+    init(post: PostModel? = nil) {
+        // 전달받은 게시물 데이터로 초기화
+        self._post = State(initialValue: post ?? BoardViewPreviewData.previewThread)
         self._isLiked = State(initialValue: post?.isLikedByAuthUser ?? false)
-        self._likeCount = State(initialValue: post?.likes ?? 3)
+        self._likeCount = State(initialValue: post?.likes ?? 0)
     }
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // 뒤로가기 버튼과 더보기 버튼
+                // 더보기 버튼
                 HStack {
-                    Button(action: {
-                        // 뒤로가기 액션
-                    }) {
-                        Image(systemName: "chevron.left")
-                            .font(.title2)
-                            .foregroundColor(.primary)
-                    }
-                    
                     Spacer()
                     
                     Button(action: {
@@ -55,7 +32,7 @@ struct PostDetailView: View {
                     }) {
                         Image(systemName: "ellipsis")
                             .font(.title2)
-                            .foregroundColor(.primary)
+                            .foregroundColor(.black)
                             .rotationEffect(.degrees(90))
                     }
                 }
@@ -68,23 +45,20 @@ struct PostDetailView: View {
                     
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(post.user?.fullname ?? "Unknown User")
+                            Text(post.user?.username ?? "Unknown User")
                                 .font(.headline)
                                 .fontWeight(.bold)
-                            
-                            Text("(\(post.user?.username ?? ""))")
-                                .font(.headline)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.black)
                         }
                         
                         HStack {
-                            Text("2025년 7월 4일 (금) 오전 8:23")
+                            Text(post.timestamp.timeAgoDisplay())
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.gray)
                             
-                            Text("조회 23")
+                            Text("조회 \(getViewCount(for: post))")
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.gray)
                         }
                     }
                     
@@ -95,10 +69,21 @@ struct PostDetailView: View {
                 
                 // 본문 내용
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(post.caption)
-                        .font(.body)
-                        .lineSpacing(4)
-                        .padding(.horizontal, 16)
+                    VStack(alignment: .leading, spacing: 8) {
+                        // 제목
+                        Text(post.title)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .foregroundColor(.black)
+                            .lineLimit(2)
+                        
+                        // 본문 내용
+                        Text(post.caption)
+                            .font(.body)
+                            .foregroundColor(.black)
+                            .lineSpacing(4)
+                    }
+                    .padding(.horizontal, 16)
                     
                     // 좋아요 버튼
                     HStack {
@@ -108,12 +93,12 @@ struct PostDetailView: View {
                         }) {
                             HStack(spacing: 8) {
                                 Image(systemName: isLiked ? "heart.fill" : "heart")
-                                    .foregroundColor(isLiked ? .red : .primary)
+                                    .foregroundColor(isLiked ? .red : .black)
                                     .font(.title3)
                                 
                                 Text("\(likeCount)")
                                     .font(.body)
-                                    .foregroundColor(.primary)
+                                    .foregroundColor(.black)
                             }
                         }
                         
@@ -129,11 +114,42 @@ struct PostDetailView: View {
                     .padding(.vertical, 16)
                 
                 // 댓글 리스트
-                BoardCommentListView()
+                BoardCommentListView(postId: post.postID, postOwnerUid: post.ownerUid)
                     .padding(.horizontal, 16)
             }
         }
-        .navigationBarHidden(true)
+        .background(Color.white)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: {
+                    dismiss()
+                }) {
+                    Image(systemName: "chevron.left")
+                        .font(.title2)
+                        .foregroundColor(.black)
+                }
+            }
+        }
+        .onAppear {
+            updateLikeState()
+        }
+    }
+    
+    // MARK: - 헬퍼 메서드들
+    private func updateLikeState() {
+        isLiked = post.isLikedByAuthUser
+        likeCount = post.likes
+    }
+    
+    private func getViewCount(for post: PostModel) -> Int {
+        switch post.postID {
+        case "post1": return 23
+        case "post2": return 423
+        case "post3": return 1052
+        default: return 0
+        }
     }
 }
 
