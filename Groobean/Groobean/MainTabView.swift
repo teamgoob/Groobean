@@ -32,7 +32,7 @@ struct MainTabView: View {
                     Image(systemName: "calendar.badge.clock")
                 }
             // 프로필 / 설정 탭
-            Text("Profile & Setting View")
+            ProfileSettingView()
                 .tabItem {
                     Image(systemName: "person.crop.circle")
                 }

@@ -1,0 +1,73 @@
+//
+//  GroupListView.swift
+//  Groobean
+//
+//  Created by 박선린 on 8/4/25.
+//
+
+import SwiftUI
+
+struct GroupListView: View {
+    @Binding var userData: UserData
+    
+    var body: some View {
+        ScrollView {
+            Text("그룹 목록")
+            Divider()
+                .background(Color.gray)
+                .padding(.horizontal)
+            VStack {
+                // MARK: TestCode - 더미데이터에서 그룹 아이디로 그룹 리스트 구현 테스트
+               ForEach(userData.groupIds, id: \.self) { groupId in
+                   Button {
+                       
+                   } label: {
+                       HStack {
+                           if let groupInfo = GroupData.dummys[groupId] {
+                               Text(groupInfo.name)
+                                   .foregroundStyle(Constants.Colors.textColor)
+                               Spacer()
+                               if userData.id == groupInfo.ownerId {
+                                   Text("관리자")
+                                       .foregroundStyle(Constants.Colors.textColor)
+                               } else {
+                                   Text("그룹원")
+                                       .foregroundStyle(Constants.Colors.textColor)
+                               }
+                           }
+                       }
+                       .background(Constants.Colors.backgroundColor)
+                   }
+
+                }
+            }
+            .padding(20)
+            .padding(.bottom, 100)
+            
+            Spacer()
+                
+            
+            Button {
+                print()
+            } label: {
+                Text("새 그룹 생성")
+                    .font(.title)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Constants.Colors.textColor.opacity(0.7))
+                    .foregroundStyle(.green)
+                    .frame(height: 50)
+                    .frame(maxWidth: .infinity)
+                    .background(Constants.Colors.primaryColor)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    
+            }
+            .padding(.horizontal, 20)
+            
+
+        }
+    }
+}
+
+#Preview {
+    GroupListView(userData: .constant(UserData.dummy))
+}
