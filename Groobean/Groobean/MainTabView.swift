@@ -27,7 +27,7 @@ struct MainTabView: View {
                     Image(systemName: "checkmark.circle")
                 }
             // 일정 탭
-            Text("Schedule View")
+            ScheduleListView()
                 .tabItem {
                     Image(systemName: "calendar.badge.clock")
                 }
