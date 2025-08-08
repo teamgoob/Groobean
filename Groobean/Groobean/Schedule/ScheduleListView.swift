@@ -54,15 +54,20 @@ struct ScheduleListView: View {
                         Spacer()
                         NavigationLink(destination: PendingScheduleDetailView()) {
                             Image(systemName: "plus")
-                                .font(.system(size: 20, weight: .bold))
+                                .font(.title2)
+                                .fontWeight(.semibold)
                                 .foregroundColor(.white)
                                 .frame(width: 56, height: 56)
-                                .background(Color.black)
+                                .background(Color.pink)
                                 .clipShape(Circle())
-                                .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
+                                .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         }
-                        .padding()
-                        .padding(.bottom)
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 80) // 하단 네비게이션 위에 위치
+                        
+                        
+                        
+                        
                     }
                 }
             )
