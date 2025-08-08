@@ -14,25 +14,19 @@ struct LoginSelectingView: View {
             VStack {
                 Spacer()
                 // 콩돌이 이미지 표시
+                // LogoImageModifier 적용
                 Constants.Images.mainImage
                     .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 80)
-                    .shadow(radius: 5, y: 5)
+                    .logoImageStyle(margin: 80)
                 Spacer()
                 VStack(spacing: 10){
                     // 로그인 화면 이동 버튼
                     NavigationLink {
                         LoginView()
                     } label: {
+                        // LargeButtonModifier 적용
                         Text("로그인하기")
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(Constants.Colors.primaryColor)
-                            .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton))
-                            .padding(.horizontal)
+                            .largeButtonStyle()
                     }
                     // 회원 가입 화면 이동 버튼
                     NavigationLink {

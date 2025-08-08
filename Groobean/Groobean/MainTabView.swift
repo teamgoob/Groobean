@@ -12,7 +12,7 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             // 그룹 대시보드 탭
-            Text("HomeView")
+            GroupHomeView()
                 .tabItem {
                     Image(systemName: "house")
                 }
