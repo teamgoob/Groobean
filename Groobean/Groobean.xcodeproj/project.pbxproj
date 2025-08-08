@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		98D70E652E39097E007300A4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E642E39097E007300A4 /* FirebaseAuth */; };
+		98D70E672E39097E007300A4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E662E39097E007300A4 /* FirebaseFirestore */; };
+		98D70E692E39097E007300A4 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E682E39097E007300A4 /* FirebaseStorage */; };
+		98D70E6E2E39111B007300A4 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E6D2E39111B007300A4 /* Kingfisher */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		64C067CA2E2F4C1700906F80 /* Groobean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Groobean.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +30,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				98D70E6E2E39111B007300A4 /* Kingfisher in Frameworks */,
+				98D70E652E39097E007300A4 /* FirebaseAuth in Frameworks */,
+				98D70E672E39097E007300A4 /* FirebaseFirestore in Frameworks */,
+				98D70E692E39097E007300A4 /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +76,10 @@
 			);
 			name = Groobean;
 			packageProductDependencies = (
+				98D70E642E39097E007300A4 /* FirebaseAuth */,
+				98D70E662E39097E007300A4 /* FirebaseFirestore */,
+				98D70E682E39097E007300A4 /* FirebaseStorage */,
+				98D70E6D2E39111B007300A4 /* Kingfisher */,
 			);
 			productName = Groobean;
 			productReference = 64C067CA2E2F4C1700906F80 /* Groobean.app */;
@@ -94,6 +109,10 @@
 			);
 			mainGroup = 64C067C12E2F4C1700906F80;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				98D70E6C2E39111B007300A4 /* XCRemoteSwiftPackageReference "Kingfisher" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 64C067CB2E2F4C1700906F80 /* Products */;
 			projectDirPath = "";
@@ -252,6 +271,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -259,7 +279,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -283,6 +303,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -290,7 +311,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -328,6 +349,48 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
+		98D70E6C2E39111B007300A4 /* XCRemoteSwiftPackageReference "Kingfisher" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/onevcat/Kingfisher";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.5.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		98D70E642E39097E007300A4 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		98D70E662E39097E007300A4 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		98D70E682E39097E007300A4 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+		98D70E6D2E39111B007300A4 /* Kingfisher */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E6C2E39111B007300A4 /* XCRemoteSwiftPackageReference "Kingfisher" */;
+			productName = Kingfisher;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 64C067C22E2F4C1700906F80 /* Project object */;
 }
