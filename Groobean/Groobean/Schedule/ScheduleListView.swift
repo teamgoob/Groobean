@@ -16,9 +16,9 @@ struct ScheduleListView: View {
         NavigationStack {
             VStack {
                 VStack(spacing: 16) {
-                    // 상단 헤더
+                    // 상단 헤더 "일정"
                     headerView
-                    // 고정된 확정 일정
+                    // 고정된 확정 일정 -> 나중에 확정일정 뷰 만들고 수정할 예정
                     fixedScheduleCard
                     
                 }
@@ -29,7 +29,7 @@ struct ScheduleListView: View {
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 .ignoresSafeArea(edges: .top)
                 
-                // Move tabSelector here so it stays fixed
+                // 일정 토글
                 tabSelector
                     .padding(.horizontal, 27)
                     .padding(.top, -45)
@@ -70,6 +70,7 @@ struct ScheduleListView: View {
         }
     }
     
+    // MARK: - 헤더의 "일정"
     var headerView: some View {
         VStack {
             Spacer().frame(height: 45)
@@ -81,7 +82,7 @@ struct ScheduleListView: View {
         .padding()
         .background(Color("#B6F89A"))
     }
-    
+    // MARK: - 상단(수정중):가장 임박한 일정의 확정일정 카드뷰
     var fixedScheduleCard: some View {
         HStack {
             Image(systemName: "book.fill")
@@ -106,12 +107,12 @@ struct ScheduleListView: View {
         .cornerRadius(Constants.CornerRadius.block)
         .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
     }
-    
+    // MARK: - 확정일정 조율일정 토글 탭바
     var tabSelector: some View {
         let cornerRadius: CGFloat = 10
         
         return ZStack(alignment: .leading) {
-            // 움직이는 흰색 배경 캡슐
+            // 좌우 움직이는 흰색 배경 캡슐
             GeometryReader { geometry in
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(Color.white)
