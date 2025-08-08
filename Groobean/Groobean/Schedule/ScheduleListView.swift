@@ -58,7 +58,7 @@ struct ScheduleListView: View {
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white)
                                 .frame(width: 56, height: 56)
-                                .background(Color.pink)
+                                .background(Constants.Colors.primaryColor)
                                 .clipShape(Circle())
                                 .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         }
