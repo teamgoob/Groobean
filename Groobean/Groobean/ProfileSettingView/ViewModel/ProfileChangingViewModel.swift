@@ -23,11 +23,9 @@ class ProfileChangingViewModel {
     
     // 뷰모델 초기화 시, 현재 로그인한 유저 정보로 기본값 채우기
     init() {
-//        self.userData = AuthManager.shared.currentUserData
-//        let tempUser = AuthManager.shared.currentUserData
-//        self.newNickName = tempUser?.nickname ?? ""
-//        self.newBio = tempUser?.bio ?? ""
-        self.userData = UserData.dummys[4]
+        self.userData = AuthManager.shared.currentUserData
+        
+//        self.userData = UserData.dummys[4] //
     }
     
     // 사용자가 이미지 선택 시, 데이터를 변환하는 함수
