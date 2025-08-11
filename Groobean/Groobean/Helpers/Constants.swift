@@ -80,17 +80,18 @@ public struct Constants {
     
     // MARK: - 커스텀 Shape
     struct RoundedCornerShape: Shape {
+        // ScheduleListView의 초록색 박스 부분 곡률 관련
         // 원하는 모서리만 raidus 적용
-        var radius: CGFloat = 30
-        var corners: UIRectCorner = .allCorners
+        var radius: CGFloat = 30 // 곡률 정도
+        var corners: UIRectCorner = .allCorners // 어떤 모서리를 둥글게 할지
         
         func path(in rect: CGRect) -> Path {
-            let path = UIBezierPath(
-                roundedRect: rect,
-                byRoundingCorners: corners,
-                cornerRadii: CGSize(width: radius, height: radius)
+            let path = UIBezierPath( // UIKit 클래스 UIBezierPath : 곡선, 도형, 라운드 사각형 등 그래픽 경로를 정의하는 클래스
+                roundedRect: rect,//기준 사각형
+                byRoundingCorners: corners, //둥글게 할 모서리 지정
+                cornerRadii: CGSize(width: radius, height: radius) // 반지름
             )
-            return Path(path.cgPath)
+            return Path(path.cgPath) // // SwiftUI의 Path로 변환해서 반환
         }
     }
 
