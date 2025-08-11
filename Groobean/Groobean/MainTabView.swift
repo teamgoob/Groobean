@@ -21,8 +21,13 @@ struct MainTabView: View {
                 .tabItem {
                     Image(systemName: "clipboard")
                 }
-            // 출석 / 목표 탭
-            Text("Attendance & Goal View")
+            // 출석 탭
+            Text("Attendance View")
+                .tabItem {
+                    Image(systemName: "checkmark.circle")
+                }
+            // 목표 탭
+            Text("Goal View")
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
