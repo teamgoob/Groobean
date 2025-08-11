@@ -98,9 +98,7 @@ struct ProfileSettingView: View {
                                             Button("로그아웃", role: .destructive) {
                                                 Task {
                                                     print("로그아웃 처리 실행")
-                                                    //
-                                                    // AuthManager에서  로그아웃하는 메서드 필요
-                                                    //
+                                                    AuthManager.shared.signOut()
                                                     print("로그아웃 처리 성공")
                                                 }
                                             }
