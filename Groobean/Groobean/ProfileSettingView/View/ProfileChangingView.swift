@@ -74,64 +74,64 @@ struct ProfileChangingView: View {
                     
                 }
             }
-//            VStack(spacing: 40) {
-//                VStack(alignment: .leading, spacing: 5) {
-//                    Text("닉네임 변경")
-//                        .font(.system(size: 15))
-//                    HStack {
-//                        TextField("변경할 닉네임을 입력해주세요.", text: $viewModel.newNickName)
-//                            .frame(maxWidth: .infinity)
-//                            .frame(height: 30)
-//                            .padding(5)
-//                            .overlay(
-//                                RoundedRectangle(cornerRadius: 8)
-//                                    .stroke(Constants.Colors.primaryColor, lineWidth: 5)
-//                            )
-//                            .onChange(of: $viewModel.newNickName) {
-//                                // 완성된 문자열 기준으로 글자 수 제한 (유니코드 그래프 클러스터 단위)
-//                                let limited = String($viewModel.newNickName.prefix(6)) //6글자 제한
-//                                if $viewModel.newNickName != limited {
-//                                    $viewModel.newNickName = limited
-//                                }
-//                            }
-//                        
-//                        Button {
-//                            // 중복 검사
-//                            viewModel.testChangeNickName()
-//                        } label: {
-//                            Text("변경")
-//                                .foregroundColor(.black)
-//                                .frame(minWidth:40)
-//                                .frame(height: 30)
-//                                .padding(5)
-//                                .padding(.horizontal, 10)
-//                                .background(Constants.Colors.primaryColor)
-//                                .cornerRadius(5)
-//                                
-////                                .padding(.leading, 10)
-//                        }
-//                        
-//                    }
-//                }
-//                
-//                VStack(alignment: .leading, spacing: 5) {
-//                    Text("소개글 변경")
-//                        .font(.system(size: 15))
-//                    HStack {
-//                        TextField("본인 소개를 입력해주세요.", text: $viewModel.newBio)
-//                            .frame(maxWidth: .infinity)
-//                            .frame(height: 30)
-//                            .padding(5)
-//                            .overlay(
-//                                RoundedRectangle(cornerRadius: 8)
-//                                    .stroke(Constants.Colors.primaryColor, lineWidth: 5)
-//                            )
-//                    }
-//                }
-//            }
-//            .padding(.horizontal)
-//            .foregroundStyle(.secondary)
-//            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 40) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("닉네임 변경")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color(uiColor: .systemGray))
+                    HStack {
+                        TextField("변경할 닉네임을 입력해주세요.", text: $viewModel.newNickName)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
+                            .padding(5)
+                            .padding(.horizontal, 5)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Constants.Colors.primaryColor, lineWidth: 5)
+                            )
+                            .onChange(of: viewModel.newNickName) {
+                                // 완성된 문자열 기준으로 글자 수 제한 (유니코드 그래프 클러스터 단위)
+                                let limited = String(viewModel.newNickName.prefix(6)) //6글자 제한
+                                if viewModel.newNickName != limited {
+                                    viewModel.newNickName = limited
+                                }
+                            }
+                        
+                        Button {
+                            // 중복 검사
+                            viewModel.testChangeNickName()
+                        } label: {
+                            Text("변경")
+                                .foregroundColor(.black)
+                                .frame(minWidth:40)
+                                .frame(height: 35)
+                                .padding(5)
+                                .padding(.horizontal, 10)
+                                .background(Constants.Colors.primaryColor)
+                                .cornerRadius(5)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("소개글 변경")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Color(uiColor: .systemGray))
+                    HStack {
+                        TextField("본인 소개를 입력해주세요.", text: $viewModel.newBio)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
+                            .padding(5)
+                            .padding(.horizontal, 5)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Constants.Colors.primaryColor, lineWidth: 5)
+                            )
+                    }
+                }
+                
+            }
+            .padding(.horizontal, 20)
+
             
             Spacer()
         }
