@@ -17,4 +17,12 @@ enum ScheduleCategory: String, CaseIterable {
         case .confirmed: return 1
         }
     }
+    
+    var title: String {
+           switch self {
+           case .pending: return "예정일자"
+           case .confirmed: return "확정일자"
+           }
+       }
+    
 }
