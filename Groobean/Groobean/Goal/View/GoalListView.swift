@@ -1,0 +1,91 @@
+//
+//  GoalView.swift
+//  Groobean
+//
+//  Created by 박선린 on 8/11/25.
+//
+
+import SwiftUI
+
+struct GoalListView: View {
+    
+    @State var viewModel = GoalListViewModel()
+    
+    var body: some View {
+                ScrollView {
+                    LazyVStack {
+                        if let msg = viewModel.errorMessage {    // 에러 메시지 표시
+                            Text(msg).foregroundStyle(.red)
+                        }
+                        if viewModel.goals.isEmpty, viewModel.errorMessage == nil, !viewModel.isLoading {
+                            Text("목표가 없습니다.")
+                                .foregroundStyle(.secondary)
+                        }
+                        
+                        ForEach(viewModel.goals.indices, id: \.self) { index in
+                                VStack {
+                                    Text(viewModel.goals[index].title)
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                        .font(.headline)
+                                        .padding(.vertical, 10)
+                                        .background(Constants.Colors.backgroundColor)
+                                    
+                                    HStack(spacing: 20) {
+                                        NavigationLink {
+                                            EmptyView()
+                                        } label: {
+                                            Text("순위표")
+                                                .foregroundStyle(Constants.Colors.textColor)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(Constants.Colors.primaryColor)
+                                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                        }
+                                        
+                                        NavigationLink {
+                                            GoalAchievementDetailView(goal:
+                                                                        $viewModel.goals[index])
+                                        } label: {
+                                            Text("세부 목표")
+                                                .foregroundStyle(Constants.Colors.textColor)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 5)
+                                                .background(Constants.Colors.primaryColor)
+                                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                        }
+                                    }
+                                    .background(Constants.Colors.backgroundColor)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Constants.Colors.primaryColor, lineWidth: 3))
+                                .padding(.vertical, 10)
+                                .padding(.horizontal, 5)
+                            }
+                        
+                        NavigationLink {
+                            CreatingGoalView(onUpdateList: viewModel.fetchGroupGoals)
+                        } label: {
+                            Text("목표 추가하기")
+                                .font(.headline)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Constants.Colors.primaryColor)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .padding(.vertical, 10)
+                        }
+                        .padding(.top,30)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .padding()
+                .refreshable { viewModel.fetchGroupGoals() }
+    }
+}
+
+#Preview {
+    GoalListView()
+}
