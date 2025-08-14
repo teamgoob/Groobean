@@ -20,7 +20,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct GroobeanApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    
+    init() {
+            // 전체 앱을 라이트 모드로 강제
+            UIView.appearance().overrideUserInterfaceStyle = .light
+        }
     var body: some Scene {
         WindowGroup {
             ContentView()
