@@ -25,6 +25,7 @@ struct AttendanceMemberListData: Identifiable {
 }
 
 extension AttendanceMemberListData {
+    // 순위표 샘플 데이터
     static let sampleData: [AttendanceMemberListData] = [
         AttendanceMemberListData(id: "1234567890", name: "Kongdol", attendanceCount: 10, rank: 1),
         AttendanceMemberListData(id: "0987654321", name: "Kongsoon", attendanceCount: 9, rank: 2),
