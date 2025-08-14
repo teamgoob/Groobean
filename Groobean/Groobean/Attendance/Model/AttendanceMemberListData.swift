@@ -1,0 +1,33 @@
+//
+//  AttendanceMemberListData.swift
+//  Groobean
+//
+//  Created by 최명수 on 2025/8/15.
+//
+
+import Foundation
+
+// MARK: - AttendanceMemberListData 구조체
+// 이번 달 그룹 출석 순위표 정보 저장
+struct AttendanceMemberListData: Identifiable {
+    // 사용자 ID
+    let id: String
+    // 사용자 이름
+    var name: String
+    // 사용자 별명 (지정 시)
+    var nickname: String?
+    // 사용자 프로필 이미지
+    var profileImageUrl: String?
+    // 사용자 출석일 수
+    var attendanceCount: Int
+    // 사용자 출석률 순위
+    var rank: Int
+}
+
+extension AttendanceMemberListData {
+    static let sampleData: [AttendanceMemberListData] = [
+        AttendanceMemberListData(id: "1234567890", name: "Kongdol", attendanceCount: 10, rank: 1),
+        AttendanceMemberListData(id: "0987654321", name: "Kongsoon", attendanceCount: 9, rank: 2),
+        AttendanceMemberListData(id: "1122334455", name: "Kongsick", attendanceCount: 8, rank: 33)
+    ]
+}
