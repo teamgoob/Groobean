@@ -44,8 +44,10 @@ struct GoalListView: View {
                                         }
                                         
                                         NavigationLink {
-                                            GoalAchievementDetailView(goal:
-                                                                        $viewModel.goals[index])
+                                            GoalAchievementDetailView(
+                                                onUpdateList: viewModel.fetchGroupGoals,
+                                                viewModel:
+                                                    GoalAchievementDetailViewModel(goal: viewModel.goals[index]))
                                         } label: {
                                             Text("세부 목표")
                                                 .foregroundStyle(Constants.Colors.textColor)
