@@ -1,0 +1,141 @@
+//
+//  CreatingGoalView .swift
+//  Groobean
+//
+//  Created by 박선린 on 8/14/25.
+//
+
+import SwiftUI
+
+struct CreatingGoalView: View {
+    @Environment(\.dismiss) var dismiss
+    @State var viewModel = CreatingGoalViewModel()
+    var onUpdateList: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack {
+                Text("목표 제목")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 10)
+                    .padding(.top, 10)
+                TextField("목표 제목을 입력해주세요.", text: $viewModel.goalTitle)
+                    .font(.title)
+                    .fontWeight(.semibold)
+                    .foregroundColor(Constants.Colors.textColor)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center) // 가운데 정렬
+                    .padding(5)
+                Divider()
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 50)
+
+                ForEach(viewModel.goalSection.indices, id: \.self) { sectionIndex in
+                    VStack(spacing: 10) {
+                        Text("섹션 \(sectionIndex + 1)")
+                            .font(.caption)
+                            .foregroundColor(.gray)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 10)
+                            .padding(.top, 10)
+                        VStack(spacing: 0) {
+                            TextField("섹션 제목", text: $viewModel.goalSection[sectionIndex].title)
+                                .multilineTextAlignment(.center) // 가운데 정렬
+                                .font(.title3)
+                                .padding(5) // 내부 여백
+                                .background(Constants.Colors.backgroundColor)
+                                .cornerRadius(10) // ✅ 모서리 둥글게
+                                .padding(.top)
+                            VStack(spacing: 1) {
+                                ForEach(viewModel.goalSection[sectionIndex].items.indices, id: \.self) { itemIndex in
+                                    HStack {
+                                        TextField("강의 제목", text: $viewModel.goalSection[sectionIndex].items[itemIndex].title)
+                                            .font(.callout)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(10)
+                                            .background(Constants.Colors.backgroundColor)
+                                            .foregroundStyle(Constants.Colors.textColor)
+                                        Button {
+                                            viewModel.deleteGoalItem(sectionIndex: sectionIndex, itemIndex: itemIndex)
+                                        } label: {
+                                            Image(systemName: "minus.circle")
+                                                .foregroundStyle(.red)
+                                                .padding(5)
+                                        }
+                                    }
+                                    .background(Constants.Colors.backgroundColor)
+                                }
+                                
+                                Button {
+                                    viewModel.addGoalItem(sectionIndex: sectionIndex)
+                                } label: {
+                                    Text("해당 섹션에 강의 추가하기")
+                                        .font(.callout)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(10)
+                                        .background(Constants.Colors.backgroundColor)
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                }
+                            }
+                            .cornerRadius(12)
+                            .padding(.vertical)
+                            .background(.clear)
+                        }
+                        .padding(.horizontal)
+                        .background(Constants.Colors.primaryColor)
+                        .cornerRadius(17)
+                    }
+                }
+                .padding(.bottom, 20)
+                
+                
+                Button {
+                    viewModel.addSection()
+                } label: {
+                    Text("섹션 추가하기")
+                        .font(.callout)
+                        .foregroundStyle(Constants.Colors.textColor)
+                        .frame(maxWidth: .infinity)
+                        .padding(10)
+                        .background(Constants.Colors.backgroundColor)
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Constants.Colors.primaryColor, lineWidth: 2))
+                        .padding(.vertical, 10)
+                }
+                Button {
+                        viewModel.createGoal()
+                        onUpdateList()
+                        dismiss()
+                } label: {
+                    Text("목표 등록하기")
+                        .font(.headline)
+                        .foregroundStyle(Constants.Colors.textColor)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Constants.Colors.primaryColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .padding(.vertical, 10)
+                }
+                .padding(.top,30)
+            }
+            .padding(.horizontal)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .tint(.black)
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    CreatingGoalView(onUpdateList: GoalListViewModel().fetchGroupGoals)
+}

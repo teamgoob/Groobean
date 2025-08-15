@@ -60,7 +60,7 @@ struct BoardCommentListView: View {
                     }) {
                         Image(systemName: "photo")
                             .font(.title3)
-                            .foregroundColor(.gray)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
                     }
                     
                     HStack {
@@ -68,14 +68,14 @@ struct BoardCommentListView: View {
                             if commentText.isEmpty {
                                 Text("댓글을 입력해주세요")
                                     .font(.body)
-                                    .foregroundColor(.gray.opacity(0.6))
+                                    .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
                                     .padding(.leading, 4)
                             }
                             
                             TextField("", text: $commentText)
                                 .font(.body)
-                                .foregroundColor(.black)
-                                .accentColor(.blue)
+                                .foregroundColor(Constants.Colors.textColor)
+                                .accentColor(Constants.Colors.tintColor)
                         }
                         
                         if !commentText.isEmpty {
@@ -84,22 +84,22 @@ struct BoardCommentListView: View {
                             }) {
                                 Image(systemName: "paperplane.fill")
                                     .font(.title3)
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(Constants.Colors.primaryColor)
                             }
                         }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color.white)
-                    .cornerRadius(20)
+                    .background(Constants.Colors.backgroundColor)
+                    .cornerRadius(Constants.CornerRadius.textField)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                            .stroke(Constants.Colors.lightGrayColor.opacity(0.3), lineWidth: Constants.Sizes.borderLineWidth)
                     )
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(Color.white)
+                .background(Constants.Colors.backgroundColor)
             }
         }
     }
