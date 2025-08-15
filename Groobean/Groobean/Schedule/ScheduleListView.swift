@@ -26,7 +26,7 @@ struct ScheduleListView: View {
                 .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 .ignoresSafeArea(edges: .top)
-                
+                .padding(.bottom,-40)
                 // 일정 토글
                 tabSelector
                     .padding(.horizontal, 27)
@@ -40,6 +40,7 @@ struct ScheduleListView: View {
                         }
                     }
                     .padding(.horizontal, 27)
+                    .padding(.top)
                 }
             }
             .overlay(
@@ -80,6 +81,7 @@ struct ScheduleListView: View {
 
         }
         .padding()
+        .padding(.top,20)
         .background(Color(Constants.Colors.primaryColor))
     }
     // MARK: - 상단(수정중):가장 임박한 일정의 확정일정 카드뷰
@@ -107,8 +109,7 @@ struct ScheduleListView: View {
             .cornerRadius(Constants.CornerRadius.block)
             .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
         }
-        .padding(.bottom,20)
-        .background(.gray)
+        .padding(.bottom,35)
     }
 
     // MARK: - 확정일정 조율일정 토글 탭바
@@ -130,6 +131,7 @@ struct ScheduleListView: View {
 
         }
     }
+
 }
 
 
@@ -144,19 +146,6 @@ let mockPendingSchedules: [PendingSchedule] = [
 
 let mockConfirmedSchedules = 0
 
-// MARK: - UIImage Extension
-
-extension UIImage {
-    convenience init?(color: UIColor, size: CGSize = CGSize(width: 1, height: 1)) {
-        UIGraphicsBeginImageContextWithOptions(size, false, 0)
-        color.setFill()
-        UIRectFill(CGRect(origin: .zero, size: size))
-        let img = UIGraphicsGetImageFromCurrentImageContext()
-        UIGraphicsEndImageContext()
-        guard let cg = img?.cgImage else { return nil }
-        self.init(cgImage: cg)
-    }
-}
 
 
 #Preview {
