@@ -82,7 +82,7 @@ struct AttendanceView: View {
                 AttendanceMemberListView()
             // 월간 출석
             case 1:
-                AttendanceCalendarView()
+                AttendanceCalendarView(viewModel: viewModel)
             default:
                 ScrollView {
                     Text("Error: Invalid Selection")

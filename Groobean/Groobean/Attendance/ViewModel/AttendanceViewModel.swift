@@ -17,5 +17,9 @@ final class AttendanceViewModel {
     // 순위표
     
     
-    // 달력
+    // MARK: - 월간 출석
+    // 출석 정보가 존재하여 표시할 연월 정보 배열
+    // 샘플 데이터 적용
+    let availableMonth: [AttendanceYearMonthData] = AttendanceYearMonthData.sampleData
+    var selectedYearMonthIndex: Int = 0
 }
