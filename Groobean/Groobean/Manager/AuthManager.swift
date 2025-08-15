@@ -7,6 +7,7 @@
 
 import SwiftUI
 import FirebaseAuth
+import FirebaseFirestore
 
 // MARK: - AuthManager 클래스
 // 사용자 로그인 상태, 사용자 정보 등 관리
@@ -28,20 +29,110 @@ final class AuthManager {
         checkLoginStatus()
     }
     
+    // MARK: - 앱 실행 시, 생성자 내 실행
     // 앱 실행 시 로그인 상태 확인
     private func checkLoginStatus() {
         // 서버에 로그인 정보가 존재하는 경우, 사용자 정보 불러오기
         if let currentUser = Auth.auth().currentUser {
             self.currentUser = currentUser
-            loadUserData()
-            self.isLoggedIn = true
+            Task {
+                await loadCurrentUserData()
+                // 앱의 로그인 상태 변경
+                await setLoginStatus(to: true)
+            }
         } else {
-            self.isLoggedIn = false
+            Task {
+                // 앱의 로그인 상태 변경
+                await setLoginStatus(to: false)
+            }
         }
     }
     
-    // 사용자 로그인 정보를 이용하여 사용자 세부 정보 불러오기
-    private func loadUserData() {
-        print("사용자 정보 불러오기 실행")
+    // 사용자 로그인 정보를 이용하여 현재 사용자 세부 정보 불러오기
+    private func loadCurrentUserData() async {
+        // 현재 로그인된 사용자의 id 획득
+        guard let userId = self.currentUser?.uid else { return }
+        do {
+            // 유저 id를 이용하여 사용자 세부 정보 불러오기
+            self.currentUserData = try await Firestore.firestore().collection("users").document(userId).getDocument(as: UserData.self)
+        } catch {
+            print("DEBUG: Failed to load user data with error \(error.localizedDescription)")
+        }
+    }
+    
+    // isLoggedIn 값을 변경하는 메서드
+    // isLoggedIn 값의 변경을 MainActor에서 수행하도록 하기 위해 메서드 정의
+    @MainActor
+    private func setLoginStatus(to status: Bool) {
+        self.isLoggedIn = status
+    }
+    
+    // MARK: - 회원 가입 기능
+    // 새로운 회원 정보 생성
+    // Firebase Auth: 이메일 / 비밀번호 등록
+    func createUser(email: String, password: String, name: String) async {
+        do {
+            // Firebase Auth에 사용자 로그인 정보 등록
+            self.currentUser = try await Auth.auth().createUser(withEmail: email, password: password).user
+            // Firebase Firestore에 사용자 세부 정보 저장
+            guard let currentUserId = currentUser?.uid else { return }
+            let userData = UserData(id: currentUserId, email: email, name: name)
+            self.currentUserData = userData
+            await uploadUserData(userData: userData)
+            // 앱의 로그인 상태 변경
+            await setLoginStatus(to: true)
+        } catch {
+            // Firebase Auth 로그인 정보 등록 실패 시
+            print("DEBUG: Failed to create user account with error \(error.localizedDescription)")
+        }
+    }
+    
+    // 회원 세부 정보 업로드
+    // Firebase Firestore: UserId를 키 값으로 하는 사용자 세부 정보 저장
+    private func uploadUserData(userData: UserData) async {
+        do {
+            // Firebase Firestore의 users 컬렉션에 UserId를 키 값으로 사용자 세부 정보 저장
+            let encodedUserData = try Firestore.Encoder().encode(userData)
+            try await Firestore.firestore().collection("users").document(userData.id).setData(encodedUserData)
+        } catch {
+            // Firebase Firestore 사용자 정보 업로드 실패 시
+            print("DEBUG: Failed to upload user data with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 로그인 기능
+    // 사용자가 입력한 이메일 / 비밀번호를 이용하여 로그인
+    // 로그인 성공 시, Firebase Firestore에 저장된 사용자 세부 정보 불러오기
+    func signIn(email: String, password: String) async {
+        do {
+            // 이메일 / 비밀번호를 이용하여 로그인 시도
+            currentUser = try await Auth.auth().signIn(withEmail: email, password: password).user
+            // 사용자 세부 정보 불러오기
+            await loadCurrentUserData()
+            // 앱의 로그인 상태 변경
+            await setLoginStatus(to: true)
+        } catch {
+            // 입력한 이메일 / 비밀번호를 이용한 로그인 시도 실패 시
+            print("DEBUG: Failed to login with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 로그아웃 기능
+    // 로그아웃 시 Firebase Auth에서 토큰 해제, 로컬에 저장된 사용자 정보도 삭제
+    func signOut() async {
+        do {
+            try Auth.auth().signOut()
+            clearUserData()
+            // 앱의 로그인 상태 변경
+            await setLoginStatus(to: false)
+        } catch {
+            print("DEBUG: Failed to sign out with error \(error.localizedDescription)")
+        }
+    }
+    
+    // 로컬에 저장된 사용자 정보 삭제
+    private func clearUserData() {
+        self.currentUser = nil
+        self.currentUserData = nil
     }
 }

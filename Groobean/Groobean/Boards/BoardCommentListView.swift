@@ -8,91 +8,31 @@
 import SwiftUI
 
 struct BoardCommentListView: View {
-    @State private var comments: [GrooBeanModel] = []
+    @State private var comments: [CommentModel] = []
     @State private var showingTextField = false
     @State private var commentText = ""
+    private let postId: String
+    private let postOwnerUid: String
     
-    init() {
-        // 더미 댓글 데이터 생성
-        self._comments = State(initialValue: [
-            GrooBeanModel(
-                GrooBeanID: "comment1",
-                ownerUid: "user1", 
-                caption: "요즘 날이 추우니까 따뜻하게 입고 오세요!",
-                timestamp: Calendar.current.date(byAdding: .minute, value: -5, to: Date()) ?? Date(),
-                likes: 5,
-                isLikedByAuthUser: true,
-                user: UserModel(
-                    id: "user1",
-                    fullname: "David",
-                    email: "david@example.com",
-                    username: "문주성",
-                    profileImageUrl: nil,
-                    isPrivateProfile: false,
-                    isFollowedByAuthUser: false
-                )
-            ),
-            GrooBeanModel(
-                GrooBeanID: "comment2",
-                ownerUid: "user2",
-                caption: "강의 요약은 어디까지 하면 될까요?",
-                timestamp: Calendar.current.date(byAdding: .minute, value: -10, to: Date()) ?? Date(),
-                likes: 2,
-                isLikedByAuthUser: false,
-                user: UserModel(
-                    id: "user2",
-                    fullname: "EZE",
-                    email: "eze@example.com", 
-                    username: "EZE",
-                    profileImageUrl: nil,
-                    isPrivateProfile: false,
-                    isFollowedByAuthUser: false
-                )
-            ),
-            GrooBeanModel(
-                GrooBeanID: "comment3",
-                ownerUid: "user3",
-                caption: "아마 22강까지 아닐까요?",
-                timestamp: Calendar.current.date(byAdding: .minute, value: -15, to: Date()) ?? Date(),
-                likes: 3,
-                isLikedByAuthUser: false,
-                user: UserModel(
-                    id: "user3",
-                    fullname: "iiiiiiiiiiiiiiiiiii",
-                    email: "iii@example.com",
-                    username: "iiiiiiiiiiiiiiiiiii",
-                    profileImageUrl: nil,
-                    isPrivateProfile: false,
-                    isFollowedByAuthUser: false
-                )
-            ),
-            GrooBeanModel(
-                GrooBeanID: "comment4",
-                ownerUid: "user4",
-                caption: "iiiiiiiiiiiiiiiiiii 22강까지 부탁드려요!",
-                timestamp: Calendar.current.date(byAdding: .minute, value: -20, to: Date()) ?? Date(),
-                likes: 8,
-                isLikedByAuthUser: false,
-                user: UserModel(
-                    id: "user4",
-                    fullname: "David",
-                    email: "david2@example.com",
-                    username: "문주성",
-                    profileImageUrl: nil,
-                    isPrivateProfile: false,
-                    isFollowedByAuthUser: false
-                )
-            )
-        ])
+    init(postId: String? = nil, postOwnerUid: String? = nil) {
+        self.postId = postId ?? "post1" // 기본값 설정
+        self.postOwnerUid = postOwnerUid ?? "user1" // 기본값 설정
+        // 특정 게시물의 댓글을 로드하거나 기본 댓글 사용
+        if let postId = postId {
+            self._comments = State(initialValue: BoardViewPreviewData.getCommentsForPost(postId: postId))
+        } else {
+            self._comments = State(initialValue: BoardViewPreviewData.sampleComments)
+        }
     }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // 댓글 리스트
+            // 댓글 리스트0
             LazyVStack(spacing: 0) {
                 ForEach(comments) { comment in
                     BoardCommentListCellView(
                         thread: comment,
+                        isAuthor: comment.ownerUid == postOwnerUid,
                         onLikeTapped: {
                             if let index = comments.firstIndex(where: { $0.id == comment.id }) {
                                 comments[index].isLikedByAuthUser.toggle()
@@ -124,8 +64,19 @@ struct BoardCommentListView: View {
                     }
                     
                     HStack {
-                        TextField("댓글을 입력해주세요", text: $commentText)
-                            .font(.body)
+                        ZStack(alignment: .leading) {
+                            if commentText.isEmpty {
+                                Text("댓글을 입력해주세요")
+                                    .font(.body)
+                                    .foregroundColor(.gray.opacity(0.6))
+                                    .padding(.leading, 4)
+                            }
+                            
+                            TextField("", text: $commentText)
+                                .font(.body)
+                                .foregroundColor(.black)
+                                .accentColor(.blue)
+                        }
                         
                         if !commentText.isEmpty {
                             Button(action: {
@@ -139,12 +90,16 @@ struct BoardCommentListView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Color(.systemGray6))
+                    .background(Color.white)
                     .cornerRadius(20)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20)
+                            .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                    )
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(Color(.systemBackground))
+                .background(Color.white)
             }
         }
     }
@@ -152,23 +107,7 @@ struct BoardCommentListView: View {
     private func addComment() {
         guard !commentText.isEmpty else { return }
         
-        let newComment = GrooBeanModel(
-            GrooBeanID: UUID().uuidString,
-            ownerUid: "currentUser", 
-            caption: commentText,
-            timestamp: Date(),
-            likes: 0,
-            isLikedByAuthUser: false,
-            user: UserModel(
-                id: "currentUser",
-                fullname: "나",
-                email: "me@example.com",
-                username: "나",
-                profileImageUrl: nil,
-                isPrivateProfile: false,
-                isFollowedByAuthUser: false
-            )
-        )
+        let newComment = BoardViewPreviewData.createNewComment(text: commentText, postId: postId)
         
         comments.append(newComment)
         commentText = ""

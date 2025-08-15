@@ -11,12 +11,10 @@ import SwiftUI
 struct LoginCheckingView: View {
     var body: some View {
         // 콩돌이 이미지 표시
+        // LogoImageModifier 적용
         Constants.Images.mainImage
             .resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 64)
-            .shadow(radius: 5, y: 5)
+            .logoImageStyle(margin: 64)
     }
 }
 

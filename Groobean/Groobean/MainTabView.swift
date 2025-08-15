@@ -12,30 +12,35 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             // 그룹 대시보드 탭
-            Text("HomeView")
+            GroupHomeView()
                 .tabItem {
                     Image(systemName: "house")
                 }
             // 공지 / 게시글 탭
-            Text("Notification & Post List View")
+            PostListView()
                 .tabItem {
                     Image(systemName: "clipboard")
                 }
-            // 출석 / 목표 탭
-            Text("Attendance & Goal View")
+            // 출석 탭
+            Text("Attendance View")
+                .tabItem {
+                    Image(systemName: "checkmark.circle")
+                }
+            // 목표 탭
+            Text("Goal View")
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
             // 일정 탭
-            Text("Schedule View")
+            ScheduleListView()
                 .tabItem {
                     Image(systemName: "calendar.badge.clock")
                 }
-            // 프로필 / 설정 탭
-            Text("Profile & Setting View")
-                .tabItem {
-                    Image(systemName: "person.crop.circle")
-                }
+//            // 프로필 / 설정 탭
+//            ProfileSettingView()
+//                .tabItem {
+//                    Image(systemName: "person.crop.circle")
+//                }
         }
     }
 }

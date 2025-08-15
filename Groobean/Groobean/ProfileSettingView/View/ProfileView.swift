@@ -6,8 +6,10 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct ProfileView: View {
+    @Binding var userData: UserData
     
     var body: some View {
         VStack {
@@ -22,22 +24,32 @@ struct ProfileView: View {
                 HStack(spacing: 20) {
                     // MARK: - 프로필 사진 (원형 + 텍스트)
                     NavigationLink {
-                        ProgressView()
+                        ProfileChangingView()
                     } label: {
-                        Image("kongdol")
+                        if userData.profileImageUrl == nil {
+                            Image("kongdol")
                             .resizable()
                             .frame(width: 70, height: 70)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(Color.black.opacity(0.3), lineWidth: 0.5))
+                        } else {
+                            KFImage(URL(string: userData.profileImageUrl!))
+                                .resizable()
+                                .scaledToFill() // 또는 .scaledToFit()
+                                .frame(width: 70, height: 70)
+                                .clipShape(Circle())
+                                
+                        }
+                            
                     }
                     
                     // MARK: - 닉네임, 이름
                     VStack(alignment: .leading) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("이순신") // 이름
+                            Text(userData.name) // 이름
                                 .font(.subheadline)
                                 .foregroundColor(.gray)
-                            Text("일이삼사오륙") // 별명 (강조)
+                            Text(userData.nickname ?? "") // 별명 (강조)
                                 .font(.title3)
                                 .fontWeight(.bold)
                                 .foregroundStyle(Constants.Colors.textColor)
@@ -47,11 +59,11 @@ struct ProfileView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     
                     // MARK: - 그룹 버튼
-                    Button {
-                        print("그룹 목록으로 이동")
+                    NavigationLink {
+                        GroupListView(userData: $userData)
                     } label: {
                         VStack(spacing: 2) {
-                            Text("3")
+                            Text(userData.groupIds.count.description)
                                 .font(.headline)
                                 .foregroundColor(.gray)
                             Text("그룹")
@@ -66,7 +78,7 @@ struct ProfileView: View {
                     
                 }
                 
-                Text("죽기를 각오하면 살 것이고, 살고자 하면 죽을 것이다")
+                Text(userData.bio?.description ?? "")
                     .font(.footnote)
                     .foregroundColor(Constants.Colors.textColor)
                     .fixedSize(horizontal: false, vertical: true) // 줄바꿈 허용
@@ -87,6 +99,6 @@ struct ProfileView: View {
 }
 
 #Preview {
-    ProfileView()
+    ProfileView(userData: .constant(UserData.dummy))
     
 }
