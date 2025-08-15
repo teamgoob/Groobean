@@ -11,6 +11,7 @@ import UIKit
 
 struct ScheduleListView: View {
     @State private var selectedTab : ScheduleCategory = .pending
+    @Namespace private var tabNamespace
     
     var body: some View {
         NavigationStack {
@@ -26,7 +27,7 @@ struct ScheduleListView: View {
                 .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 .ignoresSafeArea(edges: .top)
-                .padding(.bottom,-40)
+                .padding(.bottom,-50)
                 // 일정 토글
                 tabSelector
                     .padding(.horizontal, 27)
@@ -37,10 +38,14 @@ struct ScheduleListView: View {
                         // 일정 카드 리스트
                         ForEach(mockPendingSchedules.filter { $0.tab == selectedTab }) { schedule in
                             PendingScheduleListView(schedule: schedule)
+                                .contentTransition(.identity)
                         }
                     }
                     .padding(.horizontal, 27)
-                    .padding(.top)
+                    .padding(.top, 20)
+                }
+                .transaction { t in
+                    t.animation = nil
                 }
             }
             .overlay(
@@ -78,7 +83,7 @@ struct ScheduleListView: View {
             Text("일정")
                 .font(.title2)
                 .foregroundColor(Constants.Colors.textColor)
-
+            
         }
         .padding()
         .padding(.top,20)
@@ -111,27 +116,69 @@ struct ScheduleListView: View {
         }
         .padding(.bottom,35)
     }
-
+    
+    //    // MARK: - 확정일정 조율일정 토글 탭바
+    //    var tabSelector: some View {
+    //        Picker("일정 타입", selection: $selectedTab) {
+    //            ForEach(ScheduleCategory.allCases, id: \.self) { category in
+    //                Text(category.title)
+    //                    .tag(category)
+    //            }
+    //        }
+    //        .pickerStyle(.segmented)
+    //        .onAppear {
+    //            let ap = UISegmentedControl.appearance()
+    ////            ap.backgroundColor = UIColor(Constants.Colors.primaryColor.opacity(0.5))
+    //            ap.backgroundColor = UIColor(red: 182/255.0, green: 248/255.0, blue: 154/255.0, alpha: 1.0)
+    //            ap.selectedSegmentTintColor = .white
+    //
+    //
+    //
+    //        }
+    //    }
+    
+    
     // MARK: - 확정일정 조율일정 토글 탭바
     var tabSelector: some View {
-        Picker("일정 타입", selection: $selectedTab) {
-            ForEach(ScheduleCategory.allCases, id: \.self) { category in
-                Text(category.title)
-                    .tag(category)
+        let cornerRadius: CGFloat = 10
+        
+        return ZStack(alignment: .leading) {
+            // 좌우 움직이는 흰색 배경 캡슐
+            GeometryReader { geometry in
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(Color.white)
+                    .frame(width: geometry.size.width / CGFloat(ScheduleCategory.allCases.count), height: 36)
+                    .offset(x: geometry.size.width / CGFloat(ScheduleCategory.allCases.count) * CGFloat(selectedTab.index))
+                    .matchedGeometryEffect(id: "tabCapsule", in: tabNamespace)
+                    .animation(.easeInOut(duration: 0.3), value: selectedTab)
+            }
+            .frame(height: 36)
+            
+            HStack(spacing: 0) {
+                ForEach(ScheduleCategory.allCases, id: \.self) { tab in
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            selectedTab = tab
+                        }
+                    }) {
+                        Text(tab.rawValue)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 36)
+                            .foregroundColor(Constants.Colors.textColor)
+                    }
+                }
             }
         }
-        .pickerStyle(.segmented)
-        .onAppear {
-            let ap = UISegmentedControl.appearance()
-//            ap.backgroundColor = UIColor(Constants.Colors.primaryColor.opacity(0.5))
-            ap.backgroundColor = UIColor(red: 182/255.0, green: 248/255.0, blue: 154/255.0, alpha: 1.0)
-            ap.selectedSegmentTintColor = .white
-
-            
-
-        }
+        .padding(2)
+        .background(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(Color("#B6F89A"))
+        )
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .padding(.top, 8)
     }
-
+    
+    
 }
 
 
