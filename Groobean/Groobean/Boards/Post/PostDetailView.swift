@@ -32,7 +32,7 @@ struct PostDetailView: View {
                     }) {
                         Image(systemName: "ellipsis")
                             .font(.title2)
-                            .foregroundColor(.black)
+                            .foregroundColor(Constants.Colors.tintColor)
                             .rotationEffect(.degrees(90))
                     }
                 }
@@ -48,17 +48,17 @@ struct PostDetailView: View {
                             Text(post.user?.username ?? "Unknown User")
                                 .font(.headline)
                                 .fontWeight(.bold)
-                                .foregroundColor(.black)
+                                .foregroundColor(Constants.Colors.textColor)
                         }
                         
                         HStack {
                             Text(post.timestamp.timeAgoDisplay())
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(Constants.Colors.lightGrayColor)
                             
                             Text("조회 \(getViewCount(for: post))")
                                 .font(.caption)
-                                .foregroundColor(.gray)
+                                .foregroundColor(Constants.Colors.lightGrayColor)
                         }
                     }
                     
@@ -74,13 +74,13 @@ struct PostDetailView: View {
                         Text(post.title)
                             .font(.title2)
                             .fontWeight(.bold)
-                            .foregroundColor(.black)
+                            .foregroundColor(Constants.Colors.textColor)
                             .lineLimit(2)
                         
                         // 본문 내용
                         Text(post.caption)
                             .font(.body)
-                            .foregroundColor(.black)
+                            .foregroundColor(Constants.Colors.textColor)
                             .lineSpacing(4)
                     }
                     .padding(.horizontal, 16)
@@ -93,12 +93,12 @@ struct PostDetailView: View {
                         }) {
                             HStack(spacing: 8) {
                                 Image(systemName: isLiked ? "heart.fill" : "heart")
-                                    .foregroundColor(isLiked ? .red : .black)
+                                    .foregroundColor(isLiked ? Constants.Colors.redColor : Constants.Colors.tintColor)
                                     .font(.title3)
                                 
                                 Text("\(likeCount)")
                                     .font(.body)
-                                    .foregroundColor(.black)
+                                    .foregroundColor(Constants.Colors.textColor)
                             }
                         }
                         
@@ -112,26 +112,16 @@ struct PostDetailView: View {
                 Divider()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 16)
+                    
                 
                 // 댓글 리스트
                 BoardCommentListView(postId: post.postID, postOwnerUid: post.ownerUid)
                     .padding(.horizontal, 16)
             }
         }
-        .background(Color.white)
+        .background(Constants.Colors.backgroundColor)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(action: {
-                    dismiss()
-                }) {
-                    Image(systemName: "chevron.left")
-                        .font(.title2)
-                        .foregroundColor(.black)
-                }
-            }
-        }
+        .customBackButton()
         .onAppear {
             updateLikeState()
         }

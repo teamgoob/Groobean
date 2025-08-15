@@ -46,7 +46,7 @@ struct CircularProfileImageView: View {
                 .scaledToFill()
                 .frame(width: size.dimension, height: size.dimension)
                 .clipShape(Circle())
-                .foregroundColor(Color(.systemGray4))
+                .foregroundColor(Constants.Colors.lightGrayColor)
         }
     }
 }

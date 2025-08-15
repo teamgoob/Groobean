@@ -8,38 +8,46 @@
 import SwiftUI
 
 struct PostListView: View {
-    @State private var posts: [PostModel] = []
+    @StateObject private var viewModel = PostListViewModel()
+    private let headerHeight: CGFloat = 130
     
     var body: some View {
         NavigationStack {
+
             ZStack {
                 // 배경색
-                Color.white
+                Constants.Colors.backgroundColor
                     .ignoresSafeArea()
                 
-                VStack(spacing: 0) {
-                    // 헤더
-                    headerView
-                    
-                    // 게시글 리스트
+                ZStack(alignment: .top) {
+                    // 게시글 리스트 (헤더 높이만큼 상단 패딩을 줘 초기 위치 확보)
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(posts) { post in
+                            ForEach(viewModel.posts) { post in
                                 NavigationLink(destination: PostDetailView(post: post)) {
-                                    PostListCellView(post: post)
+                                    PostListCellView(post: post, viewModel: viewModel)
                                         .padding(.horizontal, 16)
                                         .padding(.vertical, 12)
                                 }
                                 .buttonStyle(PlainButtonStyle())
-                                
                                 Divider()
                                     .padding(.horizontal, 16)
+                                    .background(Constants.Colors.lightGrayColor.opacity(0.3))
                             }
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 70)
                     }
-                    
-                    Spacer()
+                }
+                .overlay(alignment: .top) {
+                    // 상단 초록색 헤더 영역 (ScheduleListView 스타일) - 전체 너비/안전영역 덮기
+                    ZStack {
+                        Constants.Colors.primaryColor
+                        headerView
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: headerHeight)
+                    .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+                    .ignoresSafeArea(edges: .top)
                 }
                 
                 // 플로팅 액션 버튼
@@ -47,15 +55,15 @@ struct PostListView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        Button(action: {
-                            // 새 게시글 작성 액션
-                        }) {
+                        NavigationLink(destination: PostEditingView(onPostCreated: { newPost in
+                            viewModel.addNewPost(newPost)
+                        })) {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.white)
                                 .frame(width: 56, height: 56)
-                                .background(Color.pink)
+                                .background(Constants.Colors.primaryColor)
                                 .clipShape(Circle())
                                 .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         }
@@ -65,34 +73,21 @@ struct PostListView: View {
                 }
             }
         }
-        .onAppear {
-            posts = BoardViewPreviewData.sampleGrooBeanPosts
+        .customBackButton()
+        .alert("오류", isPresented: $viewModel.showError) {
+            Button("확인") { }
+        } message: {
+            Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
         }
     }
     
     // MARK: - 헤더 뷰
     var headerView: some View {
-        VStack(spacing: 0) {
-            // 상태바 영역 (실제로는 시스템이 관리)
-            Rectangle()
-                .fill(Color.clear)
-                .frame(height: 24)
-            
-            // 헤더 타이틀
-            HStack {
-                Spacer()
-                Text("스터디이야기")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.black)
-                Spacer()
-            }
-            .frame(height: 44)
-            .background(Color.white)
-            
-            // 구분선
-            Divider()
-                .background(Color.gray.opacity(0.3))
+        VStack {
+            Spacer().frame(height: 45)
+            Text("스터디이야기")
+                .font(.title2)
+                .foregroundColor(Constants.Colors.textColor)
         }
     }
 }
@@ -100,6 +95,7 @@ struct PostListView: View {
 // MARK: - 게시글 셀 뷰
 struct PostListCellView: View {
     let post: PostModel
+    @ObservedObject var viewModel: PostListViewModel
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -108,42 +104,47 @@ struct PostListCellView: View {
                 Text(post.title)
                     .font(.headline)
                     .fontWeight(.bold)
-                    .foregroundColor(.black)
-                    .lineLimit(2)
+                    .foregroundColor(Constants.Colors.textColor)
+                    .lineLimit(1)
                 
                 Spacer()
                 
                 Text(post.timestamp.timeAgoDisplay())
                     .font(.caption)
-                    .foregroundColor(.gray)
+                    .foregroundColor(Constants.Colors.lightGrayColor)
             }
             
             // 중간: 설명
             Text(getDescription(for: post))
                 .font(.body)
-                .foregroundColor(.black)
-                .lineLimit(2)
+                .foregroundColor(Constants.Colors.textColor)
+                .lineLimit(1)
             
             // 하단: 좋아요, 댓글, 조회수
             HStack {
                 // 좋아요와 댓글
                 HStack(spacing: 16) {
-                    HStack(spacing: 4) {
-                        Image(systemName: post.isLikedByAuthUser ? "heart.fill" : "heart")
-                            .foregroundColor(post.isLikedByAuthUser ? .red : .gray)
-                            .font(.caption)
-                        Text("\(post.likes)")
-                            .font(.caption)
-                            .foregroundColor(.gray)
+                    Button(action: {
+                        viewModel.toggleLike(for: post.postID)
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: post.isLikedByAuthUser ? "heart.fill" : "heart")
+                                .foregroundColor(post.isLikedByAuthUser ? Constants.Colors.redColor : Constants.Colors.lightGrayColor)
+                                .font(.caption)
+                            Text("\(post.likes)")
+                                .font(.caption)
+                                .foregroundColor(Constants.Colors.lightGrayColor)
+                        }
                     }
+                    .buttonStyle(PlainButtonStyle())
                     
                     HStack(spacing: 4) {
                         Image(systemName: "bubble.left")
-                            .foregroundColor(.gray)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
                             .font(.caption)
                         Text("\(getCommentCount(for: post))")
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
                     }
                 }
                 
@@ -152,7 +153,7 @@ struct PostListCellView: View {
                 // 조회수
                 Text("조회 \(getViewCount(for: post))")
                     .font(.caption)
-                    .foregroundColor(.gray)
+                    .foregroundColor(Constants.Colors.lightGrayColor)
             }
         }
         .padding(.vertical, 4)
@@ -182,16 +183,11 @@ struct PostListCellView: View {
     }
     
     private func getCommentCount(for post: PostModel) -> Int {
-        return BoardViewPreviewData.getCommentCountForPost(postId: post.postID)
+        return viewModel.getCommentCount(for: post.postID)
     }
     
     private func getViewCount(for post: PostModel) -> Int {
-        switch post.postID {
-        case "post1": return 23
-        case "post2": return 423
-        case "post3": return 1052
-        default: return 0
-        }
+        return viewModel.getViewCount(for: post.postID)
     }
 }
 

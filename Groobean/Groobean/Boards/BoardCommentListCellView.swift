@@ -22,7 +22,6 @@ struct BoardCommentListCellView: View {
                 
                 if let destination = onProfileImageTapped {
                     NavigationLink(destination: destination()) {
-                        // Profile image and user details
                         CircularProfileImageView(profileImageUrl: thread.user?.profileImageUrl, size: .small)
                             .shadow(radius: 1)
                     }
@@ -39,7 +38,7 @@ struct BoardCommentListCellView: View {
                             Text(thread.user?.username ?? "Unknown User")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
-                                .foregroundColor(.black)
+                                .foregroundColor(Constants.Colors.textColor)
                             
                             // 작성자 배지
                             if isAuthor {
@@ -49,8 +48,8 @@ struct BoardCommentListCellView: View {
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.red)
-                                    .cornerRadius(4)
+                                    .background(Constants.Colors.redColor)
+                                    .cornerRadius(Constants.CornerRadius.smallButton)
                             }
                         }
                         
@@ -62,7 +61,7 @@ struct BoardCommentListCellView: View {
                     // Thread content
                     Text(thread.content)
                         .font(.subheadline)
-                        .foregroundColor(.black)
+                        .foregroundColor(Constants.Colors.textColor)
                         .multilineTextAlignment(.leading)
                         .padding(.bottom, 2)
                     
@@ -70,21 +69,21 @@ struct BoardCommentListCellView: View {
                     HStack(spacing: 10) {
                         Text(thread.timestamp.timeAgoDisplay())
                             .font(.caption)
-                            .foregroundColor(Color.gray)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
                         
                         Button(action: {
                             onLikeTapped?()
                         }) {
                             HStack(spacing: 2) {
                                 Image(systemName: thread.isLikedByAuthUser ? "heart.fill" : "heart")
-                                    .foregroundColor(.red)
+                                    .foregroundColor(Constants.Colors.redColor)
                                     .font(.body)
                                 
                                 // Display number of likes
                                 if thread.likes > 0 {
                                     Text("\(thread.likes)")
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(Constants.Colors.lightGrayColor)
                                 }
                             }
                         }
@@ -95,23 +94,23 @@ struct BoardCommentListCellView: View {
                         }) {
                             HStack(spacing: 4) {
                                 Image(systemName: "bubble.right")
-                                    .foregroundColor(.black)
+                                    .foregroundColor(Constants.Colors.tintColor)
                                     .font(.body)
                                 
                                 Text("답글쓰기")
                                     .font(.caption)
-                                    .foregroundColor(.black)
+                                    .foregroundColor(Constants.Colors.tintColor)
                             }
                         }
                         
                     }
-                    .foregroundColor(.black)
+                    .foregroundColor(Constants.Colors.tintColor)
                     .font(.system(size: 20))
                 }
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(Color.white)
+            .background(Constants.Colors.backgroundColor)
         }
         .padding(.vertical, 8)
     }
