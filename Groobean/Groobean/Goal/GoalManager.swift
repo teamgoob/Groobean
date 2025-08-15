@@ -19,7 +19,9 @@ class GoalManager {
     static let shared = GoalManager()
     private init () {}
     
+    // MARK: - 테스트용
     let testGroupID = "TeamGroobean"
+    
     // MARK: - 생성한 목표를 Firestore에 올리는 메서드
     func uploadGoalData(groupId: String, goal: Goal) async {
         let goal: Goal = goal
