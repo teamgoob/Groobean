@@ -7,10 +7,11 @@
 
 
 import SwiftUI
+import UIKit
 
 struct ScheduleListView: View {
-    @State private var selectedTab: ScheduleCategory = .pending
-    @Namespace private var animation
+    @State private var selectedTab : ScheduleCategory = .pending
+    @Namespace private var tabNamespace
     
     var body: some View {
         NavigationStack {
@@ -22,18 +23,13 @@ struct ScheduleListView: View {
                     fixedScheduleCard
                     
                 }
-                .padding(.top, 16)
-                .padding(.bottom, 36)
                 .padding(.horizontal, 32)
-                .background(Color("#B6F89A"))
+                .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                .ignoresSafeArea(edges: .top)
                 
                 // 일정 토글
                 tabSelector
                     .padding(.horizontal, 27)
-                    .padding(.top, -45)
-                    .padding(.bottom, 10)
                 
                 // 아래 일정 카드 목록
                 ScrollView {
@@ -41,12 +37,17 @@ struct ScheduleListView: View {
                         // 일정 카드 리스트
                         ForEach(mockPendingSchedules.filter { $0.tab == selectedTab }) { schedule in
                             PendingScheduleListView(schedule: schedule)
+                                .contentTransition(.identity)
                         }
                     }
                     .padding(.horizontal, 27)
-                    .padding(.top, 8)
+                    .padding(.top, 20)
+                }
+                .transaction { t in
+                    t.animation = nil
                 }
             }
+            .ignoresSafeArea(edges: .top)
             .overlay(
                 VStack {
                     Spacer()
@@ -82,36 +83,61 @@ struct ScheduleListView: View {
             Text("일정")
                 .font(.title2)
                 .foregroundColor(Constants.Colors.textColor)
-
+            
         }
         .padding()
-        .background(Color("#B6F89A"))
+        .padding(.top,20)
+        .background(Color(Constants.Colors.primaryColor))
     }
     // MARK: - 상단(수정중):가장 임박한 일정의 확정일정 카드뷰
     var fixedScheduleCard: some View {
-        HStack {
-            Image(systemName: "book.fill")
-                .foregroundColor(Constants.Colors.textColor)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("기초강의 노트 정리 스터디")
-                    .font(.subheadline)
-                    .bold()
+        VStack{
+            HStack {
+                Image(systemName: "book.fill")
                     .foregroundColor(Constants.Colors.textColor)
-                HStack {
-                    Image(systemName: "video")
-                    Text("2025.07.28 월   09:00~13:00")
-                        .font(.caption)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("기초강의 노트 정리 스터디")
+                        .font(.subheadline)
+                        .bold()
+                        .foregroundColor(Constants.Colors.textColor)
+                    HStack {
+                        Image(systemName: "video")
+                        Text("2025.07.28 월   09:00~13:00")
+                            .font(.caption)
+                    }
+                    .foregroundColor(.gray)
                 }
-                .foregroundColor(.gray)
+                Spacer()
             }
-            Spacer()
+            .padding()
+            .background(Color.white)
+            .cornerRadius(Constants.CornerRadius.block)
+            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
         }
-
-        .padding()
-        .background(Color.white)
-        .cornerRadius(Constants.CornerRadius.block)
-        .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
+        .padding(.bottom,35)
     }
+    
+    //    // MARK: - 확정일정 조율일정 토글 탭바
+    //    var tabSelector: some View {
+    //        Picker("일정 타입", selection: $selectedTab) {
+    //            ForEach(ScheduleCategory.allCases, id: \.self) { category in
+    //                Text(category.title)
+    //                    .tag(category)
+    //            }
+    //        }
+    //        .pickerStyle(.segmented)
+    //        .onAppear {
+    //            let ap = UISegmentedControl.appearance()
+    ////            ap.backgroundColor = UIColor(Constants.Colors.primaryColor.opacity(0.5))
+    //            ap.backgroundColor = UIColor(red: 182/255.0, green: 248/255.0, blue: 154/255.0, alpha: 1.0)
+    //            ap.selectedSegmentTintColor = .white
+    //
+    //
+    //
+    //        }
+    //    }
+    
+    
     // MARK: - 확정일정 조율일정 토글 탭바
     var tabSelector: some View {
         let cornerRadius: CGFloat = 10
@@ -123,7 +149,7 @@ struct ScheduleListView: View {
                     .fill(Color.white)
                     .frame(width: geometry.size.width / CGFloat(ScheduleCategory.allCases.count), height: 36)
                     .offset(x: geometry.size.width / CGFloat(ScheduleCategory.allCases.count) * CGFloat(selectedTab.index))
-                    .matchedGeometryEffect(id: "tabCapsule", in: animation)
+                    .matchedGeometryEffect(id: "tabCapsule", in: tabNamespace)
                     .animation(.easeInOut(duration: 0.3), value: selectedTab)
             }
             .frame(height: 36)
@@ -151,7 +177,8 @@ struct ScheduleListView: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .padding(.top, 8)
     }
-        
+    
+    
 }
 
 
@@ -165,6 +192,7 @@ let mockPendingSchedules: [PendingSchedule] = [
 // MARK: - Mock Data - confirmed
 
 let mockConfirmedSchedules = 0
+
 
 
 #Preview {
