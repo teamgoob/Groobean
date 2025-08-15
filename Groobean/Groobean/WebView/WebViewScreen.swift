@@ -39,30 +39,5 @@ struct WebViewScreen: View {
                     }
                 }
         }
-//    var body: some View {
-//        VStack(spacing: 0) {
-//            HStack {
-//                Button(action: {
-//                    if !webView.goBackIfNeeded() {
-//                        dismiss()
-//                    }
-//                }) {
-//                    Image(systemName: "chevron.left")
-//                        .font(.title3)
-//                        .foregroundStyle(.black)
-//                        .padding()
-//                }
-//                Spacer()
-//                Text(title)
-//                    .font(.headline)
-//                    .padding()
-//                Spacer()
-//            }
-//
-//            webView
-//                .edgesIgnoringSafeArea(.bottom)
-//        }
-//        .navigationBarHidden(true)
-//        
-//    }
+
 }
