@@ -39,16 +39,17 @@ struct Goal: Identifiable, Hashable, Codable {
     let groupId: String         // 그룹 고유 ID
     var title: String           // 목표 제목 (예: "섹션1")
     var sectionItems: [GoalSections] // 상세 목표 항목들
-    var groupGoalid: String?
-    var createdAt: Date
-    var itemsID: [String] = []
+    var groupGoal: String?      // 해당 골에서 그룹 목표치 설정(아이템아이디)
+    var createdAt: Date         // 생성일
+    var isActive: Bool          // 활성화 상태
     
     init(title: String, items: [GoalSections]) {
         self.id = UUID().uuidString
-        self.groupId = "이건임시값입니다"
+        self.groupId = GoalManager.shared.testGroupID  //이건임시값입니다
         self.title = title
         self.sectionItems = items
         self.createdAt = Date()
+        self.isActive = true
     }
 }
 
