@@ -31,25 +31,30 @@ class GoalListViewModel {
             defer { isLoading = false }
             
             let result = await GoalManager.shared.fetchGroupGoals(forGroupID: GoalManager.shared.testGroupID) // 매니저 호출
-
-                    switch result {                       // Result로 분기 처리
-                    case .success(let goals):           // 성공 케이스
-                            self.goals = goals               // 데이터 상태 갱신
-                            self.errorMessage = nil           // 에러 메시지 제거
-                        
-                    case .failure(let error):             // 실패 케이스
-                        self.goals = []                   // 필요 시 초기화
-                        // 에러 종류에 따라 if/switch로 세밀 분기
-                        switch error {
-                        case .permissionDenied:
-                            self.errorMessage = "읽기 권한이 없습니다. 관리자에게 문의하세요."
-                        case .decodingFailed:
-                            self.errorMessage = "데이터 형식이 올바르지 않습니다. 앱을 업데이트하거나 관리자에게 문의하세요."
-                        case .network:
-                            self.errorMessage = "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
-                        }
-                    }
+            
+            switch result {                       // Result로 분기 처리
+            case .success(let goals):           // 성공 케이스
+                self.goals = goals               // 데이터 상태 갱신
+                self.errorMessage = nil           // 에러 메시지 제거
+                
+            case .failure(let error):             // 실패 케이스
+                self.goals = []                   // 필요 시 초기화
+                // 에러 종류에 따라 if/switch로 세밀 분기
+                switch error {
+                case .permissionDenied:
+                    self.errorMessage = "읽기 권한이 없습니다. 관리자에게 문의하세요."
+                case .decodingFailed:
+                    self.errorMessage = "데이터 형식이 올바르지 않습니다. 앱을 업데이트하거나 관리자에게 문의하세요."
+                case .network:
+                    self.errorMessage = "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
+                }
+            }
         }
+    }
+    
+    // MARK: - 활성화/비활성화 필터링 
+    func checkisActive(isActive: Bool, goal: [Goal]) async ->  [Goal] {
+        return goal.filter { $0.isActive == isActive }
     }
     
 }
