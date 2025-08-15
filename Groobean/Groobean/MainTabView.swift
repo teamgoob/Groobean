@@ -22,7 +22,7 @@ struct MainTabView: View {
                     Image(systemName: "clipboard")
                 }
             // 출석 탭
-            Text("Attendance View")
+            AttendanceView()
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
