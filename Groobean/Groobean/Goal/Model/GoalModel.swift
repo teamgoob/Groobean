@@ -63,17 +63,17 @@ extension Goal: Equatable {
     static var goalDummy2 = Goal(title: "Dummy2-더미데이터입니다", items: [
         GoalSections(title: "iOS 개발 준비", items: [GoalItem(title: "Xcode 설치"), GoalItem(title: "UIKit 학습하기"), GoalItem(title: "SwiftUI 학습하기")]),
         GoalSections(title: "iOS 앱 만들어보기1", items: [GoalItem(title: "스토리보드를 사용한 UI 구현"), GoalItem(title: "Code로 UI 구현")]),
-                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?",)])
+                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?")])
                                                        ])
     static var goalDummy3 = Goal(title: "Dummy3-더미데이터입니다", items: [
         GoalSections(title: "iOS 개발 준비", items: [GoalItem(title: "Xcode 설치"), GoalItem(title: "UIKit 학습하기"), GoalItem(title: "SwiftUI 학습하기")]),
         GoalSections(title: "iOS 앱 만들어보기1", items: [GoalItem(title: "스토리보드를 사용한 UI 구현"), GoalItem(title: "Code로 UI 구현")]),
-                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?",)])
+                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?")])
                                                        ])
     static var goalDummy4 = Goal(title: "Dummy4-더미데이터입니다", items: [
         GoalSections(title: "iOS 개발 준비", items: [GoalItem(title: "Xcode 설치"), GoalItem(title: "UIKit 학습하기"), GoalItem(title: "SwiftUI 학습하기")]),
         GoalSections(title: "iOS 앱 만들어보기1", items: [GoalItem(title: "스토리보드를 사용한 UI 구현"), GoalItem(title: "Code로 UI 구현")]),
-                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?",)])
+                                                        GoalSections(title: "iOS 앱 만들어보기2", items: [GoalItem(title: "SwiftUI로 UI 구현해보기"), GoalItem(title: "Property Wrapper란?")])
                                                        ])
 }
 
