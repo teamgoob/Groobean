@@ -27,7 +27,7 @@ struct MainTabView: View {
                     Image(systemName: "checkmark.circle")
                 }
             // 목표 탭
-            Text("Goal View")
+            TestView() // 테스트용
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
