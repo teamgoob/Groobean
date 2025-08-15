@@ -26,8 +26,7 @@ struct ScheduleListView: View {
                 .padding(.horizontal, 32)
                 .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                .ignoresSafeArea(edges: .top)
-                .padding(.bottom,-50)
+                
                 // 일정 토글
                 tabSelector
                     .padding(.horizontal, 27)
@@ -48,6 +47,7 @@ struct ScheduleListView: View {
                     t.animation = nil
                 }
             }
+            .ignoresSafeArea(edges: .top)
             .overlay(
                 VStack {
                     Spacer()
