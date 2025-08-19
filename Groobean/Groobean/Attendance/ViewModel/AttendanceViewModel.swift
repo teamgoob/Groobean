@@ -20,6 +20,10 @@ final class AttendanceViewModel {
     // MARK: - 월간 출석
     // 출석 정보가 존재하여 표시할 연월 정보 배열
     // 샘플 데이터 적용
-    let availableMonth: [AttendanceYearMonthData] = AttendanceYearMonthData.sampleData
+    let availableYearMonths: [AttendanceYearMonthData] = AttendanceYearMonthData.sampleData
     var selectedYearMonthIndex: Int = 0
+    
+    init () {
+        selectedYearMonthIndex = max(0, availableYearMonths.count - 1)
+    }
 }
