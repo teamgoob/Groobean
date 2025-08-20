@@ -10,7 +10,7 @@ import SwiftUI
 struct CreatingGoalView: View {
     @Environment(\.dismiss) var dismiss
     @State var viewModel = CreatingGoalViewModel()
-    var onUpdateList: () -> Void
+    var onUpdateList: () async -> Void
 
     var body: some View {
         ScrollView {
@@ -33,21 +33,35 @@ struct CreatingGoalView: View {
                     .padding(.bottom, 50)
 
                 ForEach(viewModel.goalSection.indices, id: \.self) { sectionIndex in
-                    VStack(spacing: 10) {
-                        Text("섹션 \(sectionIndex + 1)")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.leading, 10)
-                            .padding(.top, 10)
+                    VStack(spacing: 1) {
+                        HStack {
+                            Text("섹션 \(sectionIndex + 1)")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.leading, 10)
+                                .padding(.top, 10)
+                            Button {
+                                if viewModel.goalSection.count > 1 {
+                                    viewModel.deleteSection(sectionIndex: sectionIndex)
+                                }
+                            } label: {
+                                //Image(systemName: "minus.circle")
+                                Image(systemName: "trash")
+                                    .foregroundStyle(.red)
+                                    .padding(5)
+                            }
+                            .background(Constants.Colors.backgroundColor)
+                            .padding(.trailing ,15)
+                        }
                         VStack(spacing: 0) {
-                            TextField("섹션 제목", text: $viewModel.goalSection[sectionIndex].title)
-                                .multilineTextAlignment(.center) // 가운데 정렬
-                                .font(.title3)
-                                .padding(5) // 내부 여백
-                                .background(Constants.Colors.backgroundColor)
-                                .cornerRadius(10) // ✅ 모서리 둥글게
-                                .padding(.top)
+                                TextField("섹션 제목", text: $viewModel.goalSection[sectionIndex].title)
+                                    .multilineTextAlignment(.center) // 가운데 정렬
+                                    .font(.title3)
+                                    .padding(5) // 내부 여백
+                                    .background(Constants.Colors.backgroundColor)
+                                    .cornerRadius(10) // ✅ 모서리 둥글게
+                                    .padding(.top)
                             VStack(spacing: 1) {
                                 ForEach(viewModel.goalSection[sectionIndex].items.indices, id: \.self) { itemIndex in
                                     HStack {
@@ -104,9 +118,11 @@ struct CreatingGoalView: View {
                         .padding(.vertical, 10)
                 }
                 Button {
-                        viewModel.createGoal()
-                        onUpdateList()
-                        dismiss()
+                    viewModel.createGoal()
+                    Task {
+                        await onUpdateList()
+                    }
+                    dismiss()
                 } label: {
                     Text("목표 등록하기")
                         .font(.headline)
