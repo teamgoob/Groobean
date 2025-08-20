@@ -17,16 +17,38 @@ class GoalListViewModel {
         }
     }
     
+    var userData: [UserGoalProgressModel] = [] {
+        didSet {
+            print("goals에 대한 유저 정보의 갯수가 변경되었습니다. 현재 갯수: \(userData.count)")
+        }
+    }
+    
     var isLoading: Bool = false              // 로딩 인디케이터 표시 여부
     var errorMessage: String? = nil          // 사용자용 에러 메시지
     
     init () {
-        fetchGroupGoals()
+        afterGoalUpdate()
+    }
+    
+    // 목표(골)업데이트시 실행해야 되는 메서드
+    func afterGoalUpdate() {
+        Task {
+            await fetchGroupGoals()
+            await fetchUserProgressData()
+            await isUserDataCountMatchingGroupData()
+        }
+    }
+    
+    // 사용자 데이터 업데이트시 실행해야 되는 메서드
+    func updateUserProgressAfterfunc() {
+        Task {
+            await fetchUserProgressData()
+            await isUserDataCountMatchingGroupData()
+        }
     }
     
     // MARK: - 그룹이 가진 목표들을 가져오고, 실패시 에러메세지를 분기처리 후 화면에 띄울 메세지 저장하는 메서드
-    func fetchGroupGoals() {
-        Task {
+    func fetchGroupGoals() async {
             isLoading = true
             defer { isLoading = false }
             
@@ -49,10 +71,58 @@ class GoalListViewModel {
                     self.errorMessage = "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
                 }
             }
+    }
+    
+    // MARK: - 그룹 목표의 진행목록을 저장한 사용자 데이터를 가져오는 메서드
+    func fetchUserProgressData() async {
+            guard let userID = AuthManager.shared.currentUser?.uid else { return }
+            if let results = await GoalManager.shared.fetchUserGoalInfo(groupID: GoalManager.shared.testGroupID, userID: userID) {
+                self.userData = results
+            } else {
+                print("❌ 유저 진행 데이터가 없습니다.")
+            }
+    }
+    
+    // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 있으면 생성
+    func isUserDataCountMatchingGroupData() async {
+        print("그룹 목표 및 사용자 데이터 매칭 함수 시작")
+        defer {print("그룹 목표 및 사용자 데이터 매칭 함수 종료")}
+        var creatingCouont = 0
+        for goal in goals {
+            var matchCount = 0
+            
+            for data in userData {
+                if goal.id == data.id { matchCount += 1}
+            }
+            
+            if matchCount == 0 {
+                    print("그룹 목표 없음, 생성 시작")
+                    guard let userID = AuthManager.shared.currentUser?.uid else { return }
+                    await GoalManager.shared.createUserProgressData(
+                        groupID: GoalManager.shared.testGroupID,
+                        userID: userID,
+                        goalID: goal.id,
+                        progressData: UserGoalProgressModel(goalId: goal.id))
+                    print("그룹 목표 생성 완료")
+                creatingCouont += 1
+            }
+        }
+        if creatingCouont > 0 {
+            await fetchUserProgressData()
         }
     }
     
-    // MARK: - 활성화/비활성화 필터링 
+    // MARK: - 골데이터의 인덱스 받아 특정 골을 특정하고, 특정한 골에 매칭된 유저데이터의 인덱스값을 리턴
+    func getGoalAndUserData(index: Int) -> Int? {
+        for i in userData.indices {
+            if userData[i].id == goals[index].id {
+                return i
+            }
+        }
+        return nil
+    }
+    
+    // MARK: - 활성화/비활성화 필터링
     func checkisActive(isActive: Bool, goal: [Goal]) async ->  [Goal] {
         return goal.filter { $0.isActive == isActive }
     }
