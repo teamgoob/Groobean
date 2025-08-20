@@ -31,11 +31,12 @@ struct CreatingGoalView: View {
                 Divider()
                     .padding(.horizontal, 10)
                     .padding(.bottom, 50)
-
-                ForEach(viewModel.goalSection.indices, id: \.self) { sectionIndex in
-                    VStack(spacing: 1) {
+                ForEach($viewModel.goalSection) { section in
+                    VStack {
                         HStack {
-                            Text("섹션 \(sectionIndex + 1)")
+                            // 현재 섹션의 "표시용 번호" 계산 (ID → index)
+                            let displayIndex = (viewModel.goalSection.firstIndex(where: { $0.id == section.id }) ?? 0) + 1
+                            Text("섹션 \(displayIndex)")
                                 .font(.caption)
                                 .foregroundColor(.gray)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +44,7 @@ struct CreatingGoalView: View {
                                 .padding(.top, 10)
                             Button {
                                 if viewModel.goalSection.count > 1 {
-                                    viewModel.deleteSection(sectionIndex: sectionIndex)
+                                    viewModel.deleteSection(sectionId: section.id)
                                 }
                             } label: {
                                 //Image(systemName: "minus.circle")
@@ -54,8 +55,9 @@ struct CreatingGoalView: View {
                             .background(Constants.Colors.backgroundColor)
                             .padding(.trailing ,15)
                         }
+                        
                         VStack(spacing: 0) {
-                                TextField("섹션 제목", text: $viewModel.goalSection[sectionIndex].title)
+                            TextField("섹션 제목", text: section.title)
                                     .multilineTextAlignment(.center) // 가운데 정렬
                                     .font(.title3)
                                     .padding(5) // 내부 여백
@@ -63,16 +65,16 @@ struct CreatingGoalView: View {
                                     .cornerRadius(10) // ✅ 모서리 둥글게
                                     .padding(.top)
                             VStack(spacing: 1) {
-                                ForEach(viewModel.goalSection[sectionIndex].items.indices, id: \.self) { itemIndex in
+                                ForEach(section.items) { item in
                                     HStack {
-                                        TextField("강의 제목", text: $viewModel.goalSection[sectionIndex].items[itemIndex].title)
+                                        TextField("강의 제목", text: item.title)
                                             .font(.callout)
                                             .frame(maxWidth: .infinity)
                                             .padding(10)
                                             .background(Constants.Colors.backgroundColor)
                                             .foregroundStyle(Constants.Colors.textColor)
                                         Button {
-                                            viewModel.deleteGoalItem(sectionIndex: sectionIndex, itemIndex: itemIndex)
+                                            viewModel.deleteGoalItem(sectionId: section.id, itemId: item.id)
                                         } label: {
                                             Image(systemName: "minus.circle")
                                                 .foregroundStyle(.red)
@@ -83,7 +85,7 @@ struct CreatingGoalView: View {
                                 }
                                 
                                 Button {
-                                    viewModel.addGoalItem(sectionIndex: sectionIndex)
+                                    viewModel.addGoalItem(sectionId: section.id)
                                 } label: {
                                     Text("해당 섹션에 강의 추가하기")
                                         .font(.callout)
