@@ -21,8 +21,9 @@ class GoalManager {
     
     // MARK: - 테스트용
     let testGroupID = "TeamGroobean"
+    let groupMembers: [String] = ["vBz2kMIbk8QPu9d0A1RcPKk9pE32", "fHiNXwYwgbTBCTnbMQLNK1BPPaS2"]
     
-    // MARK: - Create: 생성한 목표를 Firestore에 올리는 메서드
+    // MARK: - Create(Goal): 생성한 목표를 Firestore에 올리는 메서드
     func uploadGoalData(groupId: String, goal: Goal) async {
         let goal: Goal = goal
         
@@ -43,7 +44,7 @@ class GoalManager {
         }
     }
     
-    // MARK: - Read: 그룹 아이디를 통해 목표 리스트를 불러오는 메서드
+    // MARK: - Read(Goal): 그룹 아이디를 통해 목표 리스트를 불러오는 메서드
     func fetchGroupGoals(forGroupID: String) async ->  Result<[Goal], GoalFetchError> {
         do {
             let documents = try await Firestore.firestore()
@@ -77,11 +78,11 @@ class GoalManager {
         }
     }
     
-    // MARK: - Update: Firestore에 존재하는 Goal을 업데이트하는 메서드
+    // MARK: - Update(Goal): Firestore에 존재하는 Goal을 업데이트하는 메서드
     func updateGoalData(groupId: String, goal: Goal) async {
     }
     
-    // MARK: - Delete: Firestore에 존재하는 Goal을 제거하는 메서드
+    // MARK: - Delete(Goal): Firestore에 존재하는 Goal을 제거하는 메서드
     func deleteGoalData(groupId: String, goalId: String) async {
         do {
             try await Firestore.firestore()
@@ -96,7 +97,7 @@ class GoalManager {
         }
     }
     
-    // MARK: - Create: Firestore에서 특정 GOAL에 대한 사용자의 진행도를 만드는 메서드(없는 경우)
+    // MARK: - Create(UserGoalProgress): Firestore에서 특정 GOAL에 대한 사용자의 진행도를 만드는 메서드(없는 경우)
     func createUserProgressData(groupID: String, userID: String, goalID: String, progressData: UserGoalProgressModel) async {
         let data = progressData
         do {
@@ -114,7 +115,7 @@ class GoalManager {
         }
     }
     
-    // MARK: - Read: Firestore에서 특정 GOAL에 대한 사용자의 진행도를 가져오는 메서드
+    // MARK: - Read(UserGoalProgress): Firestore에서 특정 GOAL에 대한 사용자의 진행도를 가져오는 메서드
     func fetchUserGoalInfo(groupID: String, userID: String) async -> [UserGoalProgressModel]? {
         do {
             let documents = try await Firestore.firestore()
@@ -157,10 +158,20 @@ class GoalManager {
         }
     }
 
-
-    
     // MARK: - Delete: Firestore에서 특정 GOAL에 대한 사용자의 진행도를 가져오는 메서드
-    // 그룹 오너가 목표를 삭제할 때 실행
-
+    func deleteUserProgressData(groupID: String, userID: String, goalID: String) async {
+        do {
+            let ref = Firestore.firestore()
+                .collection("goals")
+                .document(groupID)
+                .collection("UserGoalProgress")
+                .document(userID)
+                .collection("UsersGoalData")
+                .document(goalID)
+            try await ref.delete()
+        } catch {
+            print("사용자별(그룹원) 목표 진행도 삭제 완료")
+        }
+    }
     
 }
