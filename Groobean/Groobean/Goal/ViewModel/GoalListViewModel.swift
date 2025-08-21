@@ -121,11 +121,5 @@ class GoalListViewModel {
         }
         return nil
     }
-    
-    // MARK: - 활성화/비활성화 필터링
-    func checkisActive(isActive: Bool, goal: [Goal]) async ->  [Goal] {
-        return goal.filter { $0.isActive == isActive }
-    }
-    
 }
 
