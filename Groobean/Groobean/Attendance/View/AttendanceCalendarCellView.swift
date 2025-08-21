@@ -31,7 +31,7 @@ struct AttendanceCalendarCellView: View {
                 // 출석 정보가 있는 경우에만 이미지 표시
                     .opacity(cellData.isAttended ? 1.0 : 0.0)
             }
-            .frame(minHeight: 60)
+            .frame(minHeight: 50)
             // 셀 선택 시 하단 시트 표시
             .onTapGesture {
                 showAttendanceDetailModal = true
@@ -48,7 +48,7 @@ struct AttendanceCalendarCellView: View {
         } else {
             // 표시할 날짜가 현재 연월에 속하지 않는 경우 날짜를 표시하지 않음
             Color.clear
-                .frame(minHeight: 60)
+                .frame(minHeight: 50)
         }
     }
 }

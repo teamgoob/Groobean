@@ -17,10 +17,10 @@ struct UserData: Codable, Identifiable {
     var bio: String?
     var profileImageUrl: String?
     
-    // 소속 그룹 관련 정보 필요
+    // 소속 그룹 ID 배열
     var groupIds: [String] = []
-    
-    
+    // 현재 선택한 그룹 ID
+    var selectedGroupId: String?
 }
 
 // MARK: - 프리뷰 및 테스트용 더미 데이터
