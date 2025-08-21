@@ -78,8 +78,19 @@ class GoalManager {
         }
     }
     
-    // MARK: - Update(Goal): Firestore에 존재하는 Goal을 업데이트하는 메서드
-    func updateGoalData(groupId: String, goal: Goal) async {
+    // MARK: - Update(Goal): Firestore에 존재하는 Goal을 업데이트하는 메서드(draft: 복사본, source: 원본)
+    func updateGoalData(groupId: String, draftGoal: Goal, sourceGoal: Goal ) async {
+        // 경로
+        let ref = Firestore.firestore()
+            .collection("goals").document(groupId)
+            .collection("groupGoals").document(sourceGoal.id)
+        
+        do {
+            try ref.setData(from: draftGoal)   // ✅ 가장 안전/간단 (Codable)
+            print("setData(from:) 성공")
+        } catch {
+            print("setData(from:) 실패:", error.localizedDescription)
+        }
     }
     
     // MARK: - Delete(Goal): Firestore에 존재하는 Goal을 제거하는 메서드
