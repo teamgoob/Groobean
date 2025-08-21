@@ -22,6 +22,9 @@ struct AttendanceCalendarView: View {
                 calendarGrid
             }
             .padding()
+            .background(Constants.Colors.backgroundColor)
+            .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+            .padding()
         }
     }
     
@@ -54,6 +57,7 @@ struct AttendanceCalendarView: View {
             }
             .pickerStyle(.menu)
             .font(.title2.weight(.bold))
+            .tint(Constants.Colors.textColor)
             
             Spacer()
             
@@ -76,19 +80,30 @@ struct AttendanceCalendarView: View {
     // 달력 내 요일 표시 부분
     private var calendarWeekday: some View {
         HStack {
-            ForEach(Calendar(identifier: .gregorian).shortStandaloneWeekdaySymbols, id: \.self) { weekday in
+            // 저장한 한글 문자열 형태로 표시
+            ForEach(viewModel.weekDaysString, id: \.self) { weekday in
                 Text(weekday)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Constants.Colors.textColor)
                     .frame(maxWidth: .infinity)
             }
         }
+        .padding(.vertical, 8)
     }
     
     // MARK: - 달력 Body Grid
     // 달력 내 날짜 표시 부분
     private var calendarGrid: some View {
-        Text("dd")
+        // 현재 표시 중인 연월에 맞는 날짜 생성
+        let daysGenerated = viewModel.generateDaysForYearMonth()
+        let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+        // 생성한 날짜 정보를 이용하여 그리드 출력
+        return LazyVGrid(columns: gridColumns, spacing: 10) {
+            ForEach(daysGenerated) { dateData in
+                AttendanceCalendarCellView(cellData: dateData)
+            }
+        }
+        .animation(.snappy, value: viewModel.selectedYearMonthIndex)
     }
 }
 
