@@ -10,7 +10,7 @@ import SwiftUI
 struct CreatingGoalView: View {
     @Environment(\.dismiss) var dismiss
     @State var viewModel = CreatingGoalViewModel()
-    var onUpdateList: () async -> Void
+    var updateGoalData: () -> Void
 
     var body: some View {
         ScrollView {
@@ -121,9 +121,7 @@ struct CreatingGoalView: View {
                 }
                 Button {
                     viewModel.createGoal()
-                    Task {
-                        await onUpdateList()
-                    }
+                    updateGoalData()
                     dismiss()
                 } label: {
                     Text("목표 등록하기")
@@ -155,5 +153,5 @@ struct CreatingGoalView: View {
 }
 
 #Preview {
-    CreatingGoalView(onUpdateList: GoalListViewModel().fetchGroupGoals)
+    CreatingGoalView(updateGoalData: GoalListViewModel().afterGoalUpdate)
 }
