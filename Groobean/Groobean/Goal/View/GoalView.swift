@@ -39,5 +39,5 @@ struct GoalView: View {
 }
 
 #Preview {
-    TestView()
+    GoalView()
 }
