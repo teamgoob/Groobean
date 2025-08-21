@@ -11,11 +11,6 @@ class CreatingGoalViewModel {
     var goalTitle: String = ""
     var goalSection: [GoalSections] = [GoalSections(title: "", items: [GoalItem(title: "")])]
     
-//    func addGoalItem(sectionIndex: Int) {
-//        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-//            self.goalSection[sectionIndex].items.append(GoalItem(title: ""))
-//        }
-//    }
     func addGoalItem(sectionId: String) {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
             if let idx = goalSection.firstIndex(where: { $0.id == sectionId }) {
