@@ -62,7 +62,7 @@ struct PendingScheduleDetailView: View {
     var body: some View {
         //        BackgroundStyle()
         //        LinearGradient(gradient: Gradient(colors: [Constants.Colors.primaryColor, Color.white]), startPoint: .top, endPoint: .bottom)
-        
+    
         // 일정 이름
         VStack(alignment: .center, spacing: 8) {
             if isEditing {
@@ -108,7 +108,7 @@ struct PendingScheduleDetailView: View {
             }
         }
         .padding()
-        
+        // MARK: - 예정일자
         // 예정일자 섹션 (박스 감싸기 + 기본 1개 노출)
         VStack(alignment: .center, spacing: 12) {
             Text("예정일자")
@@ -162,10 +162,10 @@ struct PendingScheduleDetailView: View {
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
-                
+ 
                 // 구분선
                 DashedDivider()
-                
+ 
                 // 박스 내부에 포함되는 추가 버튼 (가운데 정렬)
                 Button(action: {
                     withAnimation(nil) {
@@ -194,7 +194,7 @@ struct PendingScheduleDetailView: View {
         .padding(.horizontal, 30)
         
         .sheet(isPresented: $isShowingDatePicker) {
-            if selectedDateIndex < formData.expectedDates.count {
+            VStack {
                 DatePicker(
                     "날짜 선택",
                     selection: Binding(
@@ -203,13 +203,16 @@ struct PendingScheduleDetailView: View {
                     ),
                     displayedComponents: [.date]
                 )
-                .datePickerStyle(GraphicalDatePickerStyle())
+                .datePickerStyle(.compact)
+                .labelsHidden()
                 .padding()
             }
+            .presentationDetents([.height(350)])
         }
         
+        // MARK: - 투표 기간 설정
+        
         // 투표 기간 섹션 (예정일자와 동일한 스타일)
-        VStack(alignment: .center, spacing: 12) {
             Text("투표 기간")
                 .font(.headline)
 
@@ -248,7 +251,7 @@ struct PendingScheduleDetailView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
             }
-        }
+        
         .padding(.horizontal, 30)
         .padding(.top, 8)
         .background(

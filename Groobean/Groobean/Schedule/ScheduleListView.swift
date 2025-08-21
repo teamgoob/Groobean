@@ -28,7 +28,8 @@ struct ScheduleListView: View {
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
-                tabSelector
+                ScheduleSegmentedTabSelector(selection: $selectedTab)
+                    .padding(.top, 10)
                     .padding(.horizontal, 27)
                 
                 // 아래 일정 카드 목록
@@ -41,7 +42,7 @@ struct ScheduleListView: View {
                         }
                     }
                     .padding(.horizontal, 27)
-                    .padding(.top, 20)
+                    .padding(.top,10)
                 }
                 .transaction { t in
                     t.animation = nil
@@ -116,68 +117,6 @@ struct ScheduleListView: View {
         }
         .padding(.bottom,35)
     }
-    
-    //    // MARK: - 확정일정 조율일정 토글 탭바
-    //    var tabSelector: some View {
-    //        Picker("일정 타입", selection: $selectedTab) {
-    //            ForEach(ScheduleCategory.allCases, id: \.self) { category in
-    //                Text(category.title)
-    //                    .tag(category)
-    //            }
-    //        }
-    //        .pickerStyle(.segmented)
-    //        .onAppear {
-    //            let ap = UISegmentedControl.appearance()
-    ////            ap.backgroundColor = UIColor(Constants.Colors.primaryColor.opacity(0.5))
-    //            ap.backgroundColor = UIColor(red: 182/255.0, green: 248/255.0, blue: 154/255.0, alpha: 1.0)
-    //            ap.selectedSegmentTintColor = .white
-    //
-    //
-    //
-    //        }
-    //    }
-    
-    
-    // MARK: - 확정일정 조율일정 토글 탭바
-    var tabSelector: some View {
-        let cornerRadius: CGFloat = 10
-        
-        return ZStack(alignment: .leading) {
-            // 좌우 움직이는 흰색 배경 캡슐
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color.white)
-                    .frame(width: geometry.size.width / CGFloat(ScheduleCategory.allCases.count), height: 36)
-                    .offset(x: geometry.size.width / CGFloat(ScheduleCategory.allCases.count) * CGFloat(selectedTab.index))
-                    .matchedGeometryEffect(id: "tabCapsule", in: tabNamespace)
-                    .animation(.easeInOut(duration: 0.3), value: selectedTab)
-            }
-            .frame(height: 36)
-            
-            HStack(spacing: 0) {
-                ForEach(ScheduleCategory.allCases, id: \.self) { tab in
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            selectedTab = tab
-                        }
-                    }) {
-                        Text(tab.rawValue)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .foregroundColor(Constants.Colors.textColor)
-                    }
-                }
-            }
-        }
-        .padding(2)
-        .background(
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(Color("#B6F89A"))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-        .padding(.top, 8)
-    }
-    
     
 }
 

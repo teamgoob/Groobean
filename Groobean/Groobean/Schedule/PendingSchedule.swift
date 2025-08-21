@@ -5,7 +5,7 @@
 //  Created by 김가은 on 8/8/25.
 //
 
-import Foundation
+import SwiftUI
 
 // 조율일정에 들어갈 데이터 구조
 struct PendingSchedule: Identifiable {
@@ -22,3 +22,9 @@ enum ScheduleStyle {
     case votePending    // 투표 안함
     case voted          // 투표함
 }
+
+
+
+
+
+
