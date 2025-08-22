@@ -20,25 +20,21 @@ struct PendingSchedule: Identifiable {
 
 // 조율일정의 투표 상태
 enum ScheduleStyle: String, CaseIterable, Identifiable {
-    case votePending    // 투표 전
-    case voted          // 투표 완료
+    case votePending    // 투표 안함
+    case voted          // 투표함
 
     var id: Self { self }
 
-    var icon: String {
+    var title: String {
         switch self {
-        case .votePending: return "exclamationmark.circle.fill"
-        case .voted: return "checkmark.square.fill"
-        }
-    }
-
-    var iconColor: Color {
-        switch self {
-        case .votePending: return .red
-        case .voted: return .black
+        case .votePending:
+            return "투표 전"
+        case .voted:
+            return "투표 완료"
         }
     }
 }
+
 
 
 

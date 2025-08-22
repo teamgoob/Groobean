@@ -13,6 +13,10 @@ struct ScheduleListView: View {
     @State private var selectedTab : ScheduleCategory = .pending
     @Namespace private var tabNamespace
     
+    
+    @State private var pendingSchedules: [PendingSchedule] = []
+    @State private var isShowingDetailView = false
+    
     var body: some View {
         NavigationStack {
             VStack {
@@ -36,7 +40,7 @@ struct ScheduleListView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         // 일정 카드 리스트
-                        ForEach(mockPendingSchedules.filter { $0.tab == selectedTab }) { schedule in
+                        ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
                             PendingScheduleListView(schedule: schedule)
                                 .contentTransition(.identity)
                         }
@@ -55,7 +59,9 @@ struct ScheduleListView: View {
                     HStack {
                         Spacer()
                         NavigationLink(destination:
-                            PendingScheduleDetailView()
+                            PendingScheduleDetailView { newSchedule in
+                                pendingSchedules.append(newSchedule)
+                            }
                         ) {
                             Image(systemName: "plus")
                                 .font(.title2)
@@ -68,10 +74,6 @@ struct ScheduleListView: View {
                         }
                         .padding(.trailing, 20)
                         .padding(.bottom, 80) // 하단 네비게이션 위에 위치
-                        
-                        
-                        
-                        
                     }
                 }
             )

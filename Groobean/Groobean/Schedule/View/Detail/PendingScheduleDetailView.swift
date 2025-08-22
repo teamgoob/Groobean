@@ -10,6 +10,9 @@ import Combine
 
 
 struct PendingScheduleDetailView: View {
+    
+    var onAdd: (PendingSchedule) -> Void
+    
     @ObservedObject var formData = PendingScheduleFormData()
     @State private var isEditing = false
     @State private var isShowingDatePicker = false
@@ -87,18 +90,27 @@ struct PendingScheduleDetailView: View {
                     VStack {
                         Spacer()
                         Button(action: {
-                            formData.addPendingSchedule()
+                            let newSchedule = PendingSchedule(
+                                icon: "calendar",
+                                title: formData.title,
+                                tab: .pending,
+                                style: .votePending,
+                                voteEndDate: formData.voteEndDate
+                            )
+                            onAdd(newSchedule)
+                            dismiss()
                         }) {
-                            Text("+ 조율일정 추가하기")
-                                .foregroundColor(.white)
+                            Text("조율 일정 추가 하기")
+                                .foregroundColor(Constants.Colors.primaryColor)
                                 .padding()
                                 .frame(maxWidth: .infinity)
-                                .background(Constants.Colors.primaryColor)
-                                .cornerRadius(12)
+                                .background(Constants.Colors.tintColor)
+                                .cornerRadius(16)
                                 .padding(.horizontal, 20)
                                 .shadow(radius: 3)
                         }
                         .padding(.bottom, 30)
+                        .frame(height: 50)
                     }
                 )
             }
@@ -128,5 +140,5 @@ struct PendingScheduleDetailView: View {
 
 
 #Preview {
-    PendingScheduleDetailView()
+    PendingScheduleDetailView { _ in }
 }

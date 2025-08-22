@@ -33,26 +33,55 @@ struct PendingScheduleListView: View {
         }
     }
     
+    var formattedVoteEndDate: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ko_KR")
+        formatter.dateFormat = "yyyy.MM.dd.EEEE"
+        return formatter.string(from: schedule.voteEndDate)
+    }
+
+    
     var body: some View {
-        HStack(alignment: .top) {
-            ZStack {
+        HStack(alignment: .center, spacing: 16) {
+            ZStack(alignment: .center) {
                 Circle()
                     .fill(iconBackground)
                     .frame(width: 28, height: 28)
                 Image(systemName: iconSymbol)
-                    .font(.footnote)
+                    .resizable()
+                    .frame(width: 16, height: 16)
                     .foregroundColor(iconForeground)
             }
+            // 세로선 추가
+            Rectangle()
+                .frame(width: 1, height: 40)
+                .foregroundColor(Constants.Colors.primaryColor)
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(schedule.title)
                     .font(.subheadline)
                     .bold()
-                HStack {
-                    Image(systemName: "alarm")
-                    Text(schedule.voteEndDate.formatted(.dateTime.year().month().day().weekday()))
-                        .font(.caption)
-                        .foregroundColor(.gray)
+                if schedule.style == .votePending,
+                   Calendar.current.isDateInToday(schedule.voteEndDate) {
+                    HStack {
+                        Image(systemName: "clock")
+                            .font(.caption2)
+                            .foregroundColor(.black)
+                        Text("오늘 마감")
+                            .font(.caption)
+                            .foregroundColor(Color("#FF6666"))
+                    }
+                } else {
+                    HStack {
+                        Image(systemName: "alarm.fill")
+                            .font(.caption2)
+                            .foregroundColor(Constants.Colors.textColor)
+
+                        // 날짜 형식: "yyyy.MM.dd.요일"
+                        Text(formattedVoteEndDate)
+                            .font(.caption)
+                            .foregroundColor(Constants.Colors.textColor)
+                    }
                 }
             }
             Spacer()
