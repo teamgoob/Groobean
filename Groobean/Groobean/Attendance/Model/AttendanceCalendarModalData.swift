@@ -1,0 +1,30 @@
+//
+//  AttendanceCalendarModalData.swift
+//  Groobean
+//
+//  Created by 최명수 on 2025/8/21.
+//
+
+import Foundation
+
+// MARK: - AttendanceCalendarModalData 구조체
+// 달력 내 특정 날짜에 출석한 멤버 정보 저장
+struct AttendanceCalendarModalData: Identifiable {
+    // 사용자 ID
+    let id: String
+    // 사용자 이름
+    var name: String
+    // 사용자 별명 (지정 시)
+    var nickname: String?
+    // 사용자 프로필 이미지
+    var profileImageUrl: String?
+}
+
+extension AttendanceCalendarModalData {
+    // 달력 모달에 표시할 샘플 데이터
+    static let sampleData: [AttendanceCalendarModalData] = [
+        AttendanceCalendarModalData(id: "1234567890", name: "Kongdol"),
+        AttendanceCalendarModalData(id: "0987654321", name: "Kongsoon"),
+        AttendanceCalendarModalData(id: "1122334455", name: "Kongsick")
+    ]
+}
