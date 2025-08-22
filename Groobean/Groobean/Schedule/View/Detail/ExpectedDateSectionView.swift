@@ -1,0 +1,104 @@
+//
+//  ExpectedDateSectionView.swift
+//  Groobean
+//
+//  Created by kaeun on 8/22/25.
+//
+
+import SwiftUI
+
+import SwiftUI
+
+struct ExpectedDateSectionView: View {
+    @ObservedObject var formData: PendingScheduleFormData
+    @Binding var isShowingDatePicker: Bool
+    @Binding var selectedDateIndex: Int
+
+    private var displayedDates: [Date] {
+        formData.expectedDates.isEmpty ? [Date()] : formData.expectedDates
+    }
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            Text("예정 일자")
+                .foregroundColor(Constants.Colors.textColor)
+
+            VStack(spacing: 12) {
+                ForEach(displayedDates.indices, id: \.self) { index in
+                    Button(action: {
+                        if formData.expectedDates.isEmpty {
+                            withAnimation(nil) {
+                                formData.expectedDates.append(displayedDates[index])
+                                selectedDateIndex = 0
+                            }
+                        } else {
+                            selectedDateIndex = index
+                        }
+                        isShowingDatePicker = true
+                    }) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Text(DateFormatter.pendingSchedule.string(from: displayedDates[index]))
+                                .foregroundColor(Constants.Colors.textColor)
+
+                            Button(action: {
+                                if !formData.expectedDates.isEmpty, index < formData.expectedDates.count {
+                                    withAnimation(nil) {
+                                        _ = formData.expectedDates.remove(at: index)
+                                    }
+                                }
+                            }) {
+                                Image(systemName: "trash")
+                                    .foregroundColor(.gray)
+                                    .font(.caption)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .disabled(formData.expectedDates.isEmpty)
+                            .opacity(formData.expectedDates.isEmpty ? 0.4 : 1.0)
+                        }
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+
+                DashedDivider()
+
+                Button(action: {
+                    withAnimation(nil) {
+                        formData.expectedDates.append(Date())
+                        selectedDateIndex = formData.expectedDates.count - 1
+                        isShowingDatePicker = true
+                    }
+                }) {
+                    Image("addbutton-circle-outline")
+                        .foregroundColor(Constants.Colors.primaryColor)
+                        .font(.title2)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.white)
+                    .shadow(color: Color("#333333").opacity(0.25),
+                            radius: 8,
+                            x: 2,
+                            y: 2)
+            )
+            .animation(nil, value: formData.expectedDates)
+        }
+        .transaction { $0.disablesAnimations = true }
+        .padding(.horizontal, 30)
+    }
+}
+
+//#Preview {
+//    ExpectedDateSectionView()
+//}

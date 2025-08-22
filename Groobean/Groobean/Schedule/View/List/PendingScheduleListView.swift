@@ -21,7 +21,7 @@ struct PendingScheduleListView: View {
     
     var iconForeground: Color {
         switch schedule.style {
-        case .votePending: return .red
+        case .votePending: return Color("#FF6666")
         case .voted: return .white
         }
     }
@@ -49,8 +49,8 @@ struct PendingScheduleListView: View {
                     .font(.subheadline)
                     .bold()
                 HStack {
-                    Image(systemName: "video")
-                    Text(schedule.subtitle ?? "")
+                    Image(systemName: "alarm")
+                    Text(schedule.voteEndDate.formatted(.dateTime.year().month().day().weekday()))
                         .font(.caption)
                         .foregroundColor(.gray)
                 }

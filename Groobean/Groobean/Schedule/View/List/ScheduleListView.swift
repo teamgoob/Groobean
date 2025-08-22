@@ -54,7 +54,9 @@ struct ScheduleListView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        NavigationLink(destination: PendingScheduleDetailView()) {
+                        NavigationLink(destination:
+                            PendingScheduleDetailView()
+                        ) {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
@@ -124,10 +126,10 @@ struct ScheduleListView: View {
 
 // MARK: - Mock Data
 
-let mockPendingSchedules: [PendingSchedule] = [
-    PendingSchedule(icon: "exclamationmark", title: "기초강의 노트 정리 스터디", subtitle: "2025.07.28 월", tab: .pending, style: .votePending),
-    PendingSchedule(icon: "checkmark", title: "기초강의 노트 발표 스터디", subtitle: "투표 마감일 입니다.", tab: .pending, style: .voted)
-]
+//let mockPendingSchedules: [PendingSchedule] = [
+//    PendingSchedule(icon: "exclamationmark", title: "기초강의 노트 정리 스터디", subtitle: "2025.07.28 월", tab: .pending, style: .votePending),
+//    PendingSchedule(icon: "checkmark", title: "기초강의 노트 발표 스터디", subtitle: "투표 마감일 입니다.", tab: .pending, style: .voted)
+//]
 // MARK: - Mock Data - confirmed
 
 let mockConfirmedSchedules = 0

@@ -1,0 +1,36 @@
+//
+//  PendingScheduleFormData.swift
+//  Groobean
+//
+//  Created by kaeun on 8/22/25.
+//
+
+// PendingScheduleFormData.swift
+import SwiftUI
+import Combine
+
+class PendingScheduleFormData: ObservableObject {
+    @Published var title: String = ""
+    @Published var expectedDates: [Date] = []
+    @Published var voteStartDate: Date = Date()
+    @Published var voteEndDate: Date = Date()
+    @Published var description: String = ""
+    @Published var tab: ScheduleCategory = .pending
+    @Published var style: ScheduleStyle = .votePending
+    
+    // 조율일정 리스트
+    @Published var pendingSchedules: [PendingSchedule] = []
+    
+    // 조율일정 추가 메서드
+    func addPendingSchedule() {
+        let newSchedule = PendingSchedule(
+            icon: style == .votePending ? "exclamationmark.circle.fill" : "checkmark",
+            title: title,
+            tab: tab,
+            style: style,
+            voteEndDate: voteEndDate
+        )
+        pendingSchedules.append(newSchedule)
+    }
+    
+}
