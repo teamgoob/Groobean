@@ -29,7 +29,6 @@ struct GoalListView: View {
                                         .font(.headline)
                                         .padding(.vertical, 10)
                                         .background(Constants.Colors.backgroundColor)
-                                    
                                     HStack(spacing: 20) {
                                         NavigationLink {
                                             EmptyView()
@@ -44,10 +43,11 @@ struct GoalListView: View {
                                         }
                                         
                                         NavigationLink {
-                                            GoalAchievementDetailView(
-                                                onUpdateList: viewModel.fetchGroupGoals,
-                                                viewModel:
-                                                    GoalAchievementDetailViewModel(goal: viewModel.goals[index]))
+                                            if let i = viewModel.getGoalAndUserData(index: index) {
+                                                GoalAchievementDetailView(
+                                                    viewModel:
+                                                        GoalAchievementDetailViewModel(goal: viewModel.goals[index],userProgressData: viewModel.userData[i]),updateUserProgressData: viewModel.updateUserProgressAfterfunc, updateGoalData: viewModel.afterGoalUpdate)
+                                            }
                                         } label: {
                                             Text("세부 목표")
                                                 .foregroundStyle(Constants.Colors.textColor)
@@ -68,7 +68,7 @@ struct GoalListView: View {
                             }
                         
                         NavigationLink {
-                            CreatingGoalView(onUpdateList: viewModel.fetchGroupGoals)
+                            CreatingGoalView(updateGoalData: viewModel.afterGoalUpdate)
                         } label: {
                             Text("목표 추가하기")
                                 .font(.headline)
@@ -84,7 +84,11 @@ struct GoalListView: View {
                 }
                 .scrollIndicators(.hidden)
                 .padding()
-                .refreshable { viewModel.fetchGroupGoals() }
+                .refreshable {
+                    await viewModel.fetchGroupGoals()
+                    await viewModel.fetchUserProgressData()
+                    await viewModel.isUserDataCountMatchingGroupData()
+                }
     }
 }
 
