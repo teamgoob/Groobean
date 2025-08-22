@@ -8,25 +8,30 @@
 import Foundation
 import UIKit
 import Combine
+import SwiftUI
 
 @MainActor
-class PostEditingViewModel: ObservableObject {
+class BoardEditingViewModel: ObservableObject {
     @Published var title: String = ""
     @Published var content: String = ""
     @Published var selectedImages: [UIImage] = []
+    @Published var selectedCategory: String = "일반"
     @Published var isPosting = false
     @Published var errorMessage: String?
     @Published var showError = false
+    @Published var existingImages: [String] = []
     
     // 글자 수 제한
     private let maxTitleLength = 100
     private let maxContentLength = 2000
     private let maxImageCount = 5
+    private let groupId: String
     
     // Combine cancellables
     private var cancellables = Set<AnyCancellable>()
     
-    init() {
+    init(groupId: String = "TeamGroobean") {
+        self.groupId = groupId
         setupValidation()
     }
     
@@ -102,45 +107,134 @@ class PostEditingViewModel: ObservableObject {
             return .failure(.validationFailed)
         }
         
+        guard let currentUser = AuthManager.shared.currentUser else {
+            return .failure(.validationFailed)
+        }
+        
         isPosting = true
         defer { isPosting = false }
         
         do {
-            // 이미지 업로드 (실제 구현에서는 Firebase Storage 등 사용)
+            // 이미지 업로드
             let imageUrls = try await uploadImages(selectedImages)
+            
+            // 사용자 정보 생성
+            let userModel = UserModel(
+                id: currentUser.uid,
+                email: currentUser.email ?? "",
+                username: AuthManager.shared.currentUserData?.name ?? "Unknown User",
+                profileImageUrl: nil,
+                bio: nil,
+                link: nil,
+                isPrivateProfile: false,
+                isFollowedByAuthUser: false
+            )
             
             // 새 게시글 생성
             let newPost = PostModel(
                 postID: UUID().uuidString,
-                ownerUid: "currentUser", // 실제로는 AuthManager에서 가져옴
+                ownerUid: currentUser.uid,
                 title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                 caption: content.trimmingCharacters(in: .whitespacesAndNewlines),
                 timestamp: Date(),
                 likes: 0,
                 isLikedByAuthUser: false,
                 likedByUsers: [],
-                user: BoardViewPreviewData.sampleUsers.first { $0.id == "currentUser" },
-                commentCount: 0
+                user: userModel,
+                commentCount: 0,
+                imageUrls: imageUrls,
+                category: selectedCategory,
+                groupId: groupId
             )
             
-            // 실제 구현에서는 Firebase Firestore에 저장
-            // await savePostToFirestore(newPost, imageUrls: imageUrls)
+            // Firestore에 저장
+            let result = await BoardManager.shared.uploadPost(groupId: groupId, post: newPost)
             
-            return .success(newPost)
+            switch result {
+            case .success(let post):
+                return .success(post)
+            case .failure(let error):
+                return .failure(.uploadFailed(error.localizedDescription))
+            }
         } catch {
             return .failure(.uploadFailed(error.localizedDescription))
         }
     }
     
-    // MARK: - Image Upload (Mock Implementation)
-    private func uploadImages(_ images: [UIImage]) async throws -> [String] {
-        // 실제 구현에서는 Firebase Storage를 사용
-        // 현재는 Mock 구현
-        try await Task.sleep(nanoseconds: 1_000_000_000) // 1초 딜레이
-        
-        return images.enumerated().map { index, _ in
-            "https://example.com/image_\(index).jpg"
+    // MARK: - Post Update
+    func updatePost(postToEdit: PostModel) async -> Result<PostModel, PostError> {
+        guard validateForm() else {
+            return .failure(.validationFailed)
         }
+        
+        guard let currentUser = AuthManager.shared.currentUser else {
+            return .failure(.validationFailed)
+        }
+        
+        isPosting = true
+        defer { isPosting = false }
+        
+        do {
+            // 새로 추가된 이미지들 업로드
+            let newImageUrls = try await uploadImages(selectedImages)
+            
+            // 기존 이미지와 새 이미지 합치기
+            let allImageUrls = existingImages + newImageUrls
+            
+            // 사용자 정보 생성
+            let userModel = UserModel(
+                id: currentUser.uid,
+                email: currentUser.email ?? "",
+                username: AuthManager.shared.currentUserData?.name ?? "Unknown User",
+                profileImageUrl: nil,
+                bio: nil,
+                link: nil,
+                isPrivateProfile: false,
+                isFollowedByAuthUser: false
+            )
+            
+            // 업데이트된 게시글 생성
+            let updatedPost = PostModel(
+                postID: postToEdit.postID,
+                ownerUid: currentUser.uid,
+                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                caption: content.trimmingCharacters(in: .whitespacesAndNewlines),
+                timestamp: postToEdit.timestamp, // 원래 타임스탬프 유지
+                likes: postToEdit.likes,
+                isLikedByAuthUser: postToEdit.isLikedByAuthUser,
+                likedByUsers: postToEdit.likedByUsers,
+                user: userModel,
+                commentCount: postToEdit.commentCount,
+                imageUrls: allImageUrls,
+                category: selectedCategory,
+                groupId: groupId
+            )
+            
+            // Firestore에 업데이트
+            let result = await BoardManager.shared.updatePost(groupId: groupId, post: updatedPost)
+            
+            switch result {
+            case .success(let post):
+                return .success(post)
+            case .failure(let error):
+                return .failure(.uploadFailed(error.localizedDescription))
+            }
+        } catch {
+            return .failure(.uploadFailed(error.localizedDescription))
+        }
+    }
+    
+    // MARK: - Image Upload
+    private func uploadImages(_ images: [UIImage]) async throws -> [String] {
+        var uploadedUrls: [String] = []
+        
+        for image in images {
+            if let url = await ImageManager.uploadImage(uiImage: image, path: .post) {
+                uploadedUrls.append(url)
+            }
+        }
+        
+        return uploadedUrls
     }
     
     // MARK: - Form Reset
@@ -148,6 +242,7 @@ class PostEditingViewModel: ObservableObject {
         title = ""
         content = ""
         selectedImages.removeAll()
+        selectedCategory = "일반"
         errorMessage = nil
         showError = false
     }
