@@ -15,7 +15,12 @@ struct PendingSchedule: Identifiable {
     let subtitle: String? = nil
     let tab: ScheduleCategory
     let style: ScheduleStyle
+
+    let expectedDates: [Date]
+    let voteStartDate: Date
     let voteEndDate: Date  // ← 마감일자
+    
+    let description: String
 }
 
 // 조율일정의 투표 상태

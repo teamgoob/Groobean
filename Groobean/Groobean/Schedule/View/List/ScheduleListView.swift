@@ -36,20 +36,17 @@ struct ScheduleListView: View {
                     .padding(.top, 10)
                     .padding(.horizontal, 27)
                 
-                // 아래 일정 카드 목록
+                // 아래 일정 카드 목록 (카드 디자인 유지)
                 ScrollView {
-                    VStack(spacing: 16) {
-                        // 일정 카드 리스트
+                    VStack(spacing: 12) {
                         ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            PendingScheduleListView(schedule: schedule)
-                                .contentTransition(.identity)
+                            NavigationLink(destination: PendingScheduleReadOnlyDetailView(schedule: schedule)) {
+                                PendingScheduleListView(schedule: schedule)
+                            }
+                            .buttonStyle(PlainButtonStyle()) // Prevents NavigationLink from affecting layout
                         }
                     }
-                    .padding(.horizontal, 27)
-                    .padding(.top,10)
-                }
-                .transaction { t in
-                    t.animation = nil
+                    .padding(.horizontal, 20)
                 }
             }
             .ignoresSafeArea(edges: .top)

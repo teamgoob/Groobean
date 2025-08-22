@@ -28,7 +28,12 @@ class PendingScheduleFormData: ObservableObject {
             title: title,
             tab: tab,
             style: style,
-            voteEndDate: voteEndDate
+            
+            expectedDates: expectedDates,
+            voteStartDate: voteStartDate,
+            voteEndDate: voteEndDate,
+            
+            description: description
         )
         pendingSchedules.append(newSchedule)
     }
