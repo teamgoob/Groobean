@@ -42,9 +42,9 @@ struct Goal: Identifiable, Hashable, Codable, Equatable {
     var createdAt: Date         // 생성일
     
     
-    init(title: String, items: [GoalSections], sectionItemCount: Int) {
+    init(title: String, groupId: String, items: [GoalSections], sectionItemCount: Int) {
         self.id = UUID().uuidString
-        self.groupId = GoalManager.shared.testGroupID  //이건임시값입니다
+        self.groupId = groupId
         self.title = title
         self.sectionItems = items
         self.sectionItemCount = sectionItemCount
