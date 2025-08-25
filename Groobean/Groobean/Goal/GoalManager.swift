@@ -31,10 +31,10 @@ class GoalManager {
             let encoderGoal = try Firestore.Encoder().encode(goal)
             
             try await Firestore.firestore()
-                .collection("goals")
-                .document(groupId)    // 그룹 아이디로 설정
-                .collection("groupGoals")       // 그룹아이디 혹은 사용자 아이디, 처음생성하는 경우는 그룹아이디
-                .document(goal.id)        // 테스트용
+                .collection("groups")
+                .document(groupId)
+                .collection("groupGoals")
+                .document(goal.id)
                 .setData(encoderGoal)
             
             print("uploadGoalData 메서드 수행 완료 및 업로드 성공")
@@ -48,7 +48,7 @@ class GoalManager {
     func fetchGroupGoals(forGroupID: String) async ->  Result<[Goal], GoalFetchError> {
         do {
             let documents = try await Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(forGroupID)
                 .collection("groupGoals")
                 .order(by: "createdAt", descending: true)
@@ -82,8 +82,10 @@ class GoalManager {
     func updateGoalData(groupId: String, draftGoal: Goal, sourceGoal: Goal ) async {
         // 경로
         let ref = Firestore.firestore()
-            .collection("goals").document(groupId)
-            .collection("groupGoals").document(sourceGoal.id)
+            .collection("groups")
+            .document(groupId)
+            .collection("groupGoals")
+            .document(sourceGoal.id)
         
         do {
             try ref.setData(from: draftGoal)   // ✅ 가장 안전/간단 (Codable)
@@ -97,7 +99,7 @@ class GoalManager {
     func deleteGoalData(groupId: String, goalId: String) async {
         do {
             try await Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(groupId)
                 .collection("groupGoals")
                 .document(goalId)
@@ -114,13 +116,21 @@ class GoalManager {
         do {
             let encoderData = try Firestore.Encoder().encode(data)
             try await Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
                 .collection("UsersGoalData")
                 .document(goalID)
                 .setData(encoderData)
+            
+//                .collection("goals")
+//                .document(groupID)
+//                .collection("UserGoalProgress")
+//                .document(userID)
+//                .collection("UsersGoalData")
+//                .document(goalID)
+//                .setData(encoderData)
         } catch {
             print("업로드 실패: \(error.localizedDescription)")
         }
@@ -130,7 +140,7 @@ class GoalManager {
     func fetchUserGoalInfo(groupID: String, userID: String) async -> [UserGoalProgressModel]? {
         do {
             let documents = try await Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
@@ -156,7 +166,7 @@ class GoalManager {
     func updateUserProgressData(groupID: String, userID: String, goalID: String, progressItemArray: Array<String>) async {
         do {
             let ref = Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
@@ -173,7 +183,7 @@ class GoalManager {
     func deleteUserProgressData(groupID: String, userID: String, goalID: String) async {
         do {
             let ref = Firestore.firestore()
-                .collection("goals")
+                .collection("groups")
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
