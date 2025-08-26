@@ -134,6 +134,22 @@ struct GoalAchievementDetailView: View {
                     // SwiftUI Menu 컴포넌트 사용
                     Menu {
                         NavigationLink {
+                            NextGoalSettingView(viewModel: NextGoalSettingViewModel(goal: $viewModel.goal, updateGoalData: updateGoalData))
+                        } label: {
+                            HStack {
+                                Text("다음 목표 설정")
+                                    .font(.caption)
+                                    .padding(.leading, 8)
+                                Image(systemName: "flag.fill")
+                                    .resizable()
+                                    .frame(width: 10, height: 10)
+                                    .foregroundStyle(Color.red)
+                            }
+                            .background(Constants.Colors.backgroundColor)
+                            
+                        }
+                        
+                        NavigationLink {
                             GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: $viewModel.goal,updateGoalData: updateGoalData))
                         } label: {
                             HStack {
