@@ -195,4 +195,28 @@ class GoalManager {
         }
     }
     
+    // MARK: - Read: 특정 목표에 대한 그룹원들의 진행 목록을 가져오는 메서드
+    func fetchMemberProgressQuery(groupID: String, goalID: String) async -> [UserGoalProgressModel]? {
+        let db = Firestore.firestore()
+        
+        let query: Query = db.collectionGroup("UsersGoalData")
+            .whereField("groupId", isEqualTo: groupID)
+            .whereField("id", isEqualTo: goalID)
+        do {
+            let snapshot = try await query.getDocuments()
+
+            let items: [UserGoalProgressModel] = snapshot.documents.compactMap { doc in
+                do {
+                    return try doc.data(as: UserGoalProgressModel.self)
+                } catch {
+                    // 디코딩 실패 문서를 로깅하고 스킵 (개발 중 확인용)
+                    print("Decoding failed for docID=\(doc.documentID): \(error)")
+                    return nil
+                }
+            }
+            return items
+        } catch {
+            return nil
+        }
+    }
 }
