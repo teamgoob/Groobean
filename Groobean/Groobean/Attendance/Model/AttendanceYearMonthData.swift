@@ -19,6 +19,20 @@ struct AttendanceYearMonthData: Identifiable {
         "\(year)-\(String(format: "%02d", month))"
     }
     
+    // 생성자
+    init(year: Int, month: Int) {
+        self.year = year
+        self.month = month
+    }
+    
+    // 문자열을 이용한 실패 가능 생성자
+    init?(string: String) {
+        let components = string.split(separator: "-")
+        guard components.count == 2, let year = Int(String(components[0])), let month = Int(String(components[1])) else { return nil }
+        self.year = year
+        self.month = month
+    }
+    
     // "2025년 8월"과 같이 읽기 좋은 형태의 문자열로 변환하는 메서드
     var descriptionString: String {
         let dateFormatter = DateFormatter()

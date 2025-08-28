@@ -41,5 +41,5 @@ struct AttendanceCalendarModalCellView: View {
 }
 
 #Preview {
-    AttendanceCalendarModalView(date: Date())
+    AttendanceCalendarModalView(dateData: AttendanceDateCellData(date: Date(), isInCurrentMonth: true, isAttended: true))
 }
