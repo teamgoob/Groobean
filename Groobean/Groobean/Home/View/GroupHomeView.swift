@@ -21,6 +21,14 @@ struct GroupHomeView: View {
                 Text("로그아웃")
                     .padding()
             }
+            Button {
+                Task {
+                    await AttendanceManager.shared.deleteAttendanceData(userId: AuthManager.shared.currentUserData?.id ?? "", groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "testGroupId")
+                }
+            } label: {
+                Text("출석 데이터 삭제")
+                    .padding()
+            }
         }
     }
 }

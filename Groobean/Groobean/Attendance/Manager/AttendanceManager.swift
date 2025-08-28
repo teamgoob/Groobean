@@ -39,7 +39,7 @@ final class AttendanceManager {
                         .document("attendance")
                         .collection("attendance-by-person")
                         .document(yearMonth)
-                        .collection("\(userID)")
+                        .collection(userID)
                         .document("days")
         
         do {
@@ -83,7 +83,7 @@ final class AttendanceManager {
                         .document("attendance")
                         .collection("attendance-by-person")
                         .document(yearMonth)
-                        .collection("\(userID)")
+                        .collection(userID)
                         .document("days")
                         .setData([
                             "days": FieldValue.arrayUnion([today])
@@ -140,7 +140,7 @@ final class AttendanceManager {
                         .document("attendance")
                         .collection("attendance-by-person")
                         .document(yearMonth)
-                        .collection("\(userID)")
+                        .collection(userID)
                         .document("days")
         
         do {
@@ -191,7 +191,7 @@ final class AttendanceManager {
                                         .document("attendance")
                                         .collection("attendance-by-person")
                                         .document(yearMonth)
-                                        .collection("\(attendedMember)")
+                                        .collection(attendedMember)
                                         .document("days")
                                         .getDocument()
                     let attendedDays = attendedDaysDoc.data()?["days"] as? [Int] ?? []
@@ -272,7 +272,7 @@ final class AttendanceManager {
                         .document("attendance")
                         .collection("attendance-by-person")
                         .document(yearMonth)
-                        .collection("\(userID)")
+                        .collection(userID)
                         .document("days")
         
         do {
@@ -318,6 +318,72 @@ final class AttendanceManager {
             // Firebase Firestore에서 출석 정보 불러오기 실패 시
             print("DEBUG: Failed to load attendance data for selected date with error \(error.localizedDescription)")
             return []
+        }
+    }
+    
+    // MARK: - 사용자 출석 정보 삭제
+    // 특정 사용자가 생성한 특정 그룹의 출석 정보를 모두 삭제하는 메서드
+    func deleteAttendanceData(userId: String, groupId: String) async {
+        let db = Firestore.firestore()
+        
+        // 1. attendance-by-person 삭제
+        // attendance-by-person 컬렉션까지의 경로
+        let attendanceByPersonRef = db.collection("groups")
+                                .document(groupId)
+                                .collection("group-activity")
+                                .document("attendance")
+                                .collection("attendance-by-person")
+        
+        do {
+            // attendance-by-person 하위 도큐먼트 모음
+            let yearMonthSnapshot = try await attendanceByPersonRef.getDocuments()
+            print(yearMonthSnapshot.count)
+            for yearMonthDoc in yearMonthSnapshot.documents {
+                // 각각의 도큐먼트 ID 얻기
+                let yearMonth = yearMonthDoc.documentID
+                // members 배열에서 userID 삭제
+                try await attendanceByPersonRef.document(yearMonth).updateData(["members": FieldValue.arrayRemove([userId])])
+                
+                // userID 컬렉션의 도큐먼트 모두 삭제
+                let daysRef = attendanceByPersonRef.document(yearMonth).collection(userId).document("days")
+                try await daysRef.delete()
+            }
+        } catch {
+            print("DEBUG: Failed to remove userID from attendance-by-person data with error \(error.localizedDescription)")
+        }
+        
+        // 2. attendance-by-date 삭제
+        // attendance-by-date 컬렉션까지의 경로
+        let attendanceByDateRef = db.collection("groups")
+            .document(groupId)
+            .collection("group-activity")
+            .document("attendance")
+            .collection("attendance-by-date")
+        
+        do {
+            // attendance-by-date 하위 도큐먼트 모음
+            let monthSnapshot = try await attendanceByDateRef.getDocuments()
+            print(monthSnapshot.count)
+            for monthDoc in monthSnapshot.documents {
+                // 각각의 도큐먼트 ID 얻기
+                let month = monthDoc.documentID
+                let daysRef = attendanceByDateRef.document(month)
+                print(month)
+                // 모든 날짜에 대해 반복 수행
+                for day in 1...31 {
+                    let dayString = String(format: "%02d", day)
+                    // 연월 도큐먼트 하위 날짜 컬렉션의 users 도큐먼트에 접근
+                    let usersRef = daysRef.collection(dayString).document("users")
+                    // 해당 날짜 컬렉션이 존재하지 않는 경우, 건너뛰기
+                    guard let _ = try await usersRef.getDocument().data() else { continue }
+                    // 해당 날짜 컬렉션이 존재하는 경우, users 도큐먼트의 users 배열에서 userId 삭제
+                    try await usersRef.updateData(["users": FieldValue.arrayRemove([userId])])
+                    print("dd: \(dayString)")
+                }
+            }
+        } catch {
+            print("!!!!!!!!!!!!!!")
+            print("DEBUG: Failed to remove userID from attendance-by-date data with error \(error.localizedDescription)")
         }
     }
 }

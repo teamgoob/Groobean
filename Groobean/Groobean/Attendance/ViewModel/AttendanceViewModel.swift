@@ -101,7 +101,9 @@ final class AttendanceViewModel {
         // 기본 표시할 연월을 가장 최신으로 초기화
         selectedYearMonthIndex = max(0, availableYearMonths.count - 1)
         // 현재 선택한 연월의 달력 표시를 위한 날짜 생성
-        await generateDaysForYearMonth()
+        if !availableYearMonths.isEmpty {
+            await generateDaysForYearMonth()
+        }
     }
     
     // 달력에 표시할 날짜를 생성하는 메서드

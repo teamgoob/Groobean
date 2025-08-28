@@ -37,7 +37,9 @@ struct AttendanceCalendarView: View {
                 // 달력에 표시할 연월이 변경될 때마다 해당 월의 사용자 출석 정보를 불러오는 메서드 호출
                 .onChange(of: viewModel.selectedYearMonthIndex) {
                     Task {
-                        await viewModel.generateDaysForYearMonth()
+                        if !viewModel.availableYearMonths.isEmpty {
+                            await viewModel.generateDaysForYearMonth()
+                        }
                     }
                 }
             }
