@@ -35,6 +35,7 @@ Packages/
 
 # 민감 정보가 담긴 Firebase 설정 파일
 GoogleService-Info.plist
+Groobean/Groobean/GoogleService-Info.plist
 
 # Firebase 로그 파일
 *.log
@@ -49,5 +50,3 @@ GoogleService-Info.plist
 # vim 등 편집기에서 생성하는 임시 파일
 *.swp
 *.swo
-Groobean/Groobean/GoogleService-Info.plist
-Groobean/Groobean/GoogleService-Info.plist
