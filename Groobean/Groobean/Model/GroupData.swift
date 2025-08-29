@@ -27,7 +27,11 @@ extension GroupData {
         id: "DummyGroupId1",
         name: "더미그룹1",
         ownerId: "DummyUser1",
-        members: ["DummyUser1", "DummyUser2", "DummyUser3", "DummyUser4"],
+        members: ["JaK86mDDYMeXyYAQKcCaAMOjznX2",
+                  "KRVXIfGAypVJPOrFK5n0gaJ4jf03",
+                  "fHiNXwYwgbTBCTnbMQLNK1BPPaS2",
+                  "gKs9MD1r0MO1A6hKdvPfAzMXWc83",
+                  "vBz2kMIbk8QPu9d0A1RcPKk9pE32"],
         description: "SwiftUI 프로젝트를 함께하는 개발자 그룹입니다.",
         createdAt: Date()
     )
