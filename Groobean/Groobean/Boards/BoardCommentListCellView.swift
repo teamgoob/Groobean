@@ -10,9 +10,11 @@ import SwiftUI
 struct BoardCommentListCellView: View {
     let thread: CommentModel
     let isAuthor: Bool
+    let isPostAuthor: Bool
     
     var onLikeTapped: (() -> Void)?
     var onCommentTapped: (() -> Void)?
+    var onDeleteTapped: (() -> Void)?
     var onProfileImageTapped: (() -> AnyView)?
     
     var body: some View {
@@ -40,8 +42,8 @@ struct BoardCommentListCellView: View {
                                 .fontWeight(.semibold)
                                 .foregroundColor(Constants.Colors.textColor)
                             
-                            // 작성자 배지
-                            if isAuthor {
+                            // 게시글 작성자 배지
+                            if isPostAuthor {
                                 Text("작성자")
                                     .font(.caption2)
                                     .fontWeight(.bold)
@@ -55,7 +57,17 @@ struct BoardCommentListCellView: View {
                         
                         Spacer()
                         
-
+                        // 삭제 버튼 (댓글 작성자만 표시)
+                        if isAuthor {
+                            Button(action: {
+                                onDeleteTapped?()
+                            }) {
+                                Image(systemName: "trash")
+                                    .font(.caption)
+                                    .foregroundColor(Constants.Colors.redColor)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
                     }
                     
                     // Thread content
@@ -121,8 +133,30 @@ struct BoardCommentListCellView: View {
 
 struct BoardListCellView_Previews: PreviewProvider {
     static var previews: some View {
-        BoardCommentListCellView(thread: BoardViewPreviewData.sampleComments[0], isAuthor: false)
-            .previewLayout(.sizeThatFits)
-            .padding()
+        BoardCommentListCellView(
+            thread: CommentModel(
+                commentID: "preview",
+                postID: "preview_post",
+                ownerUid: "user1",
+                content: "미리보기 댓글입니다.",
+                timestamp: Date(),
+                likes: 0,
+                user: UserModel(
+                    id: "user1",
+                    email: "test@example.com",
+                    username: "테스트 사용자",
+                    profileImageUrl: nil,
+                    bio: nil,
+                    link: nil,
+                    isPrivateProfile: false,
+                    isFollowedByAuthUser: false
+                ),
+                groupId: "TeamGroobean"
+            ),
+            isAuthor: false,
+            isPostAuthor: false
+        )
+        .previewLayout(.sizeThatFits)
+        .padding()
     }
 }

@@ -1,0 +1,219 @@
+//
+//  PostListViewModel.swift
+//  Groobean
+//
+//  Created by 문주성 on 7/24/25.
+//
+
+import Foundation
+import Combine
+
+@MainActor
+class BoardListViewModel: ObservableObject {
+    @Published var posts: [PostModel] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    @Published var showError = false
+    @Published var selectedCategories: Set<String> = ["일반", "공지사항"] // 다중 선택을 위한 Set
+    
+    private let groupId: String
+    private var cancellables = Set<AnyCancellable>()
+    
+    init(groupId: String = "TeamGroobean") {
+        self.groupId = groupId
+        loadPostsByCategories()
+    }
+    
+    // MARK: - Load Posts
+    func loadPosts() {
+        isLoading = true
+        
+        Task {
+            let result = await BoardManager.shared.fetchPosts(groupId: groupId)
+            
+            await MainActor.run {
+                switch result {
+                case .success(let fetchedPosts):
+                    self.posts = fetchedPosts
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+                self.isLoading = false
+            }
+        }
+    }
+    
+    // MARK: - Load Posts by Categories
+    func loadPostsByCategories() {
+        isLoading = true
+        
+        Task {
+            let result = await BoardManager.shared.fetchPostsByCategories(groupId: groupId, categories: Array(selectedCategories))
+            
+            await MainActor.run {
+                switch result {
+                case .success(let fetchedPosts):
+                    self.posts = fetchedPosts
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+                self.isLoading = false
+            }
+        }
+    }
+    
+    // MARK: - Add New Post
+    func addNewPost(_ post: PostModel) {
+        // 새 게시글을 목록 맨 앞에 추가
+        posts.insert(post, at: 0)
+    }
+    
+    // MARK: - Update Post
+    func updatePost(_ updatedPost: PostModel) {
+        Task {
+            let result = await BoardManager.shared.updatePost(groupId: groupId, post: updatedPost)
+            
+            await MainActor.run {
+                switch result {
+                case .success(let post):
+                    if let index = self.posts.firstIndex(where: { $0.postID == post.postID }) {
+                        self.posts[index] = post
+                    }
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Update Post in List
+    func updatePostInList(_ updatedPost: PostModel) {
+        if let index = self.posts.firstIndex(where: { $0.postID == updatedPost.postID }) {
+            self.posts[index] = updatedPost
+        } else {
+            // 게시글이 목록에 없으면 추가
+            self.posts.insert(updatedPost, at: 0)
+        }
+    }
+    
+    // MARK: - Delete Post
+    func deletePost(postID: String) {
+        Task {
+            let result = await BoardManager.shared.deletePost(groupId: groupId, postId: postID)
+            
+            await MainActor.run {
+                switch result {
+                case .success:
+                    self.posts.removeAll { $0.postID == postID }
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Remove Post from List (UI only)
+    func removePost(postID: String) {
+        self.posts.removeAll { $0.postID == postID }
+    }
+    
+    // MARK: - Toggle Like
+    func toggleLike(for postID: String) {
+        guard let userId = AuthManager.shared.currentUser?.uid else {
+            showError("로그인이 필요합니다.")
+            return
+        }
+        
+        // 즉시 UI 업데이트 (낙관적 업데이트)
+        if let index = self.posts.firstIndex(where: { $0.postID == postID }) {
+            self.posts[index].isLikedByAuthUser.toggle()
+            if self.posts[index].isLikedByAuthUser {
+                self.posts[index].likes += 1
+                if !self.posts[index].likedByUsers.contains(userId) {
+                    self.posts[index].likedByUsers.append(userId)
+                }
+            } else {
+                self.posts[index].likes = max(0, self.posts[index].likes - 1)
+                self.posts[index].likedByUsers.removeAll { $0 == userId }
+            }
+        }
+        
+        Task {
+            let result = await BoardManager.shared.toggleLike(groupId: groupId, postId: postID, userId: userId)
+            
+            await MainActor.run {
+                switch result {
+                case .success(let updatedPost):
+                    // 서버에서 받은 업데이트된 게시글 정보로 로컬 상태 업데이트
+                    if let index = self.posts.firstIndex(where: { $0.postID == postID }) {
+                        self.posts[index] = updatedPost
+                    }
+                case .failure(let error):
+                    // 실패 시 원래 상태로 되돌리기
+                    if let index = self.posts.firstIndex(where: { $0.postID == postID }) {
+                        self.posts[index].isLikedByAuthUser.toggle()
+                        if self.posts[index].isLikedByAuthUser {
+                            self.posts[index].likes += 1
+                            if !self.posts[index].likedByUsers.contains(userId) {
+                                self.posts[index].likedByUsers.append(userId)
+                            }
+                        } else {
+                            self.posts[index].likes = max(0, self.posts[index].likes - 1)
+                            self.posts[index].likedByUsers.removeAll { $0 == userId }
+                        }
+                    }
+                    self.showError(error.localizedDescription)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Increment View Count
+    func incrementViewCount(for postID: String) {
+        Task {
+            _ = await BoardManager.shared.incrementViewCount(groupId: groupId, postId: postID)
+        }
+    }
+    
+    // MARK: - Get Comment Count
+    func getCommentCount(for postID: String) -> Int {
+        return posts.first { $0.postID == postID }?.commentCount ?? 0
+    }
+    
+    // MARK: - Get View Count
+    func getViewCount(for postID: String) -> Int {
+        return posts.first { $0.postID == postID }?.viewCount ?? 0
+    }
+    
+    // MARK: - Refresh Posts
+    func refreshPosts() {
+        loadPostsByCategories()
+    }
+    
+    // MARK: - Error Handling
+    func showError(_ message: String) {
+        errorMessage = message
+        showError = true
+    }
+    
+    // MARK: - Toggle Category Selection
+    func toggleCategory(_ category: String) {
+        if selectedCategories.contains(category) {
+            selectedCategories.remove(category)
+        } else {
+            selectedCategories.insert(category)
+        }
+        
+        // 카테고리가 하나도 선택되지 않으면 빈 배열로 설정
+        if selectedCategories.isEmpty {
+            posts = []
+        } else {
+            loadPostsByCategories()
+        }
+    }
+    
+    // MARK: - Check if category is selected
+    func isCategorySelected(_ category: String) -> Bool {
+        return selectedCategories.contains(category)
+    }
+}

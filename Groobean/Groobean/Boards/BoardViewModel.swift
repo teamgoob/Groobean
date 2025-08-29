@@ -19,7 +19,7 @@ struct UserModel: Identifiable, Codable, Hashable {
 }
 
 // MARK: - 글(Post) 모델
-struct PostModel: Identifiable, Codable {
+struct PostModel: Identifiable, Codable, Equatable {
     var id: String {
         return postID
     }
@@ -35,10 +35,21 @@ struct PostModel: Identifiable, Codable {
     
     // Firebase 연동을 위한 추가 필드들
     var commentCount: Int = 0 // 댓글 수
+    
+    // 🆕 추가 필드들
+    var viewCount: Int = 0
+    var isEdited: Bool = false
+    var editedAt: Date?
+    var imageUrls: [String]?
+    var tags: [String]?
+    var category: String = "일반"
+    var isPinned: Bool = false
+    var isLocked: Bool = false
+    var groupId: String = "TeamGroobean" // 그룹 ID 추가
 }
 
 // MARK: - 댓글(Comment) 모델
-struct CommentModel: Identifiable, Codable {
+struct CommentModel: Identifiable, Codable, Equatable {
     var id: String {
         return commentID
     }
@@ -51,6 +62,31 @@ struct CommentModel: Identifiable, Codable {
     var isLikedByAuthUser: Bool = false
     var likedByUsers: [String] = [] // 좋아요를 누른 사용자들의 UID 배열
     let user: UserModel?
+    
+    // 🆕 추가 필드들
+    var isEdited: Bool = false
+    var editedAt: Date?
+    var parentCommentID: String? // 대댓글용
+    var replyCount: Int = 0
+    var groupId: String = "TeamGroobean"
+    
+    // Firebase 필드명 매핑을 위한 CodingKeys
+    enum CodingKeys: String, CodingKey {
+        case commentID = "commentID"
+        case postID = "postID"
+        case ownerUid = "ownerUid"
+        case content = "content"
+        case timestamp = "timestamp"
+        case likes = "likes"
+        case isLikedByAuthUser = "isLikedByAuthUser"
+        case likedByUsers = "likedByUsers"
+        case user = "user"
+        case isEdited = "isEdited"
+        case editedAt = "editedAt"
+        case parentCommentID = "parentCommentID"
+        case replyCount = "replyCount"
+        case groupId = "groupId"
+    }
 }
 
 // MARK: - 기존 호환성을 위한 GrooBeanModel (PostModel의 별칭)

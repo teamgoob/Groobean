@@ -7,13 +7,12 @@
 
 import SwiftUI
 
-struct PostListView: View {
-    @StateObject private var viewModel = PostListViewModel()
+struct BoardListView: View {
+    @StateObject private var viewModel = BoardListViewModel()
     private let headerHeight: CGFloat = 130
     
     var body: some View {
         NavigationStack {
-
             ZStack {
                 // 배경색
                 Constants.Colors.backgroundColor
@@ -23,19 +22,50 @@ struct PostListView: View {
                     // 게시글 리스트 (헤더 높이만큼 상단 패딩을 줘 초기 위치 확보)
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(viewModel.posts) { post in
-                                NavigationLink(destination: PostDetailView(post: post)) {
-                                    PostListCellView(post: post, viewModel: viewModel)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 12)
+                            // 카테고리 필터 버튼들
+                            categoryFilterView
+                                .padding(.horizontal, 16)
+                                .padding(.top, 80)
+                                .padding(.bottom, 16)
+                            
+                            if viewModel.selectedCategories.isEmpty {
+                                // 카테고리가 선택되지 않았을 때 안내 메시지
+                                VStack(spacing: 16) {
+                                    Spacer()
+                                        .frame(height: 100)
+                                    
+                                    Image(systemName: "doc.text")
+                                        .font(.system(size: 48))
+                                        .foregroundColor(Constants.Colors.lightGrayColor)
+                                    
+                                    Text("카테고리가 선택되어있지 않습니다")
+                                        .font(.headline)
+                                        .fontWeight(.medium)
+                                        .foregroundColor(Constants.Colors.textColor)
+                                    
+                                    Text("글을 확인하려면 위의 카테고리 버튼을 눌러주세요")
+                                        .font(.body)
+                                        .foregroundColor(Constants.Colors.lightGrayColor)
+                                        .multilineTextAlignment(.center)
+                                    
+                                    Spacer()
                                 }
-                                .buttonStyle(PlainButtonStyle())
-                                Divider()
-                                    .padding(.horizontal, 16)
-                                    .background(Constants.Colors.lightGrayColor.opacity(0.3))
+                                .padding(.horizontal, 32)
+                            } else {
+                                ForEach(viewModel.posts) { post in
+                                    NavigationLink(destination: BoardDetailView(post: post, viewModel: viewModel)) {
+                                        PostListCellView(post: post, viewModel: viewModel)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 12)
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+                                    Divider()
+                                        .padding(.horizontal, 16)
+                                        .background(Constants.Colors.lightGrayColor.opacity(0.3))
+                                }
                             }
                         }
-                        .padding(.top, 70)
+                        .padding(.top, 10)
                     }
                 }
                 .overlay(alignment: .top) {
@@ -55,7 +85,7 @@ struct PostListView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        NavigationLink(destination: PostEditingView(onPostCreated: { newPost in
+                        NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
                             viewModel.addNewPost(newPost)
                         })) {
                             Image(systemName: "plus")
@@ -79,6 +109,40 @@ struct PostListView: View {
         } message: {
             Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
         }
+        .refreshable {
+            viewModel.refreshPosts()
+        }
+    }
+    
+    // MARK: - 카테고리 필터 뷰
+    var categoryFilterView: some View {
+        HStack(spacing: 12) {
+            ForEach(["일반", "공지사항"], id: \.self) { category in
+                Button(action: {
+                    viewModel.toggleCategory(category)
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: category == "공지사항" ? "megaphone" : "doc.text")
+                            .font(.caption)
+                        Text(category)
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    .foregroundColor(Constants.Colors.textColor)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        viewModel.isCategorySelected(category) ? 
+                        (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
+                        (viewModel.selectedCategories.isEmpty ? Color.gray.opacity(0.1) : Color.gray.opacity(0.1))
+                    )
+                    .cornerRadius(16)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            
+            Spacer()
+        }
     }
     
     // MARK: - 헤더 뷰
@@ -95,20 +159,33 @@ struct PostListView: View {
 // MARK: - 게시글 셀 뷰
 struct PostListCellView: View {
     let post: PostModel
-    @ObservedObject var viewModel: PostListViewModel
+    @ObservedObject var viewModel: BoardListViewModel
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // 상단: 제목과 시간
-            HStack {
+            // 제목과 카테고리 아이콘, 시간
+            HStack(alignment: .top, spacing: 8) {
+                // 공지사항일 때만 아이콘 표시
+                if post.category == "공지사항" {
+                    Image(systemName: "megaphone")
+                        .font(.caption)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .background(Constants.Colors.redColor)
+                        .cornerRadius(6)
+                }
+                
+                // 제목
                 Text(post.title)
                     .font(.headline)
                     .fontWeight(.bold)
                     .foregroundColor(Constants.Colors.textColor)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 
                 Spacer()
                 
+                // 시간
                 Text(post.timestamp.timeAgoDisplay())
                     .font(.caption)
                     .foregroundColor(Constants.Colors.lightGrayColor)
@@ -118,7 +195,7 @@ struct PostListCellView: View {
             Text(getDescription(for: post))
                 .font(.body)
                 .foregroundColor(Constants.Colors.textColor)
-                .lineLimit(1)
+                .lineLimit(2)
             
             // 하단: 좋아요, 댓글, 조회수
             HStack {
@@ -142,7 +219,7 @@ struct PostListCellView: View {
                         Image(systemName: "bubble.left")
                             .foregroundColor(Constants.Colors.lightGrayColor)
                             .font(.caption)
-                        Text("\(getCommentCount(for: post))")
+                        Text("\(post.commentCount)")
                             .font(.caption)
                             .foregroundColor(Constants.Colors.lightGrayColor)
                     }
@@ -151,7 +228,7 @@ struct PostListCellView: View {
                 Spacer()
                 
                 // 조회수
-                Text("조회 \(getViewCount(for: post))")
+                Text("조회 \(max(0, post.viewCount))")
                     .font(.caption)
                     .foregroundColor(Constants.Colors.lightGrayColor)
             }
@@ -170,8 +247,8 @@ struct PostListCellView: View {
         // 연속된 공백을 하나로 줄이기
         let cleanedContent = singleLineContent.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         
-        // 최대 길이 설정 (약 50자)
-        let maxLength = 50
+        // 최대 길이 설정 (약 80자)
+        let maxLength = 80
         
         if cleanedContent.count <= maxLength {
             return cleanedContent
@@ -180,14 +257,6 @@ struct PostListCellView: View {
             let index = cleanedContent.index(cleanedContent.startIndex, offsetBy: maxLength)
             return String(cleanedContent[..<index]) + "..."
         }
-    }
-    
-    private func getCommentCount(for post: PostModel) -> Int {
-        return viewModel.getCommentCount(for: post.postID)
-    }
-    
-    private func getViewCount(for post: PostModel) -> Int {
-        return viewModel.getViewCount(for: post.postID)
     }
 }
 
@@ -207,6 +276,5 @@ enum BottomTab: CaseIterable {
 }
 
 #Preview {
-    PostListView()
-        .previewDisplayName("PostListView")
+    BoardListView()
 }

@@ -13,6 +13,10 @@ struct ScheduleListView: View {
     @State private var selectedTab : ScheduleCategory = .pending
     @Namespace private var tabNamespace
     
+    
+    @State private var pendingSchedules: [PendingSchedule] = []
+    @State private var isShowingDetailView = false
+    
     var body: some View {
         NavigationStack {
             VStack {
@@ -28,23 +32,21 @@ struct ScheduleListView: View {
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
-                tabSelector
+                ScheduleSegmentedTabSelector(selection: $selectedTab)
+                    .padding(.top, 10)
                     .padding(.horizontal, 27)
                 
-                // 아래 일정 카드 목록
+                // 아래 일정 카드 목록 (카드 디자인 유지)
                 ScrollView {
-                    VStack(spacing: 16) {
-                        // 일정 카드 리스트
-                        ForEach(mockPendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            PendingScheduleListView(schedule: schedule)
-                                .contentTransition(.identity)
+                    VStack(spacing: 12) {
+                        ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
+                            NavigationLink(destination: PendingScheduleReadOnlyDetailView(schedule: schedule)) {
+                                PendingScheduleListView(schedule: schedule)
+                            }
+                            .buttonStyle(PlainButtonStyle()) // Prevents NavigationLink from affecting layout
                         }
                     }
-                    .padding(.horizontal, 27)
-                    .padding(.top, 20)
-                }
-                .transaction { t in
-                    t.animation = nil
+                    .padding(.horizontal, 20)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -53,7 +55,11 @@ struct ScheduleListView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        NavigationLink(destination: PendingScheduleDetailView()) {
+                        NavigationLink(destination:
+                            PendingScheduleDetailView { newSchedule in
+                                pendingSchedules.append(newSchedule)
+                            }
+                        ) {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
@@ -65,10 +71,6 @@ struct ScheduleListView: View {
                         }
                         .padding(.trailing, 20)
                         .padding(.bottom, 80) // 하단 네비게이션 위에 위치
-                        
-                        
-                        
-                        
                     }
                 }
             )
@@ -117,78 +119,16 @@ struct ScheduleListView: View {
         .padding(.bottom,35)
     }
     
-    //    // MARK: - 확정일정 조율일정 토글 탭바
-    //    var tabSelector: some View {
-    //        Picker("일정 타입", selection: $selectedTab) {
-    //            ForEach(ScheduleCategory.allCases, id: \.self) { category in
-    //                Text(category.title)
-    //                    .tag(category)
-    //            }
-    //        }
-    //        .pickerStyle(.segmented)
-    //        .onAppear {
-    //            let ap = UISegmentedControl.appearance()
-    ////            ap.backgroundColor = UIColor(Constants.Colors.primaryColor.opacity(0.5))
-    //            ap.backgroundColor = UIColor(red: 182/255.0, green: 248/255.0, blue: 154/255.0, alpha: 1.0)
-    //            ap.selectedSegmentTintColor = .white
-    //
-    //
-    //
-    //        }
-    //    }
-    
-    
-    // MARK: - 확정일정 조율일정 토글 탭바
-    var tabSelector: some View {
-        let cornerRadius: CGFloat = 10
-        
-        return ZStack(alignment: .leading) {
-            // 좌우 움직이는 흰색 배경 캡슐
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color.white)
-                    .frame(width: geometry.size.width / CGFloat(ScheduleCategory.allCases.count), height: 36)
-                    .offset(x: geometry.size.width / CGFloat(ScheduleCategory.allCases.count) * CGFloat(selectedTab.index))
-                    .matchedGeometryEffect(id: "tabCapsule", in: tabNamespace)
-                    .animation(.easeInOut(duration: 0.3), value: selectedTab)
-            }
-            .frame(height: 36)
-            
-            HStack(spacing: 0) {
-                ForEach(ScheduleCategory.allCases, id: \.self) { tab in
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            selectedTab = tab
-                        }
-                    }) {
-                        Text(tab.rawValue)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .foregroundColor(Constants.Colors.textColor)
-                    }
-                }
-            }
-        }
-        .padding(2)
-        .background(
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(Color("#B6F89A"))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-        .padding(.top, 8)
-    }
-    
-    
 }
 
 
 
 // MARK: - Mock Data
 
-let mockPendingSchedules: [PendingSchedule] = [
-    PendingSchedule(icon: "exclamationmark", title: "기초강의 노트 정리 스터디", subtitle: "2025.07.28 월", tab: .pending, style: .votePending),
-    PendingSchedule(icon: "checkmark", title: "기초강의 노트 발표 스터디", subtitle: "투표 마감일 입니다.", tab: .pending, style: .voted)
-]
+//let mockPendingSchedules: [PendingSchedule] = [
+//    PendingSchedule(icon: "exclamationmark", title: "기초강의 노트 정리 스터디", subtitle: "2025.07.28 월", tab: .pending, style: .votePending),
+//    PendingSchedule(icon: "checkmark", title: "기초강의 노트 발표 스터디", subtitle: "투표 마감일 입니다.", tab: .pending, style: .voted)
+//]
 // MARK: - Mock Data - confirmed
 
 let mockConfirmedSchedules = 0
