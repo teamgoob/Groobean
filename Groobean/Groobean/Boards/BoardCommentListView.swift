@@ -16,17 +16,25 @@ struct BoardCommentListView: View {
     @State private var showError = false
     @State private var showDeleteAlert = false
     @State private var commentToDelete: CommentModel?
+    @FocusState private var isTextFieldFocused: Bool
+    
+    // 답글 관련 상태 변수
+    @State private var replyToUser: (id: String, username: String)? = nil
+    @State private var replyToComment: CommentModel? = nil
+    @State private var isReplyMode: Bool = false
     
     private let postId: String
     private let postOwnerUid: String
     private let groupId: String
     private let onCommentCountChanged: ((Int) -> Void)?
+    private let scrollToBottom: (() -> Void)?
     
-    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil) {
+    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
         self.postId = postId
         self.postOwnerUid = postOwnerUid
         self.groupId = groupId
         self.onCommentCountChanged = onCommentCountChanged
+        self.scrollToBottom = scrollToBottom
     }
     
     var body: some View {
@@ -44,8 +52,8 @@ struct BoardCommentListView: View {
                         onLikeTapped: {
                             toggleCommentLike(comment)
                         },
-                        onCommentTapped: {
-                            showingTextField = true
+                        onReplyTapped: { comment in
+                            startReplyMode(to: comment)
                         },
                         onDeleteTapped: {
                             deleteComment(comment)
@@ -72,18 +80,68 @@ struct BoardCommentListView: View {
                     }
                     
                     HStack {
-                        ZStack(alignment: .leading) {
-                            if commentText.isEmpty {
-                                Text("댓글을 입력해주세요")
-                                    .font(.body)
-                                    .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
-                                    .padding(.leading, 4)
+                        HStack(spacing: 0) {
+                            // 답글 모드일 때 닉네임 표시
+                            if isReplyMode, let replyUser = replyToUser {
+                                HStack(spacing: 4) {
+                                    Text(replyUser.username)
+                                        .font(.body)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(Constants.Colors.textColor)
+                                        .padding(.horizontal, 0)
+                                        .padding(.vertical, 0)
+//                                        .background(Constants.Colors.primaryColor.opacity(0.2))
+//                                        .cornerRadius(5)
+                                        .onTapGesture {
+                                            // 닉네임 탭하면 답글 모드 취소
+                                            cancelReplyMode()
+                                        }
+                                    
+                                    Button(action: {
+                                        cancelReplyMode()
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.caption)
+                                            .foregroundColor(Constants.Colors.lightGrayColor)
+                                    }
+                                }
+                                .padding(.trailing, 8)
                             }
                             
-                            TextField("", text: $commentText)
-                                .font(.body)
-                                .foregroundColor(Constants.Colors.textColor)
-                                .accentColor(Constants.Colors.tintColor)
+                            // 텍스트 입력 영역
+                            ZStack(alignment: .leading) {
+                                if commentText.isEmpty && !isReplyMode {
+                                    Text("댓글을 입력해주세요")
+                                        .font(.body)
+                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
+                                        .padding(.leading, 4)
+                                } else if commentText.isEmpty && isReplyMode {
+                                    Text("답글을 입력해주세요")
+                                        .font(.body)
+                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
+                                        .padding(.leading, 4)
+                                }
+                                
+                                TextField("", text: $commentText)
+                                    .font(.body)
+                                    .foregroundColor(Constants.Colors.textColor)
+                                    .accentColor(Constants.Colors.tintColor)
+                                    .focused($isTextFieldFocused)
+                                    .disableAutocorrection(true)
+                                    .textInputAutocapitalization(.never)
+                                    .onChange(of: isTextFieldFocused) { _, isFocused in
+                                        if isFocused {
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                scrollToBottom?()
+                                            }
+                                        }
+                                    }
+                                    .onSubmit {
+                                        if !commentText.isEmpty {
+                                            addComment()
+                                        }
+                                    }
+                            }
                         }
                         
                         if !commentText.isEmpty {
@@ -98,6 +156,16 @@ struct BoardCommentListView: View {
                                     Image(systemName: "paperplane.fill")
                                         .font(.title3)
                                         .foregroundColor(Constants.Colors.primaryColor)
+                                        .overlay(
+                                            Image(systemName: "paperplane.fill")
+                                                .font(.title3)
+                                                .foregroundColor(.clear)
+                                                .background(
+                                                    Image(systemName: "paperplane")
+                                                        .font(.title3)
+                                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.5))
+                                                )
+                                        )
                                 }
                             }
                             .disabled(isLoading)
@@ -139,6 +207,70 @@ struct BoardCommentListView: View {
         }
     }
     
+    // MARK: - 답글 모드 관련 메서드
+    private func startReplyMode(to comment: CommentModel) {
+        replyToComment = comment
+        replyToUser = (id: comment.ownerUid, username: comment.user?.username ?? "Unknown User")
+        isReplyMode = true
+        showingTextField = true
+        
+        // 키보드를 바로 올리기 위해 TextField에 포커스
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            isTextFieldFocused = true
+        }
+        
+        // 맨 아래로 스크롤
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            scrollToBottom?()
+        }
+    }
+    
+    private func cancelReplyMode() {
+        replyToUser = nil
+        replyToComment = nil
+        isReplyMode = false
+        commentText = ""
+    }
+    
+    // MARK: - 댓글 정렬 및 삽입 메서드
+    private func organizeComments(_ comments: [CommentModel]) -> [CommentModel] {
+        var organized: [CommentModel] = []
+        
+        // 원 댓글들 (parentCommentID가 nil인 것들)
+        let parentComments = comments.filter { $0.parentCommentID == nil }
+            .sorted { $0.timestamp < $1.timestamp }
+        
+        // 각 원 댓글과 그에 대한 모든 답글 체인을 재귀적으로 추가
+        for parent in parentComments {
+            organized.append(parent)
+            // 해당 댓글 체인의 모든 답글들을 재귀적으로 추가
+            organized.append(contentsOf: getReplyChain(for: parent.commentID, from: comments))
+        }
+        
+        return organized
+    }
+    
+    private func getReplyChain(for parentId: String, from comments: [CommentModel]) -> [CommentModel] {
+        var chain: [CommentModel] = []
+        
+        // 직접 답글들 찾기
+        let directReplies = comments.filter { $0.parentCommentID == parentId }
+            .sorted { $0.timestamp < $1.timestamp }
+        
+        for reply in directReplies {
+            chain.append(reply)
+            // 이 답글의 답글들도 재귀적으로 추가
+            chain.append(contentsOf: getReplyChain(for: reply.commentID, from: comments))
+        }
+        
+        return chain
+    }
+    
+    private func insertCommentAtCorrectPosition(_ newComment: CommentModel) {
+        comments.append(newComment)
+        comments = organizeComments(comments)
+    }
+    
     // MARK: - 댓글 로드
     private func loadComments() {
         Task {
@@ -152,7 +284,7 @@ struct BoardCommentListView: View {
         await MainActor.run {
             switch result {
             case .success(let fetchedComments):
-                self.comments = fetchedComments
+                self.comments = organizeComments(fetchedComments)
                 // 댓글 수 변경 콜백 호출
                 onCommentCountChanged?(fetchedComments.count)
             case .failure(let error):
@@ -197,7 +329,13 @@ struct BoardCommentListView: View {
             isLikedByAuthUser: false,
             likedByUsers: [],
             user: userModel,
-            groupId: groupId
+            isEdited: false,
+            editedAt: nil,
+            parentCommentID: isReplyMode ? replyToComment?.commentID : nil, // 답글인 경우 원 댓글 ID 설정
+            replyCount: 0,
+            groupId: groupId,
+            replyToUsername: isReplyMode ? replyToUser?.username : nil,
+            replyToUserId: isReplyMode ? replyToUser?.id : nil
         )
         
         Task {
@@ -206,10 +344,14 @@ struct BoardCommentListView: View {
             await MainActor.run {
                 switch result {
                 case .success(let uploadedComment):
-                    // 로컬 상태에 즉시 추가
-                    comments.append(uploadedComment)
+                    // 댓글을 적절한 위치에 삽입
+                    insertCommentAtCorrectPosition(uploadedComment)
                     commentText = ""
                     showingTextField = false
+                    // 답글 모드 취소
+                    if isReplyMode {
+                        cancelReplyMode()
+                    }
                     // 댓글 수 변경 콜백 호출
                     onCommentCountChanged?(comments.count)
                 case .failure(let error):
@@ -252,6 +394,8 @@ struct BoardCommentListView: View {
                 case .success:
                     // 로컬 상태에서 즉시 제거
                     comments.removeAll { $0.commentID == comment.commentID }
+                    // 정렬된 상태 유지
+                    comments = organizeComments(comments)
                     // 댓글 수 변경 콜백 호출
                     onCommentCountChanged?(comments.count)
                 case .failure(let error):

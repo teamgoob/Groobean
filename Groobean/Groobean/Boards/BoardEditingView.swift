@@ -52,7 +52,8 @@ struct BoardEditingView: View {
                             createPost()
                         }
                     }
-                    .foregroundColor(viewModel.canPost ? Constants.Colors.primaryColor : Constants.Colors.lightGrayColor)
+                    .foregroundColor(viewModel.canPost ? Constants.Colors.textColor : Constants.Colors.lightGrayColor)
+                    .fontWeight(viewModel.canPost ? .bold : .regular)
                     .disabled(!viewModel.canPost || viewModel.isPosting)
                 }
             }
@@ -62,7 +63,7 @@ struct BoardEditingView: View {
         } message: {
             Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
         }
-        .onChange(of: selectedPhotoItems) { newItems in
+        .onChange(of: selectedPhotoItems) { _, newItems in
             Task {
                 await convertPhotoItemsToImages(newItems)
             }
@@ -161,7 +162,7 @@ struct BoardEditingView: View {
                         Text("이미지 선택")
                             .font(.body)
                     }
-                    .foregroundColor(Constants.Colors.primaryColor)
+                    .foregroundColor(Constants.Colors.textColor)
                     .padding()
                     .frame(maxWidth: .infinity)
                     .background(Constants.Colors.lightGrayColor.opacity(0.3))
