@@ -57,6 +57,7 @@ struct BoardListView: View {
                                         PostListCellView(post: post, viewModel: viewModel)
                                             .padding(.horizontal, 16)
                                             .padding(.vertical, 12)
+                                            .contentShape(Rectangle())
                                     }
                                     .buttonStyle(PlainButtonStyle())
                                     Divider()

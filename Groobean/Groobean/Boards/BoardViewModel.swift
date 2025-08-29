@@ -70,6 +70,10 @@ struct CommentModel: Identifiable, Codable, Equatable {
     var replyCount: Int = 0
     var groupId: String = "TeamGroobean"
     
+    // 답글 관련 새 필드들
+    var replyToUsername: String? // 답글 대상 사용자 닉네임
+    var replyToUserId: String? // 답글 대상 사용자 ID
+    
     // Firebase 필드명 매핑을 위한 CodingKeys
     enum CodingKeys: String, CodingKey {
         case commentID = "commentID"
@@ -86,6 +90,8 @@ struct CommentModel: Identifiable, Codable, Equatable {
         case parentCommentID = "parentCommentID"
         case replyCount = "replyCount"
         case groupId = "groupId"
+        case replyToUsername = "replyToUsername"
+        case replyToUserId = "replyToUserId"
     }
 }
 

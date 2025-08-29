@@ -25,8 +25,9 @@ struct BoardDetailView: View {
     }
     
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
 
                 // 더보기 버튼 (게시글 작성자만 표시)
                 if let currentUser = AuthManager.shared.currentUser,
@@ -77,26 +78,25 @@ struct BoardDetailView: View {
                 // 본문 내용
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
-                        // 카테고리 태그
-                        HStack(spacing: 4) {
-                            Image(systemName: post.category == "공지사항" ? "megaphone" : "doc.text")
-                                .font(.caption)
-                            Text(post.category)
-                                .font(.caption)
-                                .fontWeight(.medium)
-                        }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(post.category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor)
-                        .cornerRadius(8)
-                        
                         // 제목
-                        Text(post.title)
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(Constants.Colors.textColor)
-                            .lineLimit(2)
+                        HStack(alignment: .top, spacing: 8) {
+                            // 공지사항일 때만 아이콘 표시
+                            if post.category == "공지사항" {
+                                Image(systemName: "megaphone")
+                                    .font(.caption)
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 4)
+                                    .background(Constants.Colors.redColor)
+                                    .cornerRadius(6)
+                            }
+                            
+                            Text(post.title)
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(Constants.Colors.textColor)
+                                .lineLimit(2)
+                        }
                         
                         // 본문 내용
                         Text(post.caption)
@@ -152,14 +152,28 @@ struct BoardDetailView: View {
                     groupId: groupId,
                     onCommentCountChanged: { count in
                         commentCount = count
+                    },
+                    scrollToBottom: {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            proxy.scrollTo("bottom", anchor: .bottom)
+                        }
                     }
                 )
                 .padding(.horizontal, 16)
+                
+                // 맨 아래 스크롤용 보이지 않는 뷰
+                Color.clear
+                    .frame(height: 1)
+                    .id("bottom")
             }
+        }
         }
         .background(Constants.Colors.backgroundColor)
         .navigationBarTitleDisplayMode(.inline)
         .customBackButton()
+        .onTapGesture {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
         .actionSheet(isPresented: $showingActionSheet) {
             ActionSheet(
                 title: Text("게시글 관리"),
@@ -189,7 +203,7 @@ struct BoardDetailView: View {
             incrementViewCount()
             loadCommentCount()
         }
-        .onChange(of: viewModel.posts) { posts in
+        .onChange(of: viewModel.posts) { _, posts in
             // ViewModel의 posts가 업데이트되면 현재 게시글도 업데이트
             if let updatedPost = posts.first(where: { $0.postID == post.postID }) {
                 post = updatedPost

@@ -13,7 +13,7 @@ struct BoardCommentListCellView: View {
     let isPostAuthor: Bool
     
     var onLikeTapped: (() -> Void)?
-    var onCommentTapped: (() -> Void)?
+    var onReplyTapped: ((CommentModel) -> Void)? // 전체 댓글 객체 전달
     var onDeleteTapped: (() -> Void)?
     var onProfileImageTapped: (() -> AnyView)?
     
@@ -21,6 +21,12 @@ struct BoardCommentListCellView: View {
         
         VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
+                // 답글인 경우 들여쓰기용 공간
+                if thread.replyToUsername != nil {
+                    Rectangle()
+                        .fill(Color.clear)
+                        .frame(width: 20)
+                }
                 
                 if let destination = onProfileImageTapped {
                     NavigationLink(destination: destination()) {
@@ -46,7 +52,6 @@ struct BoardCommentListCellView: View {
                             if isPostAuthor {
                                 Text("작성자")
                                     .font(.caption2)
-                                    .fontWeight(.bold)
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
@@ -70,12 +75,23 @@ struct BoardCommentListCellView: View {
                         }
                     }
                     
-                    // Thread content
-                    Text(thread.content)
-                        .font(.subheadline)
-                        .foregroundColor(Constants.Colors.textColor)
-                        .multilineTextAlignment(.leading)
-                        .padding(.bottom, 2)
+                    // Thread content (답글인 경우 @username 포함)
+                    HStack(alignment: .top, spacing: 0) {
+                        if let replyToUsername = thread.replyToUsername {
+                            Text("@\(replyToUsername) ")
+                                .font(.subheadline)
+                                .bold()
+                                .foregroundColor(Constants.Colors.textColor)
+                        }
+                        
+                        Text(thread.content)
+                            .font(.subheadline)
+                            .foregroundColor(Constants.Colors.textColor)
+                            .multilineTextAlignment(.leading)
+                        
+                        Spacer()
+                    }
+                    .padding(.bottom, 2)
                     
                     // Actions (like, comment, repost, share)
                     HStack(spacing: 10) {
@@ -100,9 +116,9 @@ struct BoardCommentListCellView: View {
                             }
                         }
                         
-                        // Comment button
+                        // Reply button
                         Button(action: {
-                            onCommentTapped?()
+                            onReplyTapped?(thread)
                         }) {
                             HStack(spacing: 4) {
                                 Image(systemName: "bubble.right")
