@@ -78,7 +78,7 @@ struct ExpectedDateSectionView: View {
                         isShowingDatePicker = true
                     }
                 }) {
-                    Image("addbutton-circle-outline")
+                    Image(systemName: "plus.circle")
                         .foregroundColor(Constants.Colors.primaryColor)
                         .font(.title2)
                         .padding(.vertical, 4)
