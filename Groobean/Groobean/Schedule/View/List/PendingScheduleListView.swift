@@ -40,9 +40,33 @@ struct PendingScheduleListView: View {
         return formatter.string(from: schedule.voteEndDate)
     }
 
+    @ViewBuilder
+    var voteInfoView: some View {
+        if schedule.style == .votePending,
+           Calendar.current.isDateInToday(schedule.voteEndDate) {
+            HStack {
+                Image(systemName: "clock")
+                    .font(.caption2)
+                    .foregroundColor(.black)
+                Text("오늘 마감")
+                    .font(.caption)
+                    .foregroundColor(Color("#FF6666"))
+            }
+        } else {
+            HStack {
+                Image(systemName: "alarm.fill")
+                    .font(.caption2)
+                    .foregroundColor(Constants.Colors.textColor)
+                Text(formattedVoteEndDate)
+                    .font(.caption)
+                    .foregroundColor(Constants.Colors.textColor)
+            }
+        }
+    }
     
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
+            // 투표 여부 알림 아이콘
             ZStack(alignment: .center) {
                 Circle()
                     .fill(iconBackground)
@@ -56,33 +80,12 @@ struct PendingScheduleListView: View {
             Rectangle()
                 .frame(width: 1, height: 40)
                 .foregroundColor(Constants.Colors.primaryColor)
-            
+            // 일정 내용 표시
             VStack(alignment: .leading, spacing: 4) {
-                Text(schedule.title)
+                Text(schedule.title) // 일정 제목
                     .font(.subheadline)
                     .bold()
-                if schedule.style == .votePending,
-                   Calendar.current.isDateInToday(schedule.voteEndDate) {
-                    HStack {
-                        Image(systemName: "clock")
-                            .font(.caption2)
-                            .foregroundColor(.black)
-                        Text("오늘 마감")
-                            .font(.caption)
-                            .foregroundColor(Color("#FF6666"))
-                    }
-                } else {
-                    HStack {
-                        Image(systemName: "alarm.fill")
-                            .font(.caption2)
-                            .foregroundColor(Constants.Colors.textColor)
-
-                        // 날짜 형식: "yyyy.MM.dd.요일"
-                        Text(formattedVoteEndDate)
-                            .font(.caption)
-                            .foregroundColor(Constants.Colors.textColor)
-                    }
-                }
+                voteInfoView
             }
             Spacer()
         }
@@ -91,10 +94,20 @@ struct PendingScheduleListView: View {
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color("#B6F89A"), lineWidth: 1)
         )
+        .padding(.vertical,2)
     }
 }
 
 
-//#Preview {
-//    PendingScheduleListView()
-//}
+#Preview {
+    PendingScheduleListView(schedule: PendingSchedule(
+        icon: "calendar",
+        title: "팀 회의",
+        tab: .pending,
+        style: .votePending,
+        expectedDates: [Date()],                  // ✅ 예상 날짜 배열 추가
+        voteStartDate: Date(),                    // ✅ 투표 시작일 추가
+        voteEndDate: Date(),                      // ✅ 투표 마감일 그대로 유지
+        description: "iOS 주차별 세부 일정 조율"  // ✅ 설명 추가
+    ))
+}
