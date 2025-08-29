@@ -39,6 +39,7 @@ class GoalAchievementLeaderBoardViewModel {
     // 멤버별 강의와 완료한 아이템 목록 배열 쿼리 메서드
     func fetchMemberProgressQuery() async {
             self.membersProgressData = await GoalManager.shared.fetchMemberProgressQuery(groupID: goal.groupId, goalID: goal.id)
+        dump(self.membersProgressData)
     }
     
     // 강의를 많이 들은 순서대로 배열에 저장
