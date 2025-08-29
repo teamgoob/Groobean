@@ -55,6 +55,9 @@ final class AuthManager {
         do {
             // 유저 id를 이용하여 사용자 세부 정보 불러오기
             self.currentUserData = try await Firestore.firestore().collection("users").document(userId).getDocument(as: UserData.self)
+            
+            // MARK: [Note] - 테스트 코드입니다(쓰로)
+            self.currentUserData?.selectedGroupId = "TeamGroobean"
         } catch {
             print("DEBUG: Failed to load user data with error \(error.localizedDescription)")
         }
