@@ -33,7 +33,7 @@ struct ScheduleDescriptionSectionView: View {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.white)
                     .shadow(color: Color("#333333").opacity(0.25),
-                            radius: 8,
+                            radius: 4,
                             x: 2,
                             y: 2)
             )
@@ -43,6 +43,6 @@ struct ScheduleDescriptionSectionView: View {
     }
 }
 
-//#Preview {
-//    ScheduleDescriptionSectionView()
-//}
+#Preview {
+    ScheduleDescriptionSectionView(description: .constant("예시 일정 내용입니다."))
+}

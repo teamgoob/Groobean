@@ -28,37 +28,40 @@ struct ScheduleListView: View {
                     
                 }
                 .padding(.horizontal, 32)
+                .padding(.bottom,5)
                 .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
                 ScheduleSegmentedTabSelector(selection: $selectedTab)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 27)
+//                    .padding(.top, 5)
+                    .padding(.horizontal, 20)
                 
                 // 아래 일정 카드 목록 (카드 디자인 유지)
                 ScrollView {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            NavigationLink(destination: PendingScheduleReadOnlyDetailView(schedule: schedule)) {
+                            NavigationLink(destination: Text("상세 일정 뷰 예정")) {
                                 PendingScheduleListView(schedule: schedule)
                             }
                             .buttonStyle(PlainButtonStyle()) // Prevents NavigationLink from affecting layout
                         }
                     }
                     .padding(.horizontal, 20)
+//                    .padding(.vertical, 10)
                 }
             }
             .ignoresSafeArea(edges: .top)
+            // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
                 VStack {
                     Spacer()
                     HStack {
                         Spacer()
                         NavigationLink(destination:
-                            PendingScheduleDetailView { newSchedule in
+                                        PendingScheduleAddView(onAdd: { newSchedule in
                                 pendingSchedules.append(newSchedule)
-                            }
+                            })
                         ) {
                             Image(systemName: "plus")
                                 .font(.title2)

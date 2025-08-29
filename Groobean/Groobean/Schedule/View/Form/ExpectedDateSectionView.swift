@@ -10,7 +10,7 @@ import SwiftUI
 import SwiftUI
 
 struct ExpectedDateSectionView: View {
-    @ObservedObject var formData: PendingScheduleFormData
+    @ObservedObject var formData: PendingScheduleFormViewModel
     @Binding var isShowingDatePicker: Bool
     @Binding var selectedDateIndex: Int
     
@@ -90,7 +90,7 @@ struct ExpectedDateSectionView: View {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.white)
                     .shadow(color: Color("#333333").opacity(0.25),
-                            radius: 8,
+                            radius: 4,
                             x: 2,
                             y: 2)
             )

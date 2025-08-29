@@ -1,15 +1,15 @@
 //
-//  PendingScheduleFormData.swift
+//  PendingScheduleFormViewModel.swift
 //  Groobean
 //
 //  Created by kaeun on 8/22/25.
 //
 
-// PendingScheduleFormData.swift
+// PendingScheduleFormViewModel.swift
 import SwiftUI
 import Combine
 
-class PendingScheduleFormData: ObservableObject {
+class PendingScheduleFormViewModel: ObservableObject {
     @Published var title: String = ""
     @Published var expectedDates: [Date] = []
     @Published var voteStartDate: Date = Date()
