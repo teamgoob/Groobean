@@ -47,7 +47,6 @@ struct GoalAchievementDetailEditingView: View {
                                     viewModel.deleteSection(sectionId: section.id)
                                 }
                             } label: {
-                                //Image(systemName: "minus.circle")
                                 Image(systemName: "trash")
                                     .foregroundStyle(.red)
                                     .padding(5)

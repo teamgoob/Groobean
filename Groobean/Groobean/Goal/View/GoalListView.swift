@@ -31,7 +31,7 @@ struct GoalListView: View {
                                         .background(Constants.Colors.backgroundColor)
                                     HStack(spacing: 20) {
                                         NavigationLink {
-                                            EmptyView()
+                                            GoalAchievementLeaderBoardView(viewModel: GoalAchievementLeaderBoardViewModel(goal: viewModel.goals[index]))
                                         } label: {
                                             Text("순위표")
                                                 .foregroundStyle(Constants.Colors.textColor)

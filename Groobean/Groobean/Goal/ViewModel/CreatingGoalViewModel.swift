@@ -50,9 +50,11 @@ class CreatingGoalViewModel {
     }
     // MARK: - 생성한 모델을 firestore에 올리는 메서드
     func createGoal()  {
-        let goal = Goal(title: goalTitle, items: self.goalSection, sectionItemCount: itemCount())
-        Task {
-            await GoalManager.shared.uploadGoalData(groupId: GoalManager.shared.testGroupID, goal: goal)
+        if let selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId {
+            let goal = Goal(title: goalTitle, groupId: selectedGroupId, items: self.goalSection, sectionItemCount: itemCount())
+            Task {
+                await GoalManager.shared.uploadGoalData(groupId: selectedGroupId, goal: goal)
+            }
         }
     }
 }
