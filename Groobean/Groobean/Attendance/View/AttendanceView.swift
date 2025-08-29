@@ -24,17 +24,21 @@ struct AttendanceView: View {
                     // 이번 달 출석 현황
                     VStack(alignment: .leading, spacing: 4) {
                         // 제목
-                        Text("이번 달 출석")
+                        Text("이번 달 출석률")
                             .font(.subheadline)
                             .bold()
                             .foregroundStyle(Constants.Colors.textColor)
+                        Text(viewModel.isAttendedToday ? "오늘 출석 완료" : "오늘 출석 미완료")
+                            .font(.caption)
+                            .bold()
+                            .foregroundStyle(Constants.Colors.textColor)
                         // 출석한 날짜 수 및 비율 표시
-                        Text("7일 / 31일 (50.0%)")
+                        Text("\(viewModel.attendedDaysForCurrentMonth.count)일 / \(viewModel.totalDaysForCurrentMonth)일 (\(String(format: "%.2f", viewModel.attendanceRateForCurrentMonth))%)")
                             .font(.caption)
                             .bold()
                             .foregroundStyle(Constants.Colors.textColor)
                         // 출석 비율 그래프
-                        ProgressView(value: 0.5)
+                        ProgressView(value: viewModel.attendanceRateForCurrentMonth / 100)
                             .progressViewStyle(LinearProgressViewStyle(tint: Constants.Colors.primaryColor))
                             .frame(width: 200)
                     }
@@ -42,12 +46,15 @@ struct AttendanceView: View {
                     // 출석 버튼
                     Button{
                         // 출석하기 기능
+                        Task {
+                            await viewModel.uploadAttendanceToday()
+                        }
                     } label: {
                         // 출석 버튼 이미지
                         Image(systemName: "checkmark.circle.fill")
                             .resizable()
                             .frame(width: 30, height: 30)
-                            .tint(Constants.Colors.primaryColor)
+                            .tint(viewModel.isAttendedToday ? Color.gray : Constants.Colors.primaryColor)
                     }
                 }
                 .padding()
@@ -79,7 +86,7 @@ struct AttendanceView: View {
             switch viewModel.selectedTab {
             // 이번 달 순위표
             case 0:
-                AttendanceMemberListView()
+                AttendanceMemberListView(viewModel: viewModel)
             // 월간 출석
             case 1:
                 AttendanceCalendarView(viewModel: viewModel)
@@ -91,7 +98,7 @@ struct AttendanceView: View {
         }
         .ignoresSafeArea(edges: .top)
         // 뷰가 화면에 나타날 때마다 출석 데이터 업데이트
-        .onAppear { viewModel.loadAttendanceData() }
+        .task { await viewModel.loadAttendanceData() }
     }
 }
 

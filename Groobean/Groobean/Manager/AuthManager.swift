@@ -138,4 +138,16 @@ final class AuthManager {
         self.currentUser = nil
         self.currentUserData = nil
     }
+    
+    // MARK: - 특정 사용자 데이터 불러오기
+    func loadUserData(userId: String) async -> UserData?{
+        do {
+            // userId를 이용하여 사용자 세부 정보 불러오기
+            let userData = try await Firestore.firestore().collection("users").document(userId).getDocument(as: UserData.self)
+            return userData
+        } catch {
+            print("DEBUG: Failed to load user data with error \(error.localizedDescription)")
+            return nil
+        }
+    }
 }

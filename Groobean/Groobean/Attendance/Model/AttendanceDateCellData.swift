@@ -18,4 +18,15 @@ struct AttendanceDateCellData: Identifiable {
     let isInCurrentMonth: Bool
     // 사용자의 해당 날짜 출석 여부 저장
     let isAttended: Bool
+    
+    // 파이어베이스 조회에 사용하는 형태로 연월 정보를 바꾸기 위한 계산 속성
+    var yearMonth: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM"
+        return formatter.string(from: date)
+    }
+    // 파이어베이스 조회에 사용하는 날짜 형태로 날짜 정보를 바꾸기 위한 계산 속성
+    var dateInfo: Int {
+        Calendar.current.component(.day, from: date)
+    }
 }

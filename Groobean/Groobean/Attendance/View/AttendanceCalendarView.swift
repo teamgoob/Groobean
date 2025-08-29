@@ -13,18 +13,36 @@ struct AttendanceCalendarView: View {
     @Bindable var viewModel: AttendanceViewModel
     var body: some View {
         ScrollView {
-            VStack {
-                // 달력 헤더, 월 선택 Picker 및 월 변경 버튼 포함
-                calendarHeader
-                // 달력 내 요일 표시 부분
-                calendarWeekday
-                // 달력 내 날짜 표시 부분
-                calendarGrid
+            if viewModel.availableYearMonths.isEmpty {
+                Text("출석 정보가 없습니다.")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+                    .padding()
+                Constants.Images.mainImage
+                    .resizable()
+                    .logoImageStyle(margin: 160)
+            } else {
+                VStack {
+                    // 달력 헤더, 월 선택 Picker 및 월 변경 버튼 포함
+                    calendarHeader
+                    // 달력 내 요일 표시 부분
+                    calendarWeekday
+                    // 달력 내 날짜 표시 부분
+                    calendarGrid
+                }
+                .padding()
+                .background(Constants.Colors.backgroundColor)
+                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+                .padding()
+                // 달력에 표시할 연월이 변경될 때마다 해당 월의 사용자 출석 정보를 불러오는 메서드 호출
+                .onChange(of: viewModel.selectedYearMonthIndex) {
+                    Task {
+                        if !viewModel.availableYearMonths.isEmpty {
+                            await viewModel.generateDaysForYearMonth()
+                        }
+                    }
+                }
             }
-            .padding()
-            .background(Constants.Colors.backgroundColor)
-            .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
-            .padding()
         }
     }
     
@@ -94,12 +112,10 @@ struct AttendanceCalendarView: View {
     // MARK: - 달력 Body Grid
     // 달력 내 날짜 표시 부분
     private var calendarGrid: some View {
-        // 현재 표시 중인 연월에 맞는 날짜 생성
-        let daysGenerated = viewModel.generateDaysForYearMonth()
         let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
         // 생성한 날짜 정보를 이용하여 그리드 출력
         return LazyVGrid(columns: gridColumns, spacing: 10) {
-            ForEach(daysGenerated) { dateData in
+            ForEach(viewModel.generatedDaysForSelectedYearMonth) { dateData in
                 AttendanceCalendarCellView(cellData: dateData)
             }
         }

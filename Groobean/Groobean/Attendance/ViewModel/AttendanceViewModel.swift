@@ -22,89 +22,105 @@ final class AttendanceViewModel {
     // 이번 달에 사용자가 출석한 날짜 세트
     var attendedDaysForCurrentMonth: Set<Int> = []
     
-    // MARK: - 오늘 출석 순위표
-    // 오늘 출석한 멤버 순위 정보
-    var attendanceRankingsForToday: [AttendanceMemberListData] = []
+    // 이번 달의 총 날짜 수를 반환하는 계산 속성
+    var totalDaysForCurrentMonth: Int {
+        Calendar.current.range(of: .day, in: .month, for: Date())?.count ?? 31
+    }
+    
+    // 이번 달의 출석률을 반환하는 계산 속성
+    var attendanceRateForCurrentMonth: Double {
+        Double(attendedDaysForCurrentMonth.count) / Double(totalDaysForCurrentMonth) * 100
+    }
+    
+    // MARK: - 이번 달 출석 순위표
+    // 이번 달 출석한 멤버 순위 정보
+    var attendanceRankingsForCurrentMonth: [AttendanceMemberListData] = []
     
     // MARK: - 월간 출석 달력
     // 요일 표시 문자열
     let weekDaysString: [String] = ["일", "월", "화", "수", "목", "금", "토"]
     
     // 출석 정보가 존재하여 표시할 연월 정보 배열 - 샘플 데이터 적용
-    var availableYearMonths: [AttendanceYearMonthData] = AttendanceYearMonthData.sampleData
+    var availableYearMonths: [AttendanceYearMonthData] = []
     
     // 해당 연월에 사용자가 출석한 날짜 셋 - 샘플 데이터 적용
-    var attendedDaysForSelectedYearMonth: Set<Int> = [1, 8, 15, 22]
+    var attendedDaysForSelectedYearMonth: Set<Int> = []
+    
+    // 해당 연월 달력 표시를 위해 생성한 날짜 정보 배열
+    var generatedDaysForSelectedYearMonth: [AttendanceDateCellData] = []
     
     // 사용자가 선택한 연월
     var selectedYearMonthIndex: Int = 0
     
     // MARK: - Methods
-    // MARK: - 출석 정보 요약
-    // 이번 달 출석일 정보를 불러오고, 오늘 출석 여부를 업데이트하는 메서드
     // 출석 뷰가 화면에 나타날 때마다 호출하는 메서드
-    func loadAttendanceData() {
-        // attendedDaysForCurrentMonth 업데이트하는 메서드 호출
-        // checkAttendanceToday() 로컬에서 확인하도록 변경 필요
-        // checkAttendanceToday()
+    func loadAttendanceData() async {
+        // 1. 출석 뷰 상단 출석 정보 요약 불러오기
+        await loadAttendanceSummaryData()
+        // 2. 이번 달 순위표 정보 불러오기
+        await loadAttendanceRankingData()
+        // 3. 월간 출석 정보 불러오기
+        await loadCalendarData()
     }
     
-    // 오늘 출석 여부를 서버에서 확인, 로컬에 저장된 출석 여부를 업데이트하는 메서드
-    func checkAttendanceToday() {
-        Task {
-            let attendance = await AttendanceManager.shared.checkAttendance()
-            await setAttendanceToday(to: attendance)
-        }
-    }
-    
-    // isAttendedToday 값을 변경하는 메서드
-    // isAttendedToday 값의 변경을 MainActor에서 수행하도록 하기 위해 메서드 정의
-    @MainActor
-    private func setAttendanceToday(to status: Bool) {
-        self.isAttendedToday = status
-    }
-    
+    // MARK: - 출석 정보 요약
     // 오늘 출석 정보를 서버에 업로드하는 메서드
     // 출석 버튼 선택 시 호출
-    func uploadAttendanceToday() {
-        Task {
-            // 1. 출석 정보 서버에 업로드
-            // loadAttendanceData() 호출
-            // loadAttendanceRankingsForToday() 호출
-            // loadCalendarData() 호출 - 표시 중인 월이 변경되지 않게 하기 위해 attendedDaysForSelectedYearMonth만 업데이트하는 것도 고려
-        }
+    func uploadAttendanceToday() async {
+        // 1. 오늘 출석 정보 서버에 업로드
+        await AttendanceManager.shared.saveAttendanceForToday()
+        // 2. AttendanceView에 표시 중인 데이터를 업데이트하기 위해 loadAttendanceData() 호출
+        await loadAttendanceData()
     }
     
-    // MARK: - 오늘 출석 순위표
-    // 오늘 출석 순위 정보를 불러오는 메서드
-    // AttendanceMemberListView가 나타날 때마다 호출
-    func loadAttendanceRankingsForToday() {
-        // attendanceRankingsForToday 업데이트
+    // 이번 달 출석일 정보를 불러오고, 오늘 출석 여부를 업데이트하는 메서드
+    private func loadAttendanceSummaryData() async {
+        // 1. attendedDaysForCurrentMonth - 사용자가 이번 달에 출석한 날짜 세트 업데이트
+        attendedDaysForCurrentMonth = await AttendanceManager.shared.loadAttendanceDataForCurrentMonth()
+        // 2. 오늘 출석 여부 업데이트
+        checkAttendanceForToday()
+    }
+    
+    // 이번 달 출석 날짜 목록에 오늘 날짜가 있는지 확인하여 오늘 출석 여부를 업데이트하는 메서드
+    private func checkAttendanceForToday() {
+        let today = Calendar.current.component(.day, from: Date())
+        isAttendedToday = attendedDaysForCurrentMonth.contains(today)
+    }
+    
+    // MARK: - 이번 달 출석 순위표
+    // 이번 달 출석 순위 정보를 불러오는 메서드
+    private func loadAttendanceRankingData() async {
+        attendanceRankingsForCurrentMonth = await AttendanceManager.shared.loadAttendanceRankingForCurrentMonth()
     }
     
     // MARK: - 월간 출석 달력
-    // 생성자
-    init () {
+    // 달력 데이터를 불러오는 메서드
+    private func loadCalendarData() async {
+        // availableYearMonths 불러오기
+        availableYearMonths = await AttendanceManager.shared.loadAvailableYearMonthList()
         // 기본 표시할 연월을 가장 최신으로 초기화
         selectedYearMonthIndex = max(0, availableYearMonths.count - 1)
-    }
-    
-    // 달력 데이터를 불러오는 메서드
-    // AttendanceCalendarView가 화면에 나타날 때마다 호출하는 메서드
-    func loadCalendarData() {
-        // availableYearMonths 불러오기
-        // attendedDaysForSelectedYearMonth 불러오기
+        // 현재 선택한 연월의 달력 표시를 위한 날짜 생성
+        if !availableYearMonths.isEmpty {
+            await generateDaysForYearMonth()
+        }
     }
     
     // 달력에 표시할 날짜를 생성하는 메서드
-    func generateDaysForYearMonth() -> [AttendanceDateCellData] {
+    // selectedYearMonthIndex가 변경될 때마다 호출
+    func generateDaysForYearMonth() async {
+        // 현재 사용 중인 달력
         let calendar = Calendar.current
+        // 선택한 연월의 첫 번째 날짜
         let firstDateOfMonth = availableYearMonths[selectedYearMonthIndex].startDate()
         
-        guard let firstWeek = calendar.dateInterval(of: .weekOfMonth, for: firstDateOfMonth) else { return [] }
+        // 선택한 연월에 사용자가 출석한 날짜 목록 업데이트
+        attendedDaysForSelectedYearMonth = await AttendanceManager.shared.loadAttendedDaysForSelectedYearMonth(for: availableYearMonths[selectedYearMonthIndex].id)
         
-        // 6열 그리드에 맞게 날짜 데이터를 생성하여 배열 형태로 반환
-        return (0..<42).compactMap { dateOffset in
+        guard let firstWeek = calendar.dateInterval(of: .weekOfMonth, for: firstDateOfMonth) else { return }
+        
+        // 6열 그리드에 맞게 날짜 데이터를 생성하여 배열 형태로 저장
+        generatedDaysForSelectedYearMonth = (0..<42).compactMap { dateOffset in
             guard let date = calendar.date(byAdding: .day, value: dateOffset, to: firstWeek.start) else { return nil }
             let isInCurrentMonth = calendar.isDate(date, equalTo: firstDateOfMonth, toGranularity: .month)
             let isAttended = attendedDaysForSelectedYearMonth.contains(calendar.component(.day, from: date))
