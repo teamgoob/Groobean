@@ -41,10 +41,16 @@ struct ScheduleListView: View {
                 ScrollView {
                     VStack(spacing: 8) {
                         ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            NavigationLink(destination: Text("상세 일정 뷰 예정")) {
+                            NavigationLink {
+                                // ✅ 상세 화면으로 이동: 읽기 전용 뷰모델에 현재 schedule 주입
+                                PendingScheduleDetailView(
+                                    viewModel: .init(schedule: schedule)
+                                )
+                            } label: {
+                                // ✅ 리스트 셀 UI (기존 카드)
                                 PendingScheduleListView(schedule: schedule)
                             }
-                            .buttonStyle(PlainButtonStyle()) // Prevents NavigationLink from affecting layout
+                            .buttonStyle(PlainButtonStyle()) // ✅ NavigationLink 기본 스타일 제거 (레이아웃 보존)
                         }
                     }
                     .padding(.horizontal, 20)
