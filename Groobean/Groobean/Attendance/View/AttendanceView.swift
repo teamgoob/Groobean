@@ -91,7 +91,7 @@ struct AttendanceView: View {
             case 1:
                 AttendanceCalendarView(viewModel: viewModel)
             default:
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     Text("Error: Invalid Selection")
                 }
             }

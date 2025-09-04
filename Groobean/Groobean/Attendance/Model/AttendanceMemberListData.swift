@@ -22,6 +22,26 @@ struct AttendanceMemberListData: Identifiable {
     var attendanceCount: Int
     // 사용자 출석률 순위
     var rank: Int
+    
+    // UserData 타입을 입력 받는 생성자
+    init(userData: UserData, attendanceCount: Int, rank: Int) {
+        self.id = userData.id
+        self.name = userData.name
+        self.nickname = userData.nickname
+        self.profileImageUrl = userData.profileImageUrl
+        self.attendanceCount = attendanceCount
+        self.rank = rank
+    }
+    
+    // 전체 속성을 입력 받는 생성자
+    init(id: String, name: String, nickname: String? = nil, profileImageUrl: String? = nil, attendanceCount: Int, rank: Int) {
+        self.id = id
+        self.name = name
+        self.nickname = nickname
+        self.profileImageUrl = profileImageUrl
+        self.attendanceCount = attendanceCount
+        self.rank = rank
+    }
 }
 
 extension AttendanceMemberListData {

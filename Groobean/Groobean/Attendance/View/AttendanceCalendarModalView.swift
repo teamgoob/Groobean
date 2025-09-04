@@ -34,7 +34,7 @@ struct AttendanceCalendarModalView: View {
                 .padding(.top, 8)
             
             // 해당 날짜에 출석한 멤버 정보 리스트 표시
-            ScrollView {
+            ScrollView(showsIndicators: true) {
                 if memberList.isEmpty {
                     Text("출석한 멤버가 없습니다.")
                         .font(.title2)

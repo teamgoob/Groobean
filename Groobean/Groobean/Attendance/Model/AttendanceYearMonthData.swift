@@ -25,6 +25,11 @@ struct AttendanceYearMonthData: Identifiable {
         self.month = month
     }
     
+    init() {
+        self.year = Calendar.current.component(.year, from: Date())
+        self.month = Calendar.current.component(.month, from: Date())
+    }
+    
     // 문자열을 이용한 실패 가능 생성자
     init?(string: String) {
         let components = string.split(separator: "-")

@@ -40,17 +40,14 @@ final class AttendanceViewModel {
     // 요일 표시 문자열
     let weekDaysString: [String] = ["일", "월", "화", "수", "목", "금", "토"]
     
-    // 출석 정보가 존재하여 표시할 연월 정보 배열 - 샘플 데이터 적용
-    var availableYearMonths: [AttendanceYearMonthData] = []
+    // 현재 달력에 표시 중인 연월
+    var currentYearMonth: AttendanceYearMonthData = AttendanceYearMonthData()
     
     // 해당 연월에 사용자가 출석한 날짜 셋 - 샘플 데이터 적용
     var attendedDaysForSelectedYearMonth: Set<Int> = []
     
     // 해당 연월 달력 표시를 위해 생성한 날짜 정보 배열
     var generatedDaysForSelectedYearMonth: [AttendanceDateCellData] = []
-    
-    // 사용자가 선택한 연월
-    var selectedYearMonthIndex: Int = 0
     
     // MARK: - Methods
     // 출석 뷰가 화면에 나타날 때마다 호출하는 메서드
@@ -96,14 +93,38 @@ final class AttendanceViewModel {
     // MARK: - 월간 출석 달력
     // 달력 데이터를 불러오는 메서드
     private func loadCalendarData() async {
-        // availableYearMonths 불러오기
-        availableYearMonths = await AttendanceManager.shared.loadAvailableYearMonthList()
-        // 기본 표시할 연월을 가장 최신으로 초기화
-        selectedYearMonthIndex = max(0, availableYearMonths.count - 1)
+        // 표시 중인 연월을 현재 연월로 초기화
+        currentYearMonth = AttendanceYearMonthData()
         // 현재 선택한 연월의 달력 표시를 위한 날짜 생성
-        if !availableYearMonths.isEmpty {
-            await generateDaysForYearMonth()
+        await generateDaysForYearMonth()
+    }
+    
+    // 표시 중인 연월을 이전 달로 변경하는 메서드
+    func goToPreviousMonth() {
+        var year = currentYearMonth.year
+        var month = currentYearMonth.month - 1
+        
+        // 1월인 경우 지난 해 12월로 변경
+        if month < 1 {
+            year -= 1
+            month = 12
         }
+        
+        currentYearMonth = AttendanceYearMonthData(year: year, month: month)
+    }
+    
+    // 표시 중인 연월을 다음 달로 변경하는 메서드
+    func goToNextMonth() {
+        var year = currentYearMonth.year
+        var month = currentYearMonth.month + 1
+        
+        // 12월인 경우 다음 해 1월로 변경
+        if month > 12 {
+            year += 1
+            month = 1
+        }
+        
+        currentYearMonth = AttendanceYearMonthData(year: year, month: month)
     }
     
     // 달력에 표시할 날짜를 생성하는 메서드
@@ -112,10 +133,10 @@ final class AttendanceViewModel {
         // 현재 사용 중인 달력
         let calendar = Calendar.current
         // 선택한 연월의 첫 번째 날짜
-        let firstDateOfMonth = availableYearMonths[selectedYearMonthIndex].startDate()
+        let firstDateOfMonth = currentYearMonth.startDate()
         
         // 선택한 연월에 사용자가 출석한 날짜 목록 업데이트
-        attendedDaysForSelectedYearMonth = await AttendanceManager.shared.loadAttendedDaysForSelectedYearMonth(for: availableYearMonths[selectedYearMonthIndex].id)
+        attendedDaysForSelectedYearMonth = await AttendanceManager.shared.loadAttendedDaysForSelectedYearMonth(for: currentYearMonth.id)
         
         guard let firstWeek = calendar.dateInterval(of: .weekOfMonth, for: firstDateOfMonth) else { return }
         
