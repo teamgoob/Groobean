@@ -27,16 +27,8 @@ struct PendingScheduleVotingView: View {
     private let schedule: PendingSchedule
     @StateObject private var vm: PendingScheduleVotingVM
 
-    // 패널 표시/오프셋/칩 영역 하단 Y 좌표
-    @State private var isPanelPresented: Bool = false
-    @State private var panelDragOffset: CGFloat = 0 // 드래그 중 임시 오프셋(+는 아래로)
-    @State private var chipsBottomY: CGFloat = 0 // 뷰 좌표계에서 칩 영역의 하단
-
-    // 선택 상태(선택 UI가 필요 없다면 제거 가능)
+    // 선택된 날짜 (칩을 누르면 해당 날짜의 24시간 리스트를 바로 아래에 표시)
     @State private var selected: Date?
-    
-    // 최초 진입 시 자동 오픈 여부 (칩을 누르지 않아도 첫 날짜 패널 열기)
-    @State private var shouldAutoOpenFirstDate: Bool = true
 
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingSchedule) {
@@ -45,110 +37,54 @@ struct PendingScheduleVotingView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                // 메인 콘텐츠
-                VStack(alignment: .leading, spacing: 0) {
-                    // 상단 제목 (필요시 제거)
-                    Text(schedule.title)
-                        .font(.title3.weight(.semibold))
-                        .padding(.horizontal, 20)
-                        .padding(.top, 16)
+        VStack(alignment: .leading, spacing: 0) {
+            // 상단 제목
+            Text(schedule.title)
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
 
-                    // MARK: - 예정일자 가로 스크롤 (요일 + 월.일)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 14) {
-                            ForEach(vm.dates, id: \.self) { date in
-                                DateChip(date: date, isSelected: selected == date)
-                                    .onTapGesture {
-                                        // 날짜 선택 & 패널 오픈
-                                        selected = date
-                                        withAnimation(.interactiveSpring(response: 0.35, dampingFraction: 0.9)) {
-                                            isPanelPresented = true
-                                            panelDragOffset = 0
-                                        }
-                                    }
+            // MARK: - 예정일자 가로 스크롤 (요일 + 월.일)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(vm.dates, id: \.self) { date in
+                        DateChip(date: date, isSelected: selected == date)
+                            .onTapGesture {
+                                // 한국어: 칩을 누르면 선택만 하고, 아래에 바로 24시간 리스트를 표시
+                                selected = date
                             }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        // 칩 영역의 하단 Y 좌표 측정
-                        .background(
-                            GeometryReader { chipGeo in
-                                Color.clear
-                                    .onAppear {
-                                        chipsBottomY = chipGeo.frame(in: .named("VotingViewCS")).maxY
-                                    }
-                                    .onChange(of: chipGeo.size) { _, _ in
-                                        chipsBottomY = chipGeo.frame(in: .named("VotingViewCS")).maxY
-                                    }
-                            }
-                        )
                     }
-
-                    Spacer(minLength: 0)
                 }
-                .coordinateSpace(name: "VotingViewCS")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+            }
 
-                // 커스텀 바텀 패널 (오버레이)
-                if let selected {
-                    BottomTimePanel(
-                        date: selected,
-                        availableHeight: max(0, geo.size.height - chipsBottomY)
-                    )
-                    .offset(y: (isPanelPresented ? chipsBottomY : geo.size.height) + panelDragOffset)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { value in
-                                // 아래로 끄는 동안만 오프셋 증가
-                                panelDragOffset = max(0, value.translation.height)
-                            }
-                            .onEnded { value in
-                                let velocity = value.predictedEndTranslation.height
-                                let shouldClose = value.translation.height > 120 || velocity > 240
-                                withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.85)) {
-                                    if shouldClose {
-                                        isPanelPresented = false
-                                    }
-                                    panelDragOffset = 0
-                                }
-                            }
-                    )
-                    .transition(.move(edge: .bottom))
-                }
-                // 플로팅 "투표하기" 버튼 (모달이 떠 있을 때만 표시)
-                if isPanelPresented {
+            // MARK: - 선택된 날짜의 24시간 리스트를 인라인으로 표시
+            if let selected {
+                // 리스트는 화면을 가득 채우고, 버튼은 우측 하단에 플로팅(오버레이)으로 표시
+                ZStack(alignment: .bottomTrailing) {
+                    InlineTimeList(date: selected)
+                        .padding(.top, 4)
+                        .frame(maxHeight: .infinity, alignment: .top) // 여백 없이 하단까지 꽉 채우기
+
                     FloatingVoteButton {
                         // TODO: 투표 확정 액션 연결 (선택된 날짜/시간 바인딩 후 네트워크/저장 처리)
                     }
-                    // 하단 안전영역을 고려하여 여백 추가
                     .padding(.trailing, 20)
-                    .padding(.bottom, max(geo.safeAreaInsets.bottom, 16) + 16)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .zIndex(3) // 패널 위로
+                    .padding(.bottom, 16) // 안전 영역 여백
                 }
+                .frame(maxHeight: .infinity) // 부모가 허용하는 범위에서 최대 확장
             }
+
+            Spacer(minLength: 0)
         }
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            // 한국어: 최초 진입 시 첫 날짜를 선택하고, 칩 측정이 끝나면 자동으로 패널을 열도록 플래그 설정
+            // 한국어: 최초 진입 시 첫 날짜를 자동 선택하여 24시간 리스트를 바로 보여줌
             if selected == nil { selected = vm.dates.first }
-            shouldAutoOpenFirstDate = true
-        }
-        .onChange(of: chipsBottomY) { _, _ in
-            // 한국어: 칩 위치 계산 완료 후 자동 오픈 (뒤 화면 말림 없이 패널만 위로)
-            guard shouldAutoOpenFirstDate, !vm.dates.isEmpty else { return }
-            withAnimation(.interactiveSpring(response: 0.35, dampingFraction: 0.9)) {
-                isPanelPresented = true
-                panelDragOffset = 0
-            }
-            shouldAutoOpenFirstDate = false
         }
         .onChange(of: vm.dates) { _, newValue in
-            // 한국어: 날짜 목록이 바뀌면 첫 날짜로 선택 갱신 및 자동 오픈 준비
+            // 한국어: 날짜 목록이 갱신되면 첫 날짜로 선택 동기화
             if let first = newValue.first { selected = first }
-            shouldAutoOpenFirstDate = true
         }
     }
 }
@@ -201,61 +137,77 @@ private extension Date {
     }
 }
 
-// MARK: - 하단 시간 패널(커스텀 모달 오버레이)
-private struct BottomTimePanel: View {
+// MARK: - 인라인 24시간 리스트 (모달 없이 바로 표시)
+private struct InlineTimeList: View {
     let date: Date
-    let availableHeight: CGFloat // chipsBottomY 이후부터 바닥까지 높이
 
     var body: some View {
         VStack(spacing: 0) {
-            // 드래그 핸들
-            Capsule()
-                .fill(Color.secondary.opacity(0.35))
-                .frame(width: 44, height: 5)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
-
-            // 제목
-            Text("\(date.MMdd) 시간 선택")
-                .font(.headline)
-                .padding(.bottom, 8)
-
             Divider()
 
             // 24시간 리스트 (더미)
             ScrollView(showsIndicators: true) {
                 LazyVStack(spacing: 10) {
                     ForEach(0..<24, id: \.self) { h in
-                        HStack {
-                            Text(String(format: "%02d:00", h))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 64, alignment: .leading)
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.green.opacity(0.2))
-                                .frame(height: 40)
-                                .overlay(
-                                    HStack {
-                                        Text("가용 +3")
-                                            .font(.subheadline.weight(.semibold))
-                                        Spacer()
-                                    }
-                                    .padding(.horizontal, 12)
-                                )
+                        VStack(spacing: 0) {
+                            // 한국어: 상단 라벨 + 디바이더를 한 줄로 구성하여, 시간 텍스트와 선의 y축을 일치시킴
+                            HStack(spacing: 8) {
+                                Text(InlineTimeList.hourLabel(for: h, on: date))
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 64, alignment: .leading)
+                                    .alignmentGuide(.firstTextBaseline) { d in d[.firstTextBaseline] }
+
+                                // 라벨 오른쪽부터 이어지는 얇은 선 (시작 기준선과 정렬)
+                                Rectangle()
+                                    .frame(height: 1)
+                                    .foregroundStyle(Color.secondary.opacity(0.25))
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+
+                            // 한국어: 시간 블록(컨텐츠 영역). 필요 시 가용도/선택 UI가 들어갈 자리
+                            HStack {
+                                Spacer(minLength: 64) // 라벨 영역 시각적 여백과 수평 정렬 유지
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.green.opacity(0.18))
+                                    .frame(height: 40)
+                                    .overlay(
+                                        HStack {
+                                            Text("가용 +3")
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.primary)
+                                                .frame(maxHeight: .infinity) // 부모 높이(40)에 맞게 늘어나도록
+
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal, 12)
+                                    )
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 8)
                         }
-                        .padding(.horizontal, 16)
                     }
                 }
                 .padding(.vertical, 12)
             }
+            .frame(maxHeight: .infinity) // 스크롤뷰가 남는 공간을 채우도록
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: availableHeight) // 칩 바로 아래까지 채우기
-        .background(
-            // 뒤화면이 말려들어가는 효과 방지: 단순 불투명(또는 반투명) 배경만 사용
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(UIColor.systemBackground))
-        )
+        .frame(maxHeight: .infinity, alignment: .top) // 컨테이너도 가능한 크게
+    }
+
+    // 한국어: "오전/오후 h시" 형태 라벨 생성 헬퍼
+    private static let hourFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "a h시"
+        return f
+    }()
+
+    private static func hourLabel(for hour: Int, on baseDate: Date) -> String {
+        let cal = Calendar.current
+        let date = cal.date(bySettingHour: hour, minute: 0, second: 0, of: baseDate) ?? baseDate
+        return hourFormatter.string(from: date)
     }
 }
 

@@ -13,11 +13,9 @@ struct ExpectedDateSectionView: View {
     @ObservedObject var formData: PendingScheduleFormViewModel
     @Binding var isShowingDatePicker: Bool
     @Binding var selectedDateIndex: Int
-    
-    
 
     private var displayedDates: [Date] {
-        formData.expectedDates.isEmpty ? [Date()] : formData.expectedDates
+        formData.expectedDates
     }
 
     var body: some View {
@@ -26,16 +24,21 @@ struct ExpectedDateSectionView: View {
                 .foregroundColor(Constants.Colors.textColor)
 
             VStack(spacing: 12) {
+                if formData.expectedDates.isEmpty {
+                    Text("예정 일자를 추가해 주세요.")
+                        .foregroundColor(Constants.Colors.lightGrayColor)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                        )
+                        .contentShape(Rectangle())
+                }
                 ForEach(displayedDates.indices, id: \.self) { index in
                     Button(action: {
-                        if formData.expectedDates.isEmpty {
-                            withAnimation(nil) {
-                                formData.expectedDates.append(displayedDates[index])
-                                selectedDateIndex = 0
-                            }
-                        } else {
-                            selectedDateIndex = index
-                        }
+                        selectedDateIndex = index
                         isShowingDatePicker = true
                     })
                     {
@@ -73,11 +76,9 @@ struct ExpectedDateSectionView: View {
                 DashedDivider()
 
                 Button(action: {
-                    withAnimation(nil) {
-                        formData.expectedDates.append(Date())
-                        selectedDateIndex = formData.expectedDates.count - 1
-                        isShowingDatePicker = true
-                    }
+                    // '+' 탭 → 시트만 띄우고, selectedDateIndex를 '신규 추가' 의미로 범위 밖에 둠
+                    selectedDateIndex = formData.expectedDates.count // 편집 인덱스 범위를 벗어나게 설정 → 시트에서 '추가' 분기로 처리
+                    isShowingDatePicker = true
                 }) {
                     Image(systemName: "plus.circle")
                         .foregroundColor(Constants.Colors.primaryColor)

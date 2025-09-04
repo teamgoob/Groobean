@@ -12,11 +12,15 @@ struct DatePickerSheetView: View {
     @Binding var date: Date
     @Binding var isPresented: Bool
     
+    // 완료 시 선택된 날짜를 전달하기 위한 선택적 콜백
+    var onConfirm: ((Date) -> Void)? = nil
+    
     // 초기화 단계에서 바인딩 값으로 버퍼를 세팅하여 onAppear 시 변경 이벤트가 발생해 시트가 즉시 닫히는 문제를 방지
-    init(title: String, date: Binding<Date>, isPresented: Binding<Bool>) {
+    init(title: String, date: Binding<Date>, isPresented: Binding<Bool>, onConfirm: ((Date) -> Void)? = nil) {
         self.title = title
         self._date = date
         self._isPresented = isPresented
+        self.onConfirm = onConfirm
         // tempSelection을 초기 바인딩 값으로 즉시 초기화 (onAppear에서 세팅하지 않음)
         self._tempSelection = State(initialValue: date.wrappedValue)
     }
@@ -42,13 +46,14 @@ struct DatePickerSheetView: View {
             .labelsHidden()
             .padding(.horizontal)
             .onChange(of: tempSelection) { _, _ in
-                // 선택 반응성 향상을 위한 가벼운 햅틱
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                // 값 변경 시 추가 동작 없음 (햅틱 제거)
             }
             // 완료 버튼: 변경이 있을 때만 활성화
             Button(action: {
                 // 최종 선택값을 외부 바인딩에 반영
                 date = tempSelection
+                // 필요 시 콜백으로 선택값 전달
+                onConfirm?(tempSelection)
                 // 애니메이션/트랜잭션 간섭을 피하기 위해 메인 큐에서 닫기
                 DispatchQueue.main.async {
                     isPresented = false
