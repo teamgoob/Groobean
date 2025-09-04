@@ -37,7 +37,8 @@ struct ExpectedDateSectionView: View {
                             selectedDateIndex = index
                         }
                         isShowingDatePicker = true
-                    }) {
+                    })
+                    {
                         HStack(alignment: .center, spacing: 8) {
                             Text(DateFormatter.pendingSchedule.string(from: displayedDates[index]))
                                 .foregroundColor(Constants.Colors.textColor)

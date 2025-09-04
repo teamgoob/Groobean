@@ -39,6 +39,7 @@ struct PendingScheduleFormView: View {
                 //datepicker
                 .sheet(isPresented: $isShowingDatePicker) {
                     if selectedDateIndex < formData.expectedDates.count {
+                        //  중간 버퍼는 DatePickerSheetView 내부 @State(tempSelection)에서 운용됨. 여기서는 바인딩 get/set만 처리
                         DatePickerSheetView(
                             title: "예정일자",
                             date: Binding(
@@ -60,6 +61,10 @@ struct PendingScheduleFormView: View {
                             ),
                             isPresented: $isShowingDatePicker
                         )
+                        // 다른 칩으로 진입 시 DatePicker 내부 상태가 섞이지 않도록 뷰 식별자 부여
+                        .id(selectedDateIndex)
+                        // 시트 닫힘 애니메이션과 상태 업데이트 간섭 최소화
+                        .transaction { $0.disablesAnimations = true }
                     }
                 }
                 // MARK: - 투표일정 VoteDateSectionView
