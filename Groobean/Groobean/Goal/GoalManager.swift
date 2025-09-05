@@ -21,7 +21,13 @@ class GoalManager {
     
     // MARK: - 테스트용
     let testGroupID = "TeamGroobean"
-    let groupMembers: [String] = ["vBz2kMIbk8QPu9d0A1RcPKk9pE32", "fHiNXwYwgbTBCTnbMQLNK1BPPaS2"]
+    let groupMembers: [String] = ["vBz2kMIbk8QPu9d0A1RcPKk9pE32",
+                                  "fHiNXwYwgbTBCTnbMQLNK1BPPaS2",
+                                  "JaK86mDDYMeXyYAQKcCaAMOjznX2",
+                                  "KRVXIfGAypVJPOrFK5n0gaJ4jf03",
+                                  "YgW7mzCSTGW4ZP1gf1OuFlS3p8l1",
+                                  "gKs9MD1r0MO1A6hKdvPfAzMXWc83",
+                                  "lGbRa4wodTTqjptFsNlBUg9Fhwo1"]
     
     // MARK: - Create(Goal): 생성한 목표를 Firestore에 올리는 메서드
     func uploadGoalData(groupId: String, goal: Goal) async {

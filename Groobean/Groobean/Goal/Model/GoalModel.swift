@@ -33,7 +33,7 @@ struct GoalSections: Identifiable, Hashable, Codable, Equatable {
 
 // MARK: - 목표(리스트 셀에 노출)
 struct Goal: Identifiable, Hashable, Codable, Equatable {
-    let id: String              // 목표 템플릿 고유 ID
+    var id: String              // 목표 템플릿 고유 ID
     let groupId: String         // 그룹 고유 ID
     var title: String           // 목표 제목 (예: "섹션1")
     var sectionItems: [GoalSections] // 상세 목표 항목들
@@ -42,13 +42,13 @@ struct Goal: Identifiable, Hashable, Codable, Equatable {
     var createdAt: Date         // 생성일
     
     
-    init(title: String, groupId: String, items: [GoalSections], sectionItemCount: Int) {
-        self.id = UUID().uuidString
+    init(id: String = UUID().uuidString, title: String, groupId: String, items: [GoalSections], sectionItemCount: Int, createdAt: Date = Date()) {
+        self.id = id
         self.groupId = groupId
         self.title = title
         self.sectionItems = items
         self.sectionItemCount = sectionItemCount
-        self.createdAt = Date()
+        self.createdAt = createdAt
     }
 }
 
