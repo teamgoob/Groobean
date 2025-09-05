@@ -20,6 +20,8 @@ class BoardEditingViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var showError = false
     @Published var existingImages: [String] = []
+    @Published var isCompressing = false
+    @Published var compressionProgress: Double = 0.0
     
     // 글자 수 제한
     private let maxTitleLength = 100
@@ -226,12 +228,92 @@ class BoardEditingViewModel: ObservableObject {
     
     // MARK: - Image Upload
     private func uploadImages(_ images: [UIImage]) async throws -> [String] {
-        var uploadedUrls: [String] = []
+        guard !images.isEmpty else { return [] }
         
-        for image in images {
-            if let url = await ImageManager.uploadImage(uiImage: image, path: .post) {
-                uploadedUrls.append(url)
+        // 이미지 개수 검증
+        if images.count > PhotoAttachmentManager.maxCount {
+            throw PostError.tooManyImages
+        }
+        
+        await MainActor.run {
+            isCompressing = true
+            compressionProgress = 0.0
+        }
+        
+        defer {
+            Task { @MainActor in
+                isCompressing = false
+                compressionProgress = 0.0
             }
+        }
+        
+        // UIImage 배열을 FileAttachmentManager 배열로 변환
+        var attachments: [FileAttachmentManager] = []
+        for (index, image) in images.enumerated() {
+            guard let imageData = image.jpegData(compressionQuality: 0.9) else { 
+                await MainActor.run {
+                    showError("이미지 \(index + 1) 변환 실패")
+                }
+                continue 
+            }
+            let attachment = FileAttachmentManager(originalData: imageData)
+            attachments.append(attachment)
+            
+            // 압축 진행률 업데이트
+            await MainActor.run {
+                compressionProgress = Double(index + 1) / Double(images.count) * 0.3 // 압축은 전체 진행률의 30%
+            }
+        }
+        
+        // PhotoAttachmentManager를 통해 이미지 압축 및 검증
+        let processedResults = PhotoAttachmentManager.processAndValidate(attachments)
+        
+        await MainActor.run {
+            compressionProgress = 0.5 // 압축 완료
+        }
+        
+        var uploadedUrls: [String] = []
+        var failedImages: [String] = []
+        var validResults: [(UUID, Data)] = []
+        
+        // 유효한 결과만 필터링
+        for attachment in attachments {
+            guard let result = processedResults[attachment.id] else { continue }
+            
+            if result.isValid {
+                validResults.append((attachment.id, result.processedData))
+            } else {
+                failedImages.append("이미지 크기가 너무 큽니다 (2MB 초과)")
+            }
+        }
+        
+        // 압축 실패한 이미지가 있으면 에러 발생
+        if !failedImages.isEmpty && validResults.isEmpty {
+            throw PostError.imageSizeExceeded
+        }
+        
+        // 업로드 진행
+        for (index, (_, processedData)) in validResults.enumerated() {
+            if let url = await ImageManager.uploadCompressedImageData(processedData, path: .post) {
+                uploadedUrls.append(url)
+            } else {
+                failedImages.append("업로드 실패 \(index + 1)")
+            }
+            
+            // 업로드 진행률 업데이트
+            await MainActor.run {
+                compressionProgress = 0.5 + Double(index + 1) / Double(validResults.count) * 0.5
+            }
+        }
+        
+        // 일부 이미지 실패 시 경고 메시지 표시
+        if !failedImages.isEmpty && !uploadedUrls.isEmpty {
+            let errorMessage = failedImages.joined(separator: ", ")
+            await MainActor.run {
+                showError("일부 이미지 처리 실패: \(errorMessage)")
+            }
+        } else if uploadedUrls.isEmpty && !images.isEmpty {
+            throw PostError.uploadFailed("모든 이미지 업로드 실패")
         }
         
         return uploadedUrls
@@ -245,6 +327,9 @@ class BoardEditingViewModel: ObservableObject {
         selectedCategory = "일반"
         errorMessage = nil
         showError = false
+        isCompressing = false
+        compressionProgress = 0.0
+        existingImages.removeAll()
     }
     
     // MARK: - Error Handling
@@ -258,6 +343,9 @@ class BoardEditingViewModel: ObservableObject {
 enum PostError: LocalizedError {
     case validationFailed
     case uploadFailed(String)
+    case imageCompressionFailed
+    case imageSizeExceeded
+    case tooManyImages
     case networkError
     case unknown
     
@@ -267,6 +355,12 @@ enum PostError: LocalizedError {
             return "입력 내용을 확인해주세요."
         case .uploadFailed(let message):
             return "업로드 실패: \(message)"
+        case .imageCompressionFailed:
+            return "이미지 압축에 실패했습니다."
+        case .imageSizeExceeded:
+            return "이미지 크기가 너무 큽니다. (최대 2MB)"
+        case .tooManyImages:
+            return "이미지는 최대 5개까지만 첨부할 수 있습니다."
         case .networkError:
             return "네트워크 연결을 확인해주세요."
         case .unknown:

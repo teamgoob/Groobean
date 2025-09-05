@@ -54,7 +54,7 @@ struct BoardEditingView: View {
                     }
                     .foregroundColor(viewModel.canPost ? Constants.Colors.textColor : Constants.Colors.lightGrayColor)
                     .fontWeight(viewModel.canPost ? .bold : .regular)
-                    .disabled(!viewModel.canPost || viewModel.isPosting)
+                    .disabled(!viewModel.canPost || viewModel.isPosting || viewModel.isCompressing)
                 }
             }
         }
@@ -64,6 +64,24 @@ struct BoardEditingView: View {
             Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
         }
         .onChange(of: selectedPhotoItems) { _, newItems in
+            // 전체 이미지 수 확인 (기존 이미지 + 새로 선택된 이미지)
+            let totalCount = viewModel.existingImages.count + newItems.count
+            
+            if totalCount > 5 {
+                // 5장 제한을 초과하면 가능한 수만큼만 선택
+                let availableSlots = 5 - viewModel.existingImages.count
+                if availableSlots > 0 {
+                    selectedPhotoItems = Array(newItems.prefix(availableSlots))
+                } else {
+                    selectedPhotoItems = []
+                }
+                
+                // 사용자에게 알림
+                viewModel.errorMessage = "최대 5장까지만 선택할 수 있습니다."
+                viewModel.showError = true
+                return
+            }
+            
             Task {
                 await convertPhotoItemsToImages(newItems)
             }
@@ -149,13 +167,33 @@ struct BoardEditingView: View {
     // MARK: - 이미지 선택 뷰
     private var imageSelectionView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("이미지 첨부")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Constants.Colors.textColor)
+            HStack {
+                Text("이미지 첨부")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .foregroundColor(Constants.Colors.textColor)
+                
+                if viewModel.isCompressing {
+                    Spacer()
+                    HStack(spacing: 4) {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                        Text("압축 중...")
+                            .font(.caption)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
+                    }
+                }
+            }
+            
+            // 압축 진행률 표시
+            if viewModel.isCompressing {
+                ProgressView(value: viewModel.compressionProgress)
+                    .progressViewStyle(LinearProgressViewStyle())
+                    .scaleEffect(y: 0.5)
+            }
             
             if viewModel.selectedImages.isEmpty && viewModel.existingImages.isEmpty {
-                PhotosPicker(selection: $selectedPhotoItems, matching: .images) {
+                PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: 5, matching: .images) {
                     HStack {
                         Image(systemName: "photo")
                             .font(.title2)
@@ -168,11 +206,13 @@ struct BoardEditingView: View {
                     .background(Constants.Colors.lightGrayColor.opacity(0.3))
                     .cornerRadius(8)
                 }
+                .disabled(viewModel.isCompressing || viewModel.isPosting)
             } else {
                 ImageSelectionGridView(
                     selectedImages: $viewModel.selectedImages,
                     selectedPhotoItems: $selectedPhotoItems,
-                    existingImages: $viewModel.existingImages
+                    existingImages: $viewModel.existingImages,
+                    isDisabled: viewModel.isCompressing || viewModel.isPosting
                 )
             }
         }
@@ -265,13 +305,14 @@ struct ImageSelectionGridView: View {
     @Binding var selectedImages: [UIImage]
     @Binding var selectedPhotoItems: [PhotosPickerItem]
     @Binding var existingImages: [String]
+    var isDisabled: Bool = false
     
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 // 기존 이미지들 표시
                 ForEach(Array(existingImages.enumerated()), id: \.offset) { index, imageUrl in
-                    VStack {
+                    ZStack(alignment: .topTrailing) {
                         AsyncImage(url: URL(string: imageUrl)) { image in
                             image
                                 .resizable()
@@ -289,14 +330,17 @@ struct ImageSelectionGridView: View {
                         }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(.red)
+                                .background(Color.white.clipShape(Circle()))
                                 .font(.title3)
                         }
+                        .disabled(isDisabled)
+                        .offset(x: 8, y: -8)
                     }
                 }
                 
                 // 새로 선택된 이미지들 표시
                 ForEach(Array(selectedImages.enumerated()), id: \.offset) { index, image in
-                    VStack {
+                    ZStack(alignment: .topTrailing) {
                         Image(uiImage: image)
                             .resizable()
                             .aspectRatio(contentMode: .fill)
@@ -312,25 +356,29 @@ struct ImageSelectionGridView: View {
                         }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(.red)
+                                .background(Color.white.clipShape(Circle()))
                                 .font(.title3)
                         }
+                        .disabled(isDisabled)
+                        .offset(x: 8, y: -8)
                     }
                 }
                 
                 // 이미지 추가 버튼 (최대 개수 제한)
                 if (existingImages.count + selectedImages.count) < 5 {
-                    PhotosPicker(selection: $selectedPhotoItems, matching: .images) {
+                    PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: max(1, 5 - existingImages.count - selectedImages.count), matching: .images) {
                         VStack {
                             Image(systemName: "plus")
                                 .font(.title2)
                             Text("추가")
                                 .font(.caption)
                         }
-                        .foregroundColor(Constants.Colors.primaryColor)
+                        .foregroundColor(isDisabled ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
                         .frame(width: 80, height: 80)
                         .background(Constants.Colors.lightGrayColor.opacity(0.3))
                         .cornerRadius(8)
                     }
+                    .disabled(isDisabled)
                 }
             }
             .padding(.horizontal, 16)
