@@ -229,7 +229,7 @@ struct PendingScheduleDetailView: View {
                     
                     // ✅ 투표 화면 열기: 투표 화면으로 Push
                     NavigationLink {
-                        PendingScheduleVotingView(schedule: viewModel.schedule) // 한국어 주석: 타입이 아니라 인스턴스를 넘겨야 함
+                        ScheduleVotingResultView(schedule: viewModel.schedule) // 한국어 주석: 타입이 아니라 인스턴스를 넘겨야 함
                     } label: {
                         Text("투표 화면 열기")
                             .fontWeight(.semibold)

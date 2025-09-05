@@ -22,13 +22,15 @@ final class PendingScheduleVotingVM: ObservableObject {
 }
 
 // MARK: - View
-struct PendingScheduleVotingView: View {
+struct ScheduleVotingResultView: View {
     // 외부에서 조율일정(PendingSchedule) 인스턴스를 받아와야 함
     private let schedule: PendingSchedule
     @StateObject private var vm: PendingScheduleVotingVM
 
     // 선택된 날짜 (칩을 누르면 해당 날짜의 24시간 리스트를 바로 아래에 표시)
     @State private var selected: Date?
+    // 한국어: 투표 시간 선택 풀스크린 시트를 제어
+    @State private var isPresentingVotePicker = false
 
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingSchedule) {
@@ -68,7 +70,8 @@ struct PendingScheduleVotingView: View {
                         .frame(maxHeight: .infinity, alignment: .top) // 여백 없이 하단까지 꽉 채우기
 
                     FloatingVoteButton {
-                        // TODO: 투표 확정 액션 연결 (선택된 날짜/시간 바인딩 후 네트워크/저장 처리)
+                        // 선택한 일정에 대한 ScheduleVotingView를 풀스크린 모달로 표시
+                        isPresentingVotePicker = true
                     }
                     .padding(.trailing, 20)
                     .padding(.bottom, 16) // 안전 영역 여백
@@ -85,6 +88,18 @@ struct PendingScheduleVotingView: View {
         .onChange(of: vm.dates) { _, newValue in
             // 한국어: 날짜 목록이 갱신되면 첫 날짜로 선택 동기화
             if let first = newValue.first { selected = first }
+        }
+        .sheet(isPresented: $isPresentingVotePicker) {
+            // 선택한 일정에 대한 하프 모달(시트) 표시
+            NavigationStack {
+                // 네비게이션 스택으로 감싸 툴바(확인 버튼)와 타이틀 노출
+                ScheduleVotingView(schedule: schedule)
+                    .navigationTitle("투표")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            // 시트 높이: 중간/큰 두 단계 제공(기본은 중간)
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible) // 드래그 인디케이터 노출
         }
     }
 }
@@ -169,20 +184,6 @@ private struct InlineTimeList: View {
                             // 한국어: 시간 블록(컨텐츠 영역). 필요 시 가용도/선택 UI가 들어갈 자리
                             HStack {
                                 Spacer(minLength: 64) // 라벨 영역 시각적 여백과 수평 정렬 유지
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.green.opacity(0.18))
-                                    .frame(height: 40)
-                                    .overlay(
-                                        HStack {
-                                            Text("가용 +3")
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(.primary)
-                                                .frame(maxHeight: .infinity) // 부모 높이(40)에 맞게 늘어나도록
-
-                                            Spacer()
-                                        }
-                                        .padding(.horizontal, 12)
-                                    )
                             }
                             .padding(.horizontal, 16)
                             .padding(.bottom, 8)
@@ -197,14 +198,14 @@ private struct InlineTimeList: View {
     }
 
     // 한국어: "오전/오후 h시" 형태 라벨 생성 헬퍼
-    private static let hourFormatter: DateFormatter = {
+    fileprivate static let hourFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ko_KR")
         f.dateFormat = "a h시"
         return f
     }()
 
-    private static func hourLabel(for hour: Int, on baseDate: Date) -> String {
+    fileprivate static func hourLabel(for hour: Int, on baseDate: Date) -> String {
         let cal = Calendar.current
         let date = cal.date(bySettingHour: hour, minute: 0, second: 0, of: baseDate) ?? baseDate
         return hourFormatter.string(from: date)
@@ -240,3 +241,155 @@ private struct FloatingVoteButton: View {
         .accessibilityAddTraits(.isButton)
     }
 }
+
+// MARK: - 투표 시간 선택 뷰 (일간 타임라인 + 슬롯 선택)
+private struct VoteTimePickerView: View {
+    let date: Date
+
+    // 레이아웃 상수
+    private let hourHeight: CGFloat = 60          // 1시간 높이
+    private let labelWidth: CGFloat = 64          // 좌측 라벨 폭
+    private let hPadding: CGFloat = 16            // 좌우 패딩
+    private let segmentsPerHour: Int = 4          // 15분 단위로 4칸
+
+    // 한국어: 선택된 슬롯(0..<(24*segmentsPerHour)) 저장
+    @State private var selectedSlots: Set<Int> = []
+
+    // 현재 시간 표시 여부
+    private var isToday: Bool { Calendar.current.isDateInToday(date) }
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: true) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(0..<24, id: \.self) { h in
+                            HourRow(hour: h,
+                                    baseDate: date,
+                                    hourHeight: hourHeight,
+                                    labelWidth: labelWidth,
+                                    hPadding: hPadding,
+                                    segmentsPerHour: segmentsPerHour,
+                                    selectedSlots: $selectedSlots)
+                                .id("hour_\(h)")
+                        }
+                    }
+                }
+                .onAppear {
+                    // 한국어: 오늘이면 현재 시간 근처로 스크롤
+                    if isToday {
+                        let hr = Calendar.current.component(.hour, from: Date())
+                        withAnimation(nil) { proxy.scrollTo("hour_\(max(0, min(23, hr-1)))", anchor: .top) }
+                    }
+                }
+            }
+
+            // 플로팅 완료 버튼
+            CompleteVoteButton {
+                // 한국어: 선택된 슬롯을 저장/전달하는 로직 연결 위치
+                // 현재는 닫기만 수행
+                dismiss()
+            }
+            .padding(.trailing, 20)
+            .padding(.bottom, 20)
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .background(Color(UIColor.systemBackground))
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    // 한국어: 뷰 디스미스
+    @Environment(\ .dismiss) private var dismiss
+}
+
+// 시간 1시간 블록(좌 라벨 + 슬롯 영역 + 보조선)
+private struct HourRow: View {
+    let hour: Int
+    let baseDate: Date
+    let hourHeight: CGFloat
+    let labelWidth: CGFloat
+    let hPadding: CGFloat
+    let segmentsPerHour: Int
+    @Binding var selectedSlots: Set<Int>
+
+    private var slotHeight: CGFloat { hourHeight / CGFloat(segmentsPerHour) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // 라벨 + 상단 기준선
+            HStack(spacing: 8) {
+                Text(InlineTimeList.hourLabel(for: hour, on: baseDate))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(width: labelWidth, alignment: .leading)
+
+                Rectangle()
+                    .frame(height: 1)
+                    .foregroundStyle(Color.secondary.opacity(0.25))
+            }
+            .padding(.horizontal, hPadding)
+
+            // 슬롯 영역 (세로 스택, spacing 0으로 연결)
+            ZStack(alignment: .topLeading) {
+                // 보조선: 각 슬롯 경계에 얇은 선 (점선 느낌)
+                VStack(spacing: 0) {
+                    ForEach(0..<segmentsPerHour+1, id: \.self) { idx in
+                        Rectangle()
+                            .fill(Color.secondary.opacity(idx == 0 ? 0.08 : 0.16))
+                            .frame(height: 1)
+                            .frame(maxWidth: .infinity)
+                            .opacity(idx == 0 ? 1 : 1)
+                            .offset(x: hPadding + labelWidth + 8) // 라벨 다음부터
+                        Spacer().frame(height: idx == segmentsPerHour ? 0 : slotHeight - 1)
+                    }
+                }
+
+                // 터치 가능한 슬롯들 (연속 선택 시 둥근 박스가 이어져 보이도록 spacing 0)
+                VStack(spacing: 0) {
+                    ForEach(0..<segmentsPerHour, id: \.self) { s in
+                        let globalIndex = hour * segmentsPerHour + s
+
+                        // 선택 배경
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(selectedSlots.contains(globalIndex) ? Color.gray.opacity(0.35) : Color.clear)
+                            .frame(height: slotHeight)
+                            .contentShape(Rectangle()) // 탭 영역 크게
+                            .onTapGesture {
+                                // 한국어: 한 칸당 한 번 터치로 토글
+                                if selectedSlots.contains(globalIndex) {
+                                    selectedSlots.remove(globalIndex)
+                                } else {
+                                    selectedSlots.insert(globalIndex)
+                                }
+                            }
+                    }
+                }
+                .padding(.horizontal, hPadding)
+                .padding(.leading, labelWidth + 8) // 라벨 영역 비우기
+            }
+            .frame(height: hourHeight)
+        }
+    }
+}
+
+// 완료하기 플로팅 버튼 (투표하기와 동일 톤)
+private struct CompleteVoteButton: View {
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").imageScale(.large)
+                Text("완료하기").font(.headline).fontWeight(.semibold)
+            }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 18)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.accentColor.opacity(0.95)))
+            .foregroundStyle(Color(UIColor.systemBackground))
+            .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
+            .shadow(color: .black.opacity(0.08), radius: 2, x: 0, y: 1)
+        }
+        .accessibilityLabel("완료하기")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
