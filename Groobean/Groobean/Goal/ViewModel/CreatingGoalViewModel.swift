@@ -8,6 +8,7 @@ import SwiftUI
 
 @Observable
 class CreatingGoalViewModel {
+    var markupViewModel = MarkUpCreatingGoalViewModel()
     var goalTitle: String = ""
     var goalSection: [GoalSections] = [GoalSections(title: "", items: [GoalItem(title: "")])]
     
@@ -56,5 +57,20 @@ class CreatingGoalViewModel {
                 await GoalManager.shared.uploadGoalData(groupId: selectedGroupId, goal: goal)
             }
         }
+    }
+    
+    func convertInstance() {
+        print("returnMarkupGoal 메서드 실행")
+        guard let goal = markupViewModel.parsedGoal else { return }
+        dump(goal)
+        self.goalTitle = goal.title
+        goalSection = goal.sectionItems
+    }
+    
+    func convertMarkupGoal() {
+        guard let selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId else { return }
+        let goal = Goal(title: goalTitle, groupId: selectedGroupId, items: self.goalSection, sectionItemCount: itemCount())
+        markupViewModel.inputText = MarkupGoalParser.makeMarkup(from: goal)
+        
     }
 }

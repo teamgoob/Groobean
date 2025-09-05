@@ -10,16 +10,21 @@ import Observation
 @MainActor
 @Observable
 class GoalAchievementDetailEditingViewModel {
+    var markupViewModel = MarkUpCreatingGoalViewModel()
     var draft: Goal
     
     @ObservationIgnored
-    var source: Binding<Goal>
+    var source: Binding<Goal>   // 원본
+    
+    @ObservationIgnored
+    var markupSource: String
     
     var updateGoalData: () -> Void
     init(goal: Binding<Goal>, updateGoalData: @escaping () -> Void) {
         self.draft = goal.wrappedValue
         self.source = goal
         self.updateGoalData = updateGoalData
+        self.markupSource = MarkupGoalParser.makeMarkup(from: goal.wrappedValue)
     }
     
     func addGoalItem(sectionId: String) {
@@ -62,8 +67,20 @@ class GoalAchievementDetailEditingViewModel {
     }
     
     // MARK: - 바뀐 내용이 있는지 확인하는 메서드
-    func isChanged() -> Bool {
-        return self.draft != self.source.wrappedValue
+    func isChanged() -> Bool { 
+//        return self.draft != self.source.wrappedValue
+        if self.draft.sectionItemCount != self.source.wrappedValue.sectionItemCount {
+            return true
+        }
+        for i in 0..<self.draft.sectionItems.count {
+            if self.draft.sectionItems[i].title != self.source.wrappedValue.sectionItems[i].title {
+                return true
+            }
+        }
+        if self.draft.title != self.source.wrappedValue.title {
+            return true
+        } else { return false }
+        
     }
     // MARK: - 수정한 골을 Update
     func updateGoal()  {
@@ -80,8 +97,22 @@ class GoalAchievementDetailEditingViewModel {
     }
     
     
-// MARK: - 수정 취소
+    // MARK: - 수정 취소
     func cancelUpdate() {
         self.draft = self.source.wrappedValue
+    }
+    
+    func convertInstance() {
+        guard let goal = markupViewModel.parsedGoal else { return }
+        self.draft = goal
+        self.draft.id = source.wrappedValue.id
+        self.draft.createdAt = source.wrappedValue.createdAt
+        itemCount()
+        
+    }
+    
+    func convertMarkupGoal() {
+        markupViewModel.inputText = MarkupGoalParser.makeMarkup(from: draft)
+        
     }
 }
