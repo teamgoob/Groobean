@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+// MARK: - 로그인 상태를 확인하기 위한 임시 HomeView
 struct GroupHomeView: View {
     var body: some View {
         VStack {
