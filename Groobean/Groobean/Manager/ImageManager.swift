@@ -76,4 +76,29 @@ class ImageManager {
             return nil
         }
     }
+    
+    // PhotoAttachmentManager에서 압축된 데이터를 직접 업로드하는 메서드
+    static func uploadCompressedImageData(_ imageData: Data, path: ImagePath) async -> String? {
+        // 파일 이름
+        let fileName = UUID().uuidString
+        print("fileName: \(fileName)")
+        
+        // Firebase Storage에서 저장할 경로 지정
+        let reference = Storage.storage().reference(withPath: "/\(path.pathString)/\(fileName)")
+        
+        do {
+            // 이미지 데이터를 비동기로 업로드
+            let metaData = try await reference.putDataAsync(imageData)
+            print("metaData:", metaData)
+            
+            // 업로드가 성공하면 해당 파일의 다운로드 URL 가져오기
+            let url = try await reference.downloadURL()
+            
+            // URL을 문자열로 반환
+            return url.absoluteString
+        } catch {
+            print("Debug: Failed to upload compressed image with error: \(error.localizedDescription)")
+            return nil
+        }
+    }
 }

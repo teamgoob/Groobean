@@ -73,6 +73,7 @@ struct CommentModel: Identifiable, Codable, Equatable {
     // 답글 관련 새 필드들
     var replyToUsername: String? // 답글 대상 사용자 닉네임
     var replyToUserId: String? // 답글 대상 사용자 ID
+    var imageUrls: [String]? // 댓글 첨부 이미지들
     
     // Firebase 필드명 매핑을 위한 CodingKeys
     enum CodingKeys: String, CodingKey {
@@ -92,6 +93,7 @@ struct CommentModel: Identifiable, Codable, Equatable {
         case groupId = "groupId"
         case replyToUsername = "replyToUsername"
         case replyToUserId = "replyToUserId"
+        case imageUrls = "imageUrls"
     }
 }
 
