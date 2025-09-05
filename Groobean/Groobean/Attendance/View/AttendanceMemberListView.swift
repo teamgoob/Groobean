@@ -15,7 +15,7 @@ struct AttendanceMemberListView: View {
     var body: some View {
         // 순위 정보 배열을 이용하여 리스트 생성
         // 순위 정보를 AttendanceMemberCellView에 전달
-        ScrollView {
+        ScrollView(showsIndicators: true) {
             if viewModel.attendanceRankingsForCurrentMonth.isEmpty {
                 VStack {
                     Text("이번 달 출석 정보가 없습니다.")

@@ -91,14 +91,18 @@ struct AttendanceView: View {
             case 1:
                 AttendanceCalendarView(viewModel: viewModel)
             default:
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     Text("Error: Invalid Selection")
                 }
             }
         }
         .ignoresSafeArea(edges: .top)
         // 뷰가 화면에 나타날 때마다 출석 데이터 업데이트
-        .task { await viewModel.loadAttendanceData() }
+        .onAppear {
+            Task {
+                await viewModel.loadAttendanceData()
+            }
+        }
     }
 }
 
