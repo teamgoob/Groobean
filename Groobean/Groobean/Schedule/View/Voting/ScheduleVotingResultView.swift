@@ -66,6 +66,7 @@ struct ScheduleVotingResultView: View {
                 // 리스트는 화면을 가득 채우고, 버튼은 우측 하단에 플로팅(오버레이)으로 표시
                 ZStack(alignment: .bottomTrailing) {
                     InlineTimeList(date: selected)
+                        .id(selected) // 날짜가 바뀔 때 인스턴스를 재생성하여 스크롤/상태를 초기화
                         .padding(.top, 4)
                         .frame(maxHeight: .infinity, alignment: .top) // 여백 없이 하단까지 꽉 채우기
 
@@ -157,42 +158,68 @@ private struct InlineTimeList: View {
     let date: Date
 
     var body: some View {
+        // Identity reset은 부모에서 .id(date)로 처리하므로 이곳에서는 별도 id 불필요
         VStack(spacing: 0) {
             Divider()
 
-            // 24시간 리스트 (더미)
-            ScrollView(showsIndicators: true) {
-                LazyVStack(spacing: 10) {
-                    ForEach(0..<24, id: \.self) { h in
-                        VStack(spacing: 0) {
-                            // 한국어: 상단 라벨 + 디바이더를 한 줄로 구성하여, 시간 텍스트와 선의 y축을 일치시킴
-                            HStack(spacing: 8) {
-                                Text(InlineTimeList.hourLabel(for: h, on: date))
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 64, alignment: .leading)
-                                    .alignmentGuide(.firstTextBaseline) { d in d[.firstTextBaseline] }
+            ScrollViewReader { proxy in
+                // 24시간 리스트 (더미)
+                ScrollView(showsIndicators: true) {
+                    LazyVStack(spacing: 10) {
+                        ForEach(0..<24, id: \.self) { h in
+                            VStack(spacing: 0) {
+                                // 한국어: 상단 라벨 + 디바이더를 한 줄로 구성하여, 시간 텍스트와 선의 y축을 일치시킴
+                                HStack(spacing: 8) {
+                                    Text(InlineTimeList.hourLabel(for: h, on: date))
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 64, alignment: .leading)
+                                        .alignmentGuide(.firstTextBaseline) { d in d[.firstTextBaseline] }
 
-                                // 라벨 오른쪽부터 이어지는 얇은 선 (시작 기준선과 정렬)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundStyle(Color.secondary.opacity(0.25))
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
+                                    // 라벨 오른쪽부터 이어지는 얇은 선 (시작 기준선과 정렬)
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundStyle(Color.secondary.opacity(0.25))
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
 
-                            // 한국어: 시간 블록(컨텐츠 영역). 필요 시 가용도/선택 UI가 들어갈 자리
-                            HStack {
-                                Spacer(minLength: 64) // 라벨 영역 시각적 여백과 수평 정렬 유지
+                                // 한국어: 시간 블록(컨텐츠 영역). 필요 시 가용도/선택 UI가 들어갈 자리
+                                HStack {
+                                    Spacer(minLength: 64) // 라벨 영역 시각적 여백과 수평 정렬 유지
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 8)
                             }
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 8)
+                            .id("hour_\(h)")
+                        }
+                    }
+                    .padding(.vertical, 12)
+                }
+                .frame(maxHeight: .infinity) // 스크롤뷰가 남는 공간을 채우도록
+                .onAppear {
+                    // 한국어: 오늘이면 현재 시간 근처로 스크롤
+                    if Calendar.current.isDateInToday(date) {
+                        let hr = Calendar.current.component(.hour, from: Date())
+                        withAnimation(nil) { proxy.scrollTo("hour_\(max(0, min(23, hr-1)))", anchor: .top) }
+                    }
+                }
+                .onChange(of: date) { _, newDate in
+                    // 날짜가 변경될 때 스크롤 위치를 적절히 갱신
+                    if Calendar.current.isDateInToday(newDate) {
+                        // 오늘이면 현재 시간 근처로 이동
+                        let hr = Calendar.current.component(.hour, from: Date())
+                        withAnimation(nil) {
+                            proxy.scrollTo("hour_\(max(0, min(23, hr-1)))", anchor: .top)
+                        }
+                    } else {
+                        // 오늘이 아니면 리스트 맨 위로 이동
+                        withAnimation(nil) {
+                            proxy.scrollTo("hour_0", anchor: .top)
                         }
                     }
                 }
-                .padding(.vertical, 12)
             }
-            .frame(maxHeight: .infinity) // 스크롤뷰가 남는 공간을 채우도록
         }
         .frame(maxHeight: .infinity, alignment: .top) // 컨테이너도 가능한 크게
     }
@@ -392,4 +419,3 @@ private struct CompleteVoteButton: View {
         .accessibilityAddTraits(.isButton)
     }
 }
-

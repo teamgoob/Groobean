@@ -14,6 +14,8 @@ struct TitleInputSectionView: View {
     @Binding var title: String
     @State private var isEditing: Bool = false //  내부에서만 쓰는 편집 상태. 기본값을 제공해 상위에서 인자를 받을 필요가 없음
     
+    @FocusState private var isTitleFocused: Bool
+    
     var body: some View {
         VStack(alignment: .center, spacing: 8) {
             if isEditing {
@@ -28,6 +30,19 @@ struct TitleInputSectionView: View {
                     .padding(8)
                     .background(Color.clear)
                     .cornerRadius(8)
+                    
+                    .focused($isTitleFocused)
+                    .submitLabel(.return)
+                    .onSubmit {
+                        isEditing = false
+                        isTitleFocused = false
+                    }
+                    .onAppear {
+                        // 상태 전환 직후 한 텀 뒤에 포커스를 주어 키보드가 확실히 뜨도록 처리
+                        DispatchQueue.main.async {
+                            isTitleFocused = true
+                        }
+                    }
                     
                 }
             } else {
