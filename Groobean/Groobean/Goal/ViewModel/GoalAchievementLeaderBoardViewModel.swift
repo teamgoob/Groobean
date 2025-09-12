@@ -98,14 +98,14 @@ class GoalAchievementLeaderBoardViewModel {
     }
     
     func getGoalPercentage() {
-        guard let groupGoalItemID = goal.groupGoal else { return }
         var goalItemArry: [GoalItem] = []   // 세부목표 아이템들을 받을 배열
         var goalItemCounting: Int = 0          // 아이템 갯수
         var groupGoalItemIndex: Int = 0     // goalItemArry에 그룹의 목표가 들어있는 아이템 인덱스값
+        
         for section in goal.sectionItems {
             for i in section.items {
                 goalItemArry.append(i)
-                if groupGoalItemID == i.id {
+                if self.goal.groupGoal != nil && self.goal.groupGoal == i.id {
                     groupGoalItemIndex += goalItemCounting
                     self.groupGoalInex = groupGoalItemIndex
                 }
