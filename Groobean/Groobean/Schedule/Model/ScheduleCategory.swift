@@ -25,8 +25,8 @@ enum ScheduleCategory: CaseIterable, Identifiable {
     // UI 표시용 텍스트
     var title: String {
         switch self {
-        case .pending: return "예정일자"
-        case .confirmed: return "확정일자"
+        case .pending: return "조율일정"
+        case .confirmed: return "확정일정"
         }
     }
     

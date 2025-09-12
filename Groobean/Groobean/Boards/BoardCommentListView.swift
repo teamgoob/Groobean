@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import PhotosUI
 
 struct BoardCommentListView: View {
     @State private var comments: [CommentModel] = []
@@ -16,17 +17,30 @@ struct BoardCommentListView: View {
     @State private var showError = false
     @State private var showDeleteAlert = false
     @State private var commentToDelete: CommentModel?
+    @FocusState private var isTextFieldFocused: Bool
+    
+    // 답글 관련 상태 변수
+    @State private var replyToUser: (id: String, username: String)? = nil
+    @State private var replyToComment: CommentModel? = nil
+    @State private var isReplyMode: Bool = false
+    
+    // 이미지 첨부 관련 상태 변수
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
+    @State private var selectedImages: [UIImage] = []
+    @State private var isCompressing = false
     
     private let postId: String
     private let postOwnerUid: String
     private let groupId: String
     private let onCommentCountChanged: ((Int) -> Void)?
+    private let scrollToBottom: (() -> Void)?
     
-    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil) {
+    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
         self.postId = postId
         self.postOwnerUid = postOwnerUid
         self.groupId = groupId
         self.onCommentCountChanged = onCommentCountChanged
+        self.scrollToBottom = scrollToBottom
     }
     
     var body: some View {
@@ -44,8 +58,8 @@ struct BoardCommentListView: View {
                         onLikeTapped: {
                             toggleCommentLike(comment)
                         },
-                        onCommentTapped: {
-                            showingTextField = true
+                        onReplyTapped: { comment in
+                            startReplyMode(to: comment)
                         },
                         onDeleteTapped: {
                             deleteComment(comment)
@@ -60,30 +74,128 @@ struct BoardCommentListView: View {
             
             // 댓글 입력창
             VStack(spacing: 0) {
+                // 선택된 이미지 미리보기
+                if !selectedImages.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(selectedImages.enumerated()), id: \.offset) { index, image in
+                                ZStack(alignment: .topTrailing) {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                        .frame(width: 60, height: 60)
+                                        .clipped()
+                                        .cornerRadius(8)
+                                    
+                                    Button(action: {
+                                        selectedImages.remove(at: index)
+                                        if index < selectedPhotoItems.count {
+                                            selectedPhotoItems.remove(at: index)
+                                        }
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundColor(.red)
+                                            .font(.caption)
+                                            .background(Color.white.clipShape(Circle()))
+                                    }
+                                    .offset(x: 4, y: -4)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .padding(.vertical, 8)
+                    .background(Constants.Colors.backgroundColor)
+                }
+                
+                // 압축 상태 표시
+                if isCompressing {
+                    HStack {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                        Text("이미지 압축 중...")
+                            .font(.caption)
+                            .foregroundColor(Constants.Colors.lightGrayColor)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                }
+                
                 Divider()
                 
                 HStack(spacing: 12) {
-                    Button(action: {
-                        // 이미지 첨부 액션
-                    }) {
+                    PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: 5, matching: .images) {
                         Image(systemName: "photo")
                             .font(.title3)
-                            .foregroundColor(Constants.Colors.lightGrayColor)
+                            .foregroundColor(Constants.Colors.textColor)
+
                     }
+                    .disabled(isCompressing || isLoading)
                     
                     HStack {
-                        ZStack(alignment: .leading) {
-                            if commentText.isEmpty {
-                                Text("댓글을 입력해주세요")
-                                    .font(.body)
-                                    .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
-                                    .padding(.leading, 4)
+                        HStack(spacing: 0) {
+                            // 답글 모드일 때 닉네임 표시
+                            if isReplyMode, let replyUser = replyToUser {
+                                HStack(spacing: 4) {
+                                    Text(replyUser.username)
+                                        .font(.body)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(Constants.Colors.textColor)
+                                        .padding(.horizontal, 0)
+                                        .padding(.vertical, 0)
+//                                        .background(Constants.Colors.primaryColor.opacity(0.2))
+//                                        .cornerRadius(5)
+                                        .onTapGesture {
+                                            // 닉네임 탭하면 답글 모드 취소
+                                            cancelReplyMode()
+                                        }
+                                    
+                                    Button(action: {
+                                        cancelReplyMode()
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.caption)
+                                            .foregroundColor(Constants.Colors.lightGrayColor)
+                                    }
+                                }
+                                .padding(.trailing, 8)
                             }
                             
-                            TextField("", text: $commentText)
-                                .font(.body)
-                                .foregroundColor(Constants.Colors.textColor)
-                                .accentColor(Constants.Colors.tintColor)
+                            // 텍스트 입력 영역
+                            ZStack(alignment: .leading) {
+                                if commentText.isEmpty && !isReplyMode {
+                                    Text("댓글을 입력해주세요")
+                                        .font(.body)
+                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
+                                        .padding(.leading, 4)
+                                } else if commentText.isEmpty && isReplyMode {
+                                    Text("답글을 입력해주세요")
+                                        .font(.body)
+                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
+                                        .padding(.leading, 4)
+                                }
+                                
+                                TextField("", text: $commentText)
+                                    .font(.body)
+                                    .foregroundColor(Constants.Colors.textColor)
+                                    .accentColor(Constants.Colors.tintColor)
+                                    .focused($isTextFieldFocused)
+                                    .disableAutocorrection(true)
+                                    .textInputAutocapitalization(.never)
+                                    .onChange(of: isTextFieldFocused) { _, isFocused in
+                                        if isFocused {
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                                scrollToBottom?()
+                                            }
+                                        }
+                                    }
+                                    .onSubmit {
+                                        if !commentText.isEmpty {
+                                            addComment()
+                                        }
+                                    }
+                            }
                         }
                         
                         if !commentText.isEmpty {
@@ -98,6 +210,16 @@ struct BoardCommentListView: View {
                                     Image(systemName: "paperplane.fill")
                                         .font(.title3)
                                         .foregroundColor(Constants.Colors.primaryColor)
+                                        .overlay(
+                                            Image(systemName: "paperplane.fill")
+                                                .font(.title3)
+                                                .foregroundColor(.clear)
+                                                .background(
+                                                    Image(systemName: "paperplane")
+                                                        .font(.title3)
+                                                        .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.5))
+                                                )
+                                        )
                                 }
                             }
                             .disabled(isLoading)
@@ -112,9 +234,25 @@ struct BoardCommentListView: View {
                             .stroke(Constants.Colors.lightGrayColor.opacity(0.3), lineWidth: Constants.Sizes.borderLineWidth)
                     )
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 5)
                 .padding(.vertical, 12)
                 .background(Constants.Colors.backgroundColor)
+            }
+        }
+        .onChange(of: selectedPhotoItems) { _, newItems in
+            // 5장 제한 확인
+            if newItems.count > 5 {
+                // 5장만 유지
+                selectedPhotoItems = Array(newItems.prefix(5))
+                
+                // 사용자에게 알림
+                errorMessage = "최대 5장까지만 선택할 수 있습니다."
+                showError = true
+                return
+            }
+            
+            Task {
+                await convertPhotoItemsToImages(newItems)
             }
         }
         .onAppear {
@@ -139,6 +277,93 @@ struct BoardCommentListView: View {
         }
     }
     
+    // MARK: - 답글 모드 관련 메서드
+    private func startReplyMode(to comment: CommentModel) {
+        replyToComment = comment
+        replyToUser = (id: comment.ownerUid, username: comment.user?.username ?? "Unknown User")
+        isReplyMode = true
+        showingTextField = true
+        
+        // 키보드를 바로 올리기 위해 TextField에 포커스
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            isTextFieldFocused = true
+        }
+        
+        // 맨 아래로 스크롤
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            scrollToBottom?()
+        }
+    }
+    
+    private func cancelReplyMode() {
+        replyToUser = nil
+        replyToComment = nil
+        isReplyMode = false
+        commentText = ""
+        selectedImages.removeAll()
+        selectedPhotoItems.removeAll()
+    }
+    
+    // MARK: - 이미지 변환 및 압축
+    private func convertPhotoItemsToImages(_ items: [PhotosPickerItem]) async {
+        await MainActor.run {
+            isCompressing = true
+        }
+        
+        var images: [UIImage] = []
+        
+        for item in items {
+            if let data = try? await item.loadTransferable(type: Data.self),
+               let image = UIImage(data: data) {
+                images.append(image)
+            }
+        }
+        
+        await MainActor.run {
+            selectedImages = images
+            isCompressing = false
+        }
+    }
+    
+    // MARK: - 댓글 정렬 및 삽입 메서드
+    private func organizeComments(_ comments: [CommentModel]) -> [CommentModel] {
+        var organized: [CommentModel] = []
+        
+        // 원 댓글들 (parentCommentID가 nil인 것들)
+        let parentComments = comments.filter { $0.parentCommentID == nil }
+            .sorted { $0.timestamp < $1.timestamp }
+        
+        // 각 원 댓글과 그에 대한 모든 답글 체인을 재귀적으로 추가
+        for parent in parentComments {
+            organized.append(parent)
+            // 해당 댓글 체인의 모든 답글들을 재귀적으로 추가
+            organized.append(contentsOf: getReplyChain(for: parent.commentID, from: comments))
+        }
+        
+        return organized
+    }
+    
+    private func getReplyChain(for parentId: String, from comments: [CommentModel]) -> [CommentModel] {
+        var chain: [CommentModel] = []
+        
+        // 직접 답글들 찾기
+        let directReplies = comments.filter { $0.parentCommentID == parentId }
+            .sorted { $0.timestamp < $1.timestamp }
+        
+        for reply in directReplies {
+            chain.append(reply)
+            // 이 답글의 답글들도 재귀적으로 추가
+            chain.append(contentsOf: getReplyChain(for: reply.commentID, from: comments))
+        }
+        
+        return chain
+    }
+    
+    private func insertCommentAtCorrectPosition(_ newComment: CommentModel) {
+        comments.append(newComment)
+        comments = organizeComments(comments)
+    }
+    
     // MARK: - 댓글 로드
     private func loadComments() {
         Task {
@@ -152,7 +377,7 @@ struct BoardCommentListView: View {
         await MainActor.run {
             switch result {
             case .success(let fetchedComments):
-                self.comments = fetchedComments
+                self.comments = organizeComments(fetchedComments)
                 // 댓글 수 변경 콜백 호출
                 onCommentCountChanged?(fetchedComments.count)
             case .failure(let error):
@@ -166,14 +391,48 @@ struct BoardCommentListView: View {
     
     // MARK: - 댓글 추가
     private func addComment() {
+        Task {
+            await addCommentAsync()
+        }
+    }
+    
+    private func addCommentAsync() async {
         guard !commentText.isEmpty else { return }
         guard let currentUserId = AuthManager.shared.currentUser?.uid else {
-            errorMessage = "로그인이 필요합니다."
-            showError = true
+            await MainActor.run {
+                errorMessage = "로그인이 필요합니다."
+                showError = true
+            }
             return
         }
         
-        isLoading = true
+        await MainActor.run {
+            isLoading = true
+        }
+        
+        // 이미지 업로드 (있는 경우)
+        var imageUrls: [String] = []
+        let imagesToUpload = await MainActor.run { selectedImages }
+        if !imagesToUpload.isEmpty {
+            do {
+                imageUrls = try await uploadCommentImages(imagesToUpload)
+            } catch {
+                await MainActor.run {
+                    errorMessage = "이미지 업로드 실패: \(error.localizedDescription)"
+                    showError = true
+                    isLoading = false
+                }
+                return
+            }
+        }
+        
+        // UI 상태 가져오기
+        let (commentContent, currentReplyMode, currentReplyToComment, currentReplyToUser) = await MainActor.run {
+            (commentText.trimmingCharacters(in: .whitespacesAndNewlines), 
+             isReplyMode, 
+             replyToComment, 
+             replyToUser)
+        }
         
         // 사용자 정보 생성
         let userModel = UserModel(
@@ -191,34 +450,48 @@ struct BoardCommentListView: View {
             commentID: UUID().uuidString,
             postID: postId,
             ownerUid: currentUserId,
-            content: commentText.trimmingCharacters(in: .whitespacesAndNewlines),
+            content: commentContent,
             timestamp: Date(),
             likes: 0,
             isLikedByAuthUser: false,
             likedByUsers: [],
             user: userModel,
-            groupId: groupId
+            isEdited: false,
+            editedAt: nil,
+            parentCommentID: currentReplyMode ? currentReplyToComment?.commentID : nil, // 답글인 경우 원 댓글 ID 설정
+            replyCount: 0,
+            groupId: groupId,
+            replyToUsername: currentReplyMode ? currentReplyToUser?.username : nil,
+            replyToUserId: currentReplyMode ? currentReplyToUser?.id : nil,
+            imageUrls: imageUrls.isEmpty ? nil : imageUrls
         )
         
-        Task {
-            let result = await BoardManager.shared.uploadComment(groupId: groupId, comment: newComment)
-            
-            await MainActor.run {
-                switch result {
-                case .success(let uploadedComment):
-                    // 로컬 상태에 즉시 추가
-                    comments.append(uploadedComment)
-                    commentText = ""
-                    showingTextField = false
-                    // 댓글 수 변경 콜백 호출
-                    onCommentCountChanged?(comments.count)
-                case .failure(let error):
-                    print("❌ 댓글 업로드 실패: \(error.localizedDescription)")
-                    errorMessage = error.localizedDescription
-                    showError = true
+        let result = await BoardManager.shared.uploadComment(groupId: groupId, comment: newComment)
+        
+        await MainActor.run {
+            switch result {
+            case .success(let uploadedComment):
+                // 댓글을 적절한 위치에 삽입
+                insertCommentAtCorrectPosition(uploadedComment)
+                commentText = ""
+                showingTextField = false
+                // 이미지 초기화
+                selectedImages.removeAll()
+                selectedPhotoItems.removeAll()
+                // 답글 모드 취소
+                if currentReplyMode {
+                    replyToUser = nil
+                    replyToComment = nil
+                    isReplyMode = false
                 }
-                isLoading = false
+                // 댓글 수 변경 콜백 호출
+                onCommentCountChanged?(comments.count)
+            case .failure(let error):
+                print("❌ 댓글 업로드 실패: \(error.localizedDescription)")
+                errorMessage = error.localizedDescription
+                showError = true
             }
+            isLoading = false
         }
     }
     
@@ -252,6 +525,8 @@ struct BoardCommentListView: View {
                 case .success:
                     // 로컬 상태에서 즉시 제거
                     comments.removeAll { $0.commentID == comment.commentID }
+                    // 정렬된 상태 유지
+                    comments = organizeComments(comments)
                     // 댓글 수 변경 콜백 호출
                     onCommentCountChanged?(comments.count)
                 case .failure(let error):
@@ -285,6 +560,58 @@ struct BoardCommentListView: View {
                     showError = true
                 }
             }
+        }
+    }
+    
+    // MARK: - 이미지 업로드
+    private func uploadCommentImages(_ images: [UIImage]) async throws -> [String] {
+        guard !images.isEmpty else { return [] }
+        
+        // UIImage 배열을 FileAttachmentManager 배열로 변환
+        var attachments: [FileAttachmentManager] = []
+        for image in images {
+            guard let imageData = image.jpegData(compressionQuality: 0.9) else { continue }
+            let attachment = FileAttachmentManager(originalData: imageData)
+            attachments.append(attachment)
+        }
+        
+        // PhotoAttachmentManager를 통해 이미지 압축 및 검증
+        let processedResults = PhotoAttachmentManager.processAndValidate(attachments)
+        
+        var uploadedUrls: [String] = []
+        var failedImages: [String] = []
+        
+        for attachment in attachments {
+            guard let result = processedResults[attachment.id] else { continue }
+            
+            if result.isValid {
+                // 압축된 데이터를 Firebase Storage에 업로드 (comments 경로로)
+                if let url = await ImageManager.uploadCompressedImageData(result.processedData, path: .post) {
+                    uploadedUrls.append(url)
+                } else {
+                    failedImages.append("업로드 실패")
+                }
+            } else {
+                failedImages.append("이미지 크기 초과")
+            }
+        }
+        
+        if uploadedUrls.isEmpty && !images.isEmpty {
+            throw CommentError.imageUploadFailed("모든 이미지 업로드 실패")
+        }
+        
+        return uploadedUrls
+    }
+}
+
+// MARK: - 댓글 에러 타입
+enum CommentError: LocalizedError {
+    case imageUploadFailed(String)
+    
+    var errorDescription: String? {
+        switch self {
+        case .imageUploadFailed(let message):
+            return message
         }
     }
 }

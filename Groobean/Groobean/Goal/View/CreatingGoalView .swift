@@ -11,131 +11,136 @@ struct CreatingGoalView: View {
     @Environment(\.dismiss) var dismiss
     @State var viewModel = CreatingGoalViewModel()
     var updateGoalData: () -> Void
-
+    @State var markup : Bool = false
     var body: some View {
-        ScrollView {
-            VStack {
-                Text("목표 제목")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 10)
-                    .padding(.top, 10)
-                TextField("목표 제목을 입력해주세요.", text: $viewModel.goalTitle)
-                    .font(.title)
-                    .fontWeight(.semibold)
-                    .foregroundColor(Constants.Colors.textColor)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center) // 가운데 정렬
-                    .padding(5)
-                Divider()
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 50)
-                ForEach($viewModel.goalSection) { section in
+        VStack {
+            if !markup {
+                ScrollView {
                     VStack {
-                        HStack {
-                            // 현재 섹션의 "표시용 번호" 계산 (ID → index)
-                            let displayIndex = (viewModel.goalSection.firstIndex(where: { $0.id == section.id }) ?? 0) + 1
-                            Text("섹션 \(displayIndex)")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.leading, 10)
-                                .padding(.top, 10)
-                            Button {
-                                if viewModel.goalSection.count > 1 {
-                                    viewModel.deleteSection(sectionId: section.id)
-                                }
-                            } label: {
-                                //Image(systemName: "minus.circle")
-                                Image(systemName: "trash")
-                                    .foregroundStyle(.red)
-                                    .padding(5)
-                            }
-                            .background(Constants.Colors.backgroundColor)
-                            .padding(.trailing ,15)
-                        }
-                        
-                        VStack(spacing: 0) {
-                            TextField("섹션 제목", text: section.title)
-                                    .multilineTextAlignment(.center) // 가운데 정렬
-                                    .font(.title3)
-                                    .padding(5) // 내부 여백
-                                    .background(Constants.Colors.backgroundColor)
-                                    .cornerRadius(10) // ✅ 모서리 둥글게
-                                    .padding(.top)
-                            VStack(spacing: 1) {
-                                ForEach(section.items) { item in
-                                    HStack {
-                                        TextField("강의 제목", text: item.title)
-                                            .font(.callout)
-                                            .frame(maxWidth: .infinity)
-                                            .padding(10)
-                                            .background(Constants.Colors.backgroundColor)
-                                            .foregroundStyle(Constants.Colors.textColor)
-                                        Button {
-                                            viewModel.deleteGoalItem(sectionId: section.id, itemId: item.id)
-                                        } label: {
-                                            Image(systemName: "minus.circle")
-                                                .foregroundStyle(.red)
-                                                .padding(5)
+                        Text("목표 제목")
+                            .font(.caption)
+                            .foregroundColor(.gray)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 10)
+                            .padding(.top, 10)
+                        TextField("목표 제목을 입력해주세요.", text: $viewModel.goalTitle)
+                            .font(.title)
+                            .fontWeight(.semibold)
+                            .foregroundColor(Constants.Colors.textColor)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center) // 가운데 정렬
+                            .padding(5)
+                        Divider()
+                            .padding(.horizontal, 10)
+                            .padding(.bottom, 50)
+                        ForEach($viewModel.goalSection) { section in
+                            VStack {
+                                HStack {
+                                    // 현재 섹션의 "표시용 번호" 계산 (ID → index)
+                                    let displayIndex = (viewModel.goalSection.firstIndex(where: { $0.id == section.id }) ?? 0) + 1
+                                    Text("섹션 \(displayIndex)")
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.leading, 10)
+                                        .padding(.top, 10)
+                                    Button {
+                                        if viewModel.goalSection.count > 1 {
+                                            viewModel.deleteSection(sectionId: section.id)
                                         }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .foregroundStyle(.red)
+                                            .padding(5)
                                     }
                                     .background(Constants.Colors.backgroundColor)
+                                    .padding(.trailing ,15)
                                 }
                                 
-                                Button {
-                                    viewModel.addGoalItem(sectionId: section.id)
-                                } label: {
-                                    Text("해당 섹션에 강의 추가하기")
-                                        .font(.callout)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(10)
+                                VStack(spacing: 0) {
+                                    TextField("섹션 제목", text: section.title)
+                                        .multilineTextAlignment(.center) // 가운데 정렬
+                                        .font(.title3)
+                                        .padding(5) // 내부 여백
                                         .background(Constants.Colors.backgroundColor)
-                                        .foregroundStyle(Constants.Colors.textColor)
+                                        .cornerRadius(10) // ✅ 모서리 둥글게
+                                        .padding(.top)
+                                    VStack(spacing: 1) {
+                                        ForEach(section.items) { item in
+                                            HStack {
+                                                TextField("강의 제목", text: item.title)
+                                                    .font(.callout)
+                                                    .frame(maxWidth: .infinity)
+                                                    .padding(10)
+                                                    .background(Constants.Colors.backgroundColor)
+                                                    .foregroundStyle(Constants.Colors.textColor)
+                                                Button {
+                                                    viewModel.deleteGoalItem(sectionId: section.id, itemId: item.id)
+                                                } label: {
+                                                    Image(systemName: "minus.circle")
+                                                        .foregroundStyle(.red)
+                                                        .padding(5)
+                                                }
+                                            }
+                                            .background(Constants.Colors.backgroundColor)
+                                        }
+                                        
+                                        Button {
+                                            viewModel.addGoalItem(sectionId: section.id)
+                                        } label: {
+                                            Text("해당 섹션에 강의 추가하기")
+                                                .font(.callout)
+                                                .frame(maxWidth: .infinity)
+                                                .padding(10)
+                                                .background(Constants.Colors.backgroundColor)
+                                                .foregroundStyle(Constants.Colors.textColor)
+                                        }
+                                    }
+                                    .cornerRadius(12)
+                                    .padding(.vertical)
+                                    .background(.clear)
                                 }
+                                .padding(.horizontal)
+                                .background(Constants.Colors.primaryColor)
+                                .cornerRadius(17)
                             }
-                            .cornerRadius(12)
-                            .padding(.vertical)
-                            .background(.clear)
                         }
-                        .padding(.horizontal)
-                        .background(Constants.Colors.primaryColor)
-                        .cornerRadius(17)
+                        .padding(.bottom, 20)
+                        
+                        
+                        Button {
+                            viewModel.addSection()
+                        } label: {
+                            Text("섹션 추가하기")
+                                .font(.callout)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity)
+                                .padding(10)
+                                .background(Constants.Colors.backgroundColor)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Constants.Colors.primaryColor, lineWidth: 2))
+                                .padding(.vertical, 10)
+                        }
+                        Button {
+                            viewModel.createGoal()
+                            updateGoalData()
+                            dismiss()
+                        } label: {
+                            Text("목표 등록하기")
+                                .font(.headline)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Constants.Colors.primaryColor)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .padding(.vertical, 10)
+                        }
+                        .padding(.top,30)
                     }
+                    .padding(.horizontal)
                 }
-                .padding(.bottom, 20)
-                
-                
-                Button {
-                    viewModel.addSection()
-                } label: {
-                    Text("섹션 추가하기")
-                        .font(.callout)
-                        .foregroundStyle(Constants.Colors.textColor)
-                        .frame(maxWidth: .infinity)
-                        .padding(10)
-                        .background(Constants.Colors.backgroundColor)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Constants.Colors.primaryColor, lineWidth: 2))
-                        .padding(.vertical, 10)
-                }
-                Button {
-                    viewModel.createGoal()
-                    updateGoalData()
-                    dismiss()
-                } label: {
-                    Text("목표 등록하기")
-                        .font(.headline)
-                        .foregroundStyle(Constants.Colors.textColor)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Constants.Colors.primaryColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .padding(.vertical, 10)
-                }
-                .padding(.top,30)
+            } else {
+                MarkUpCreatingGoalView(viewModel: $viewModel.markupViewModel)
             }
-            .padding(.horizontal)
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationBarBackButtonHidden(true)
@@ -146,6 +151,24 @@ struct CreatingGoalView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                         .tint(.black)
+                }
+            }
+            
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    if markup {
+                        viewModel.markupViewModel.parse()
+                        viewModel.convertInstance()
+                    }
+                    if !markup {
+                        viewModel.convertMarkupGoal()
+                    }
+                    withAnimation(.spring(response: 0.1, dampingFraction: 1.8)) {
+                        markup.toggle()
+                    }
+                } label: {
+                    Text(markup ? "기본" : "마크업")
+                        .foregroundStyle(Constants.Colors.textColor)
                 }
             }
         }

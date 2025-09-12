@@ -12,7 +12,7 @@ import SwiftUI
 struct AttendanceCalendarView: View {
     @Bindable var viewModel: AttendanceViewModel
     var body: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack {
                 // 달력 헤더, 월 선택 Picker 및 월 변경 버튼 포함
                 calendarHeader
@@ -25,6 +25,13 @@ struct AttendanceCalendarView: View {
             .background(Constants.Colors.backgroundColor)
             .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
             .padding()
+            // 달력에 표시할 연월이 변경될 때마다 해당 월의 사용자 출석 정보를 불러오는 메서드 호출
+            .onChange(of: viewModel.currentYearMonth.month) {
+                Task {
+                    await viewModel.generateDaysForYearMonth()
+                }
+            }
+            
         }
     }
     
@@ -34,45 +41,39 @@ struct AttendanceCalendarView: View {
         HStack {
             // 이전 달 버튼
             Button {
-                // 표시 중인 월 인덱스 감소
-                viewModel.selectedYearMonthIndex -= 1
+                // 표시 중인 연월을 이전 달로 변경
+                viewModel.goToPreviousMonth()
             } label: {
                 Image(systemName: "chevron.left")
                     .foregroundStyle(Constants.Colors.tintColor)
                     .font(.callout.weight(.semibold))
                     .padding(8)
             }
-            // 표시 중인 월 인덱스가 0인 경우 비활성화
-            .disabled(viewModel.selectedYearMonthIndex == 0)
+            // 표시 중인 연월이 2000년 1월인 경우 비활성화
+            .disabled(viewModel.currentYearMonth.year == 2000 && viewModel.currentYearMonth.month == 1)
             
             Spacer()
             
-            // 월 선택 Picker
+            // 현재 연월 표시 Label
             // 출석 정보가 존재하는 월 목록을 메뉴 형태로 표시하여 선택
-            Picker("Month Select", selection: $viewModel.selectedYearMonthIndex) {
-                ForEach(viewModel.availableYearMonths.indices, id: \.self) { selectedIndex in
-                    Text(viewModel.availableYearMonths[selectedIndex].descriptionString)
-                        .tag(selectedIndex)
-                }
-            }
-            .pickerStyle(.menu)
-            .font(.title2.weight(.bold))
-            .tint(Constants.Colors.textColor)
+            Text(viewModel.currentYearMonth.descriptionString)
+            .font(.title3.weight(.bold))
+            .foregroundStyle(Constants.Colors.textColor)
             
             Spacer()
             
             // 다음 달 버튼
             Button {
-                // 표시 중인 월 인덱스 증가
-                viewModel.selectedYearMonthIndex += 1
+                // 표시 중인 연월을 다음 달로 변경
+                viewModel.goToNextMonth()
             } label: {
                 Image(systemName: "chevron.right")
                     .foregroundStyle(Constants.Colors.tintColor)
                     .font(.callout.weight(.semibold))
                     .padding(8)
             }
-            // 표시 중인 월 인덱스가 출석 정보가 존재하는 월 목록의 마지막 인덱스인 경우 비활성화
-            .disabled(viewModel.selectedYearMonthIndex >= viewModel.availableYearMonths.count - 1)
+            // 표시 중인 연월이 2999년 12월인 경우 비활성화
+            .disabled(viewModel.currentYearMonth.year == 2999 && viewModel.currentYearMonth.month == 12)
         }
     }
     
@@ -94,16 +95,13 @@ struct AttendanceCalendarView: View {
     // MARK: - 달력 Body Grid
     // 달력 내 날짜 표시 부분
     private var calendarGrid: some View {
-        // 현재 표시 중인 연월에 맞는 날짜 생성
-        let daysGenerated = viewModel.generateDaysForYearMonth()
         let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
         // 생성한 날짜 정보를 이용하여 그리드 출력
         return LazyVGrid(columns: gridColumns, spacing: 10) {
-            ForEach(daysGenerated) { dateData in
+            ForEach(viewModel.generatedDaysForSelectedYearMonth) { dateData in
                 AttendanceCalendarCellView(cellData: dateData)
             }
         }
-        .animation(.snappy, value: viewModel.selectedYearMonthIndex)
     }
 }
 

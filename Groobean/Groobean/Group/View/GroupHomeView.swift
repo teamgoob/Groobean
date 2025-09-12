@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+// MARK: - 로그인 상태를 확인하기 위한 임시 HomeView
 struct GroupHomeView: View {
     var body: some View {
         VStack {
@@ -19,6 +20,14 @@ struct GroupHomeView: View {
                 }
             } label: {
                 Text("로그아웃")
+                    .padding()
+            }
+            Button {
+                Task {
+                    await AttendanceManager.shared.deleteAttendanceData(userId: AuthManager.shared.currentUserData?.id ?? "", groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "testGroupId")
+                }
+            } label: {
+                Text("출석 데이터 삭제")
                     .padding()
             }
         }

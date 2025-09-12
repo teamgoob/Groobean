@@ -39,7 +39,7 @@ struct AttendanceCalendarCellView: View {
             // 하단 시트 설정
             .sheet(isPresented: $showAttendanceDetailModal) {
                 // 하단 시트에 표시할 뷰
-                AttendanceCalendarModalView(date: cellData.date)
+                AttendanceCalendarModalView(dateData: cellData)
                 // 하단 시트 높이 설정 - 40 %, 전체
                     .presentationDetents([.fraction(0.4), .large])
                 // 하단 시트 드래그 핸들 표시

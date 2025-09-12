@@ -1,15 +1,15 @@
 //
-//  PendingScheduleFormData.swift
+//  PendingScheduleFormViewModel.swift
 //  Groobean
 //
 //  Created by kaeun on 8/22/25.
 //
 
-// PendingScheduleFormData.swift
+// PendingScheduleFormViewModel.swift
 import SwiftUI
 import Combine
 
-class PendingScheduleFormData: ObservableObject {
+class PendingScheduleFormViewModel: ObservableObject {
     @Published var title: String = ""
     @Published var expectedDates: [Date] = []
     @Published var voteStartDate: Date = Date()
@@ -36,6 +36,24 @@ class PendingScheduleFormData: ObservableObject {
             description: description
         )
         pendingSchedules.append(newSchedule)
+    }
+    
+    // MARK: - 예정일자 편의 메서드 (정렬/인덱스 보정 포함)
+    /// 기존 인덱스 위치의 날짜를 변경하고, 정렬 후 새 인덱스를 반환합니다.
+    @discardableResult
+    func apply(date: Date, at index: Int) -> Int {
+        guard expectedDates.indices.contains(index) else { return index }
+        expectedDates[index] = date
+        expectedDates.sort()
+        return expectedDates.firstIndex(of: date) ?? index
+    }
+
+    /// 새 날짜를 추가하고, 정렬 후 해당 날짜의 인덱스를 반환합니다.
+    @discardableResult
+    func append(date: Date) -> Int {
+        expectedDates.append(date)
+        expectedDates.sort()
+        return expectedDates.firstIndex(of: date) ?? max(0, expectedDates.count - 1)
     }
     
 }

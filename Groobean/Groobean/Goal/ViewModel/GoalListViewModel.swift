@@ -102,7 +102,7 @@ class GoalListViewModel {
                         groupID: GoalManager.shared.testGroupID,
                         userID: userID,
                         goalID: goal.id,
-                        progressData: UserGoalProgressModel(goalId: goal.id))
+                        progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
                     print("그룹 목표 생성 완료")
                 creatingCouont += 1
             }

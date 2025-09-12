@@ -28,37 +28,46 @@ struct ScheduleListView: View {
                     
                 }
                 .padding(.horizontal, 32)
+                .padding(.bottom,5)
                 .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
                 ScheduleSegmentedTabSelector(selection: $selectedTab)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 27)
+//                    .padding(.top, 5)
+                    .padding(.horizontal, 20)
                 
                 // 아래 일정 카드 목록 (카드 디자인 유지)
                 ScrollView {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 8) {
                         ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            NavigationLink(destination: PendingScheduleReadOnlyDetailView(schedule: schedule)) {
+                            NavigationLink {
+                                // ✅ 상세 화면으로 이동: 읽기 전용 뷰모델에 현재 schedule 주입
+                                PendingScheduleDetailView(
+                                    viewModel: .init(schedule: schedule)
+                                )
+                            } label: {
+                                // ✅ 리스트 셀 UI (기존 카드)
                                 PendingScheduleListView(schedule: schedule)
                             }
-                            .buttonStyle(PlainButtonStyle()) // Prevents NavigationLink from affecting layout
+                            .buttonStyle(PlainButtonStyle()) // ✅ NavigationLink 기본 스타일 제거 (레이아웃 보존)
                         }
                     }
                     .padding(.horizontal, 20)
+//                    .padding(.vertical, 10)
                 }
             }
             .ignoresSafeArea(edges: .top)
+            // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
                 VStack {
                     Spacer()
                     HStack {
                         Spacer()
                         NavigationLink(destination:
-                            PendingScheduleDetailView { newSchedule in
+                                        PendingScheduleAddView(onAdd: { newSchedule in
                                 pendingSchedules.append(newSchedule)
-                            }
+                            })
                         ) {
                             Image(systemName: "plus")
                                 .font(.title2)
@@ -120,19 +129,6 @@ struct ScheduleListView: View {
     }
     
 }
-
-
-
-// MARK: - Mock Data
-
-//let mockPendingSchedules: [PendingSchedule] = [
-//    PendingSchedule(icon: "exclamationmark", title: "기초강의 노트 정리 스터디", subtitle: "2025.07.28 월", tab: .pending, style: .votePending),
-//    PendingSchedule(icon: "checkmark", title: "기초강의 노트 발표 스터디", subtitle: "투표 마감일 입니다.", tab: .pending, style: .voted)
-//]
-// MARK: - Mock Data - confirmed
-
-let mockConfirmedSchedules = 0
-
 
 
 #Preview {

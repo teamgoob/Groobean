@@ -17,7 +17,7 @@ struct GoalView: View {
                 VStack {
                     Text("목표")
                         .font(.title3)
-                        .fontWeight(.semibold)
+                        
                         .frame(maxWidth: .infinity)
                         .background(Constants.Colors.primaryColor)    
                 }

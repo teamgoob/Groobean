@@ -55,7 +55,7 @@ struct VoteDateSectionView: View {
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.white)
-                    .shadow(color: Color("#333333").opacity(0.25), radius: 8, x: 2, y: 2)
+                    .shadow(color: Color("#333333").opacity(0.25), radius: 4, x: 2, y: 2)
             )
             .padding(.horizontal, 30)
         }

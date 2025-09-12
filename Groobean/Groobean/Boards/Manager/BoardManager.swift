@@ -152,7 +152,6 @@ class BoardManager {
                 return .success(post)
             } catch {
                 print("❌ 게시글 디코딩 실패 (문서 ID: \(postId)): \(error.localizedDescription)")
-                print("❌ 문서 데이터: \(document.data())")
                 return .failure(.decodingFailed)
             }
         } catch {
@@ -230,7 +229,13 @@ class BoardManager {
                     isLikedByAuthUser: comment.isLikedByAuthUser,
                     likedByUsers: comment.likedByUsers,
                     user: defaultUser,
-                    groupId: comment.groupId
+                    isEdited: comment.isEdited,
+                    editedAt: comment.editedAt,
+                    parentCommentID: comment.parentCommentID,
+                    replyCount: comment.replyCount,
+                    groupId: comment.groupId,
+                    replyToUsername: comment.replyToUsername,
+                    replyToUserId: comment.replyToUserId
                 )
             }
             

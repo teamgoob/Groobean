@@ -10,8 +10,11 @@ import SwiftUI
 // MARK: - AttendanceCalendarModalView
 // 월간 출석 달력 뷰에서 달력 셀을 선택했을 때 표시될 시트 뷰
 struct AttendanceCalendarModalView: View {
+    // 시트 뷰에 표시할 멤버 목록을 저장하기 위한 배열
+    @State private var memberList: [AttendanceCalendarModalData] = []
+    
     // 현재 시트에 표시할 날짜 정보 저장
-    let date: Date
+    let dateData: AttendanceDateCellData
     
     // 날짜를 읽기 좋은 문자열 형태로 변환하는 계산 속성
     var descriptionString: String {
@@ -19,7 +22,7 @@ struct AttendanceCalendarModalView: View {
         dateFormatter.locale = Locale(identifier: "ko_KR")
         dateFormatter.dateFormat = "yyyy년 M월 d일"
         
-        return dateFormatter.string(from: date)
+        return dateFormatter.string(from: dateData.date)
     }
     
     var body: some View {
@@ -31,15 +34,28 @@ struct AttendanceCalendarModalView: View {
                 .padding(.top, 8)
             
             // 해당 날짜에 출석한 멤버 정보 리스트 표시
-            ScrollView {
-                ForEach(AttendanceCalendarModalData.sampleData) { data in
-                    AttendanceCalendarModalCellView(memberAttendanceData: data)
+            ScrollView(showsIndicators: true) {
+                if memberList.isEmpty {
+                    Text("출석한 멤버가 없습니다.")
+                        .font(.title2)
+                        .foregroundStyle(Constants.Colors.textColor)
+                        .padding()
+                    Constants.Images.mainImage
+                        .resizable()
+                        .logoImageStyle(margin: 160)
+                } else {
+                    ForEach(memberList) { memberData in
+                        AttendanceCalendarModalCellView(memberAttendanceData: memberData)
+                    }
                 }
+            }
+            .task {
+                memberList = await AttendanceManager.shared.loadMemberListForSelectedDate(in: dateData.yearMonth, on: dateData.dateInfo)
             }
         }
     }
 }
 
 #Preview {
-    AttendanceCalendarModalView(date: Date())
+    AttendanceCalendarModalView(dateData: AttendanceDateCellData(date: Date(), isInCurrentMonth: true, isAttended: true))
 }

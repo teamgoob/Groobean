@@ -18,6 +18,22 @@ struct AttendanceCalendarModalData: Identifiable {
     var nickname: String?
     // 사용자 프로필 이미지
     var profileImageUrl: String?
+    
+    // UserData 타입을 입력 받는 생성자
+    init(userData: UserData) {
+        self.id = userData.id
+        self.name = userData.name
+        self.nickname = userData.nickname
+        self.profileImageUrl = userData.profileImageUrl
+    }
+    
+    // 전체 속성을 입력 받는 생성자
+    init(id: String, name: String, nickname: String? = nil, profileImageUrl: String? = nil) {
+        self.id = id
+        self.name = name
+        self.nickname = nickname
+        self.profileImageUrl = profileImageUrl
+    }
 }
 
 extension AttendanceCalendarModalData {

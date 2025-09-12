@@ -10,8 +10,9 @@ import Foundation
 
 extension DateFormatter {
     static let pendingSchedule: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy.MM.dd"
-        return formatter
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "yy.MM.dd (E)"
+        return f
     }()
 }
