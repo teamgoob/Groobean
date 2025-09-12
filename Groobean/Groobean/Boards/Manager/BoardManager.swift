@@ -7,14 +7,34 @@
 
 import FirebaseFirestore
 
+// MARK: - 게시판 오류 타입
+/**
+ * 게시판 관련 오퍼레이션에서 발생할 수 있는 오류 타입들을 정의
+ * LocalizedError를 채택하여 사용자에게 직관적인 오류 메시지 제공
+ */
 enum BoardError: Error, LocalizedError {
+    /// 액세스 권한 부족 (비로그인 사용자, 그룹 비멤버 등)
     case permissionDenied
+    
+    /// JSON 디코딩/인코딩 실패 (데이터 구조 불일치)
     case decodingFailed
+    
+    /// 네트워크 연결 오류 (Firestore 통신 실패)
     case network
+    
+    /// 요청한 게시글을 찾을 수 없음 (삭제됨, ID 불일치)
     case postNotFound
+    
+    /// 요청한 댓글을 찾을 수 없음
     case commentNotFound
+    
+    /// 입력 데이터가 유효하지 않음 (빈 내용, 부적절한 형식)
     case invalidData
     
+    /**
+     * 사용자에게 표시될 지역화된 오류 메시지
+     * UI에서 경고창이나 토스트 메시지로 활용
+     */
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
@@ -33,11 +53,44 @@ enum BoardError: Error, LocalizedError {
     }
 }
 
+// MARK: - 게시판 관리자
+/**
+ * 그룹 내 게시판 기능을 관리하는 중앙 관리자 클래스
+ * 
+ * 주요 기능:
+ * - 게시글 CRUD (생성, 조회, 수정, 삭제)
+ * - 댓글 및 대댓글 관리
+ * - 좋아요 및 조회수 기능
+ * - 카테고리별 게시글 필터링
+ * - Firestore와의 데이터 동기화
+ * 
+ * Firestore 구조:
+ * - boards/{groupId}/posts/{postId} - 게시글 데이터
+ * - boards/{groupId}/comments/{commentId} - 댓글 데이터
+ */
 class BoardManager {
+    /// 싱글톤 인스턴스 - 앱 전체에서 하나의 게시판 관리자만 사용
     static let shared = BoardManager()
+    
+    /// 싱글톤 구현을 위한 private 초기화 메서드
     private init() {}
     
-    // MARK: - 게시글 관련 메서드
+    // MARK: - 게시글 관리 메서드
+    
+    /**
+     * 새로운 게시글을 그룹 게시판에 업로드
+     * 
+     * 동작 과정:
+     * 1. 사용자 정보가 누락된 경우 기본값 설정
+     * 2. PostModel을 Firestore 호환 형태로 인코딩
+     * 3. boards/{groupId}/posts/{postId} 경로에 저장
+     * 4. 댓글 수 업데이트 (0으로 초기화)
+     * 
+     * - Parameters:
+     *   - groupId: 게시글을 업로드할 그룹 ID
+     *   - post: 업로드할 게시글 데이터 모델
+     * - Returns: 성공 시 업로드된 PostModel, 실패 시 BoardError
+     */
     func uploadPost(groupId: String, post: PostModel) async -> Result<PostModel, BoardError> {
         do {
             // 사용자 정보가 없으면 기본값 설정
@@ -90,6 +143,20 @@ class BoardManager {
         }
     }
     
+    /**
+     * 그룹의 게시글 목록을 최신 순으로 조회
+     * 
+     * 특징:
+     * - timestamp 기준 내림차순 정렬
+     * - 사용자별 좋아요 상태 자동 계산
+     * - 개별 게시글 디코딩 실패 시 건너뛰기 (전체 로드 중단 안함)
+     * - 기본 20개 제한, 필요 시 더 많이 조회 가능
+     * 
+     * - Parameters:
+     *   - groupId: 게시글을 조회할 그룹 ID
+     *   - limit: 최대 조회 개수 (기본값: 20)
+     * - Returns: 성공 시 PostModel 배열, 실패 시 BoardError
+     */
     func fetchPosts(groupId: String, limit: Int = 20) async -> Result<[PostModel], BoardError> {
         do {
             let documents = try await Firestore.firestore()
@@ -202,7 +269,22 @@ class BoardManager {
         }
     }
     
-    // MARK: - 댓글 관련 메서드
+    // MARK: - 댓글 관리 메서드
+    
+    /**
+     * 게시글에 댓글을 작성하고 Firestore에 저장
+     * 
+     * 동작 과정:
+     * 1. 사용자 정보 누락 시 기본값 설정
+     * 2. CommentModel을 Firestore 호환 형식으로 인코딩
+     * 3. boards/{groupId}/comments/{commentId} 경로에 저장
+     * 4. 댓글이 속한 게시글의 댓글 수 자동 업데이트
+     * 
+     * - Parameters:
+     *   - groupId: 댓글을 작성할 그룹 ID
+     *   - comment: 작성할 댓글 데이터 모델
+     * - Returns: 성공 시 업로드된 CommentModel, 실패 시 BoardError
+     */
     func uploadComment(groupId: String, comment: CommentModel) async -> Result<CommentModel, BoardError> {
         do {
             // 사용자 정보가 없으면 기본값 설정
@@ -320,7 +402,22 @@ class BoardManager {
         }
     }
     
-    // MARK: - 좋아요 관련 메서드
+    // MARK: - 좋아요 및 상호작용 기능
+    
+    /**
+     * 게시글에 대한 좋아요 상태를 토글 (좋아요 ↔ 좋아요 취소)
+     * 
+     * 동작 로직:
+     * - 이미 좋아요를 누른 경우: 좋아요 취소 (likedByUsers에서 제거, likes 감소)
+     * - 좋아요를 누르지 않은 경우: 좋아요 추가 (likedByUsers에 추가, likes 증가)
+     * - 좋아요 수는 0 아래로 내려가지 않도록 보장
+     * 
+     * - Parameters:
+     *   - groupId: 게시글이 속한 그룹 ID
+     *   - postId: 좋아요를 토글할 게시글 ID
+     *   - userId: 좋아요를 누르는 사용자 ID
+     * - Returns: 성공 시 업데이트된 PostModel, 실패 시 BoardError
+     */
     func toggleLike(groupId: String, postId: String, userId: String) async -> Result<PostModel, BoardError> {
         do {
             let postRef = Firestore.firestore()
@@ -565,7 +662,17 @@ class BoardManager {
         }
     }
     
-    // MARK: - 헬퍼 메서드들
+    // MARK: - 내부 헬퍼 메서드들
+    
+    /**
+     * 특정 게시글의 댓글 수를 실시간으로 업데이트
+     * 댓글 추가/삭제 시 호출되어 게시글의 commentCount 필드를 정확하게 유지
+     * 
+     * - Parameters:
+     *   - groupId: 그룹 ID
+     *   - postId: 댓글 수를 업데이트할 게시글 ID
+     * - Throws: Firestore 조회/업데이트 실패 시 에러
+     */
     private func updateCommentCount(groupId: String, postId: String) async throws {
         let comments = try await Firestore.firestore()
             .collection("boards")
@@ -585,6 +692,15 @@ class BoardManager {
             ])
     }
     
+    /**
+     * 게시글 삭제 시 연관된 모든 댓글들을 일괄 삭제
+     * 게시글과 댓글 간 데이터 무결성 유지를 위한 캐스케이드 삭제 기능
+     * 
+     * - Parameters:
+     *   - groupId: 그룹 ID
+     *   - postId: 삭제된 게시글 ID
+     * - Throws: Firestore 조회/삭제 실패 시 에러
+     */
     private func deleteCommentsForPost(groupId: String, postId: String) async throws {
         let comments = try await Firestore.firestore()
             .collection("boards")

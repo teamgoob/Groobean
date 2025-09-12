@@ -42,8 +42,9 @@ struct BoardEditingView: View {
             }
             .navigationTitle(postToEdit != nil ? "게시글 수정" : "새 게시글")
             .navigationBarTitleDisplayMode(.inline)
+            .customBackButton()  // 커스텀 백 버튼 모디파이어 적용
+            .background(EnableSwipeBack())  // 스와이프 제스처 활성화
             .toolbar {
-
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(postToEdit != nil ? "수정" : "게시") {
                         if postToEdit != nil {
@@ -382,6 +383,7 @@ struct ImageSelectionGridView: View {
                 }
             }
             .padding(.horizontal, 16)
+            .padding(.top, 12)  // X 버튼이 잘리지 않도록 상단 여백 추가
         }
     }
 }

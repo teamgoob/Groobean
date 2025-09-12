@@ -103,6 +103,7 @@ struct BoardCommentListView: View {
                             }
                         }
                         .padding(.horizontal, 16)
+                        .padding(.top, 8)  // X 버튼이 잘리지 않도록 상단 여백 추가
                     }
                     .padding(.vertical, 8)
                     .background(Constants.Colors.backgroundColor)
