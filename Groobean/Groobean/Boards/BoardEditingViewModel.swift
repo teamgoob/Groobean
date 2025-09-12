@@ -74,9 +74,10 @@ class BoardEditingViewModel: ObservableObject {
     
     // MARK: - Image Management
     func addImages(_ images: [UIImage]) {
-        let availableSlots = maxImageCount - selectedImages.count
-        let imagesToAdd = Array(images.prefix(availableSlots))
-        selectedImages.append(contentsOf: imagesToAdd)
+        // 기존 selectedImages를 초기화하고 새로운 이미지들로 완전히 교체
+        // 이렇게 하면 onChange 이벤트로 인한 중복 추가 문제가 해결됨
+        let imagesToSet = Array(images.prefix(maxImageCount))
+        selectedImages = imagesToSet
     }
     
     func removeImage(at index: Int) {
