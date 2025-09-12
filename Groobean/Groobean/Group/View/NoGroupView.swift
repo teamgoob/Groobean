@@ -32,6 +32,7 @@ struct NoGroupView: View {
                         .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.textColor, lineWidth: 1))
                 }
             }
+            .groupInvitationBox()
         }
     }
 }
