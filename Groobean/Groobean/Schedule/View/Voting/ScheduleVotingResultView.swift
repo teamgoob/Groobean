@@ -220,10 +220,10 @@ private struct InlineTimeList: View {
             ScrollViewReader { proxy in
                 // 24시간 리스트 (더미)
                 ScrollView(showsIndicators: true) {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 0) {
                         ForEach(0..<24, id: \.self) { h in
                             VStack(spacing: 0) {
-                                // 한국어: 상단 라벨 + 디바이더를 한 줄로 구성하여, 시간 텍스트와 선의 y축을 일치시킴
+                                // 상단 라벨 + 디바이더를 한 줄로 구성하여, 시간 텍스트와 선의 y축을 일치시킴
                                 HStack(spacing: 8) {
                                     Text(InlineTimeList.hourLabel(for: h, on: date))
                                         .font(.callout)
@@ -237,23 +237,19 @@ private struct InlineTimeList: View {
                                         .foregroundStyle(Color.secondary.opacity(0.25))
                                 }
                                 .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
                                 
                                 //시간 블록(컨텐츠 영역). 필요 시 가용도/선택 UI가 들어갈 자리
-                                VStack(spacing: 6) {
+                                VStack(spacing: 0) {
                                     ForEach(0..<VoteSlotConfig.segmentsPerHour, id: \.self) { s in
                                         let slot = TimeSlot(hour: h, quarter: s)
                                         let n = counts[slot] ?? 0
                                         let isMine = mySelection.contains(slot)
 
-                                        HStack(spacing: 8) {
+                                        HStack(spacing: 0) {
                                             Spacer(minLength: 64) // 라벨 영역과 수평 정렬 유지
-                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                .fill(isMine ? Color.accentColor.opacity(0.12) : Color.clear)
-                                                .overlay(
-                                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                        .stroke(isMine ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: 1)
-                                                )
+                                            Rectangle()
+                                                .fill(isMine ? Color(Constants.Colors.primaryColor).opacity(0.25) : Color.clear)
+                                           
                                                 .frame(height: 32)
                                                 .overlay(alignment: .trailing) {
                                                     if n > 0 {
@@ -269,7 +265,6 @@ private struct InlineTimeList: View {
                                         .padding(.horizontal, 16)
                                     }
                                 }
-                                .padding(.bottom, 8)
                             }
                             .id("hour_\(h)")
                         }
