@@ -47,13 +47,11 @@ struct ScheduleListView: View {
                     ForEach(Array(filtered.enumerated()), id: \.element.id) { idx, schedule in
                         // 기존 카드 UI 그대로 사용 (체브론 제거: 커스텀 탭으로 전환)
                         PendingScheduleListView(schedule: schedule)
-                        // 스와이프 삭제 액션 (끝까지 밀면 바로 삭제)
+                        // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
+                                Button("삭제", role: .destructive) {
                                     // 선택된 항목을 원본 배열에서 제거
                                     pendingSchedules.removeAll { $0.id == schedule.id }
-                                } label: {
-                                    Label("삭제", systemImage: "trash")
                                 }
                             }
                         // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
@@ -70,12 +68,6 @@ struct ScheduleListView: View {
                             .listRowBackground(Color.clear)
                         // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
                             .listRowSeparator(.hidden)
-                    }
-                    // (선택) 편집 모드의 일괄 삭제 지원. 필요 없으면 이 블록 삭제 가능
-                    .onDelete { offsets in
-                        let filtered = pendingSchedules.filter { $0.tab == selectedTab }
-                        let idsToDelete = offsets.map { filtered[$0].id }
-                        pendingSchedules.removeAll { idsToDelete.contains($0.id) }
                     }
                 }
                 // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
