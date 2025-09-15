@@ -44,29 +44,30 @@ struct ScheduleListView: View {
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
                 List {
                     let filtered = pendingSchedules.filter { $0.tab == selectedTab }
-                    ForEach(Array(filtered.enumerated()), id: \.element.id) { idx, schedule in
+                    ForEach(filtered) { schedule in
                         // 기존 카드 UI 그대로 사용 (체브론 제거: 커스텀 탭으로 전환)
+                        // identity를 모델에 직접 연결하여 불필요한 enumerated() 제거, 제스처 충돌 방지 위해 modifier 순서 조정
                         PendingScheduleListView(schedule: schedule)
-                        // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
+                            // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
+                            .contentShape(Rectangle())
+                            // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
+                            .onTapGesture {
+                                // 항목 선택 시 선택 상태 저장 후 Bool 기반 전환 (iOS 16+ 권장 API)
+                                selectedScheduleForPush = schedule
+                                isShowingDetailView = true
+                            }
+                            // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button("삭제", role: .destructive) {
                                     // 선택된 항목을 원본 배열에서 제거
                                     pendingSchedules.removeAll { $0.id == schedule.id }
                                 }
                             }
-                        // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
-                            .contentShape(Rectangle()) // 탭 영역 확장
-                            .onTapGesture {
-                                // 항목 선택 시 선택 상태 저장 후 Bool 기반 전환 (iOS 16+ 권장 API)
-                                selectedScheduleForPush = schedule
-                                isShowingDetailView = true
-                            }
-                            .buttonStyle(PlainButtonStyle()) // 네비게이션 링크 기본 스타일 제거로 카드 레이아웃 유지
-                        // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
+                            // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
                             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
-                        // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
+                            // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
                             .listRowBackground(Color.clear)
-                        // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
+                            // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
                             .listRowSeparator(.hidden)
                     }
                 }
