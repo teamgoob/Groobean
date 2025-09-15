@@ -17,6 +17,9 @@ struct ScheduleListView: View {
     @State private var pendingSchedules: [PendingSchedule] = []
     @State private var isShowingDetailView = false
     
+    // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
+    @State private var selectedScheduleForPush: PendingSchedule? = nil
+    
     var body: some View {
         NavigationStack {
             VStack {
@@ -34,27 +37,55 @@ struct ScheduleListView: View {
                 
                 // 일정 토글
                 ScheduleSegmentedTabSelector(selection: $selectedTab)
-//                    .padding(.top, 5)
+                //                    .padding(.top, 5)
                     .padding(.horizontal, 20)
                 
-                // 아래 일정 카드 목록 (카드 디자인 유지)
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(pendingSchedules.filter { $0.tab == selectedTab }) { schedule in
-                            NavigationLink {
-                                // ✅ 상세 화면으로 이동: 읽기 전용 뷰모델에 현재 schedule 주입
-                                PendingScheduleDetailView(
-                                    viewModel: .init(schedule: schedule)
-                                )
-                            } label: {
-                                // ✅ 리스트 셀 UI (기존 카드)
-                                PendingScheduleListView(schedule: schedule)
+                
+                // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
+                List {
+                    let filtered = pendingSchedules.filter { $0.tab == selectedTab }
+                    ForEach(filtered) { schedule in
+                        // 기존 카드 UI 그대로 사용 (체브론 제거: 커스텀 탭으로 전환)
+                        // identity를 모델에 직접 연결하여 불필요한 enumerated() 제거, 제스처 충돌 방지 위해 modifier 순서 조정
+                        PendingScheduleListView(schedule: schedule)
+                            // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
+                            .contentShape(Rectangle())
+                            // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
+                            .onTapGesture {
+                                // 항목 선택 시 선택 상태 저장 후 Bool 기반 전환 (iOS 16+ 권장 API)
+                                selectedScheduleForPush = schedule
+                                isShowingDetailView = true
                             }
-                            .buttonStyle(PlainButtonStyle()) // ✅ NavigationLink 기본 스타일 제거 (레이아웃 보존)
-                        }
+                            // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("삭제", role: .destructive) {
+                                    // 선택된 항목을 원본 배열에서 제거
+                                    pendingSchedules.removeAll { $0.id == schedule.id }
+                                }
+                            }
+                            // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
+                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
+                            // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
+                            .listRowBackground(Color.clear)
+                            // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
+                            .listRowSeparator(.hidden)
                     }
-                    .padding(.horizontal, 20)
-//                    .padding(.vertical, 10)
+                }
+                // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .listRowSeparator(.hidden)
+                .listSectionSeparator(.hidden, edges: .all) // 리스트 섹션 구분선까지 숨김
+                .listRowSeparatorTint(.clear) // 구분선 틴트 컬러까지 제거
+                // iOS 16+ 권장 네비게이션 API: Bool 바인딩 기반 목적지 매핑 (Identifiable 요구 없음)
+                // Identifiable 요구로 인한 컴파일 에러 예방용 안전장치
+                .navigationDestination(isPresented: $isShowingDetailView) {
+                    if let s = selectedScheduleForPush {
+                        PendingScheduleDetailView(viewModel: .init(schedule: s))
+                    } else {
+                        // 안전장치: 선택이 없을 때 빈 뷰
+                        EmptyView()
+                    }
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -66,8 +97,8 @@ struct ScheduleListView: View {
                         Spacer()
                         NavigationLink(destination:
                                         PendingScheduleAddView(onAdd: { newSchedule in
-                                pendingSchedules.append(newSchedule)
-                            })
+                            pendingSchedules.append(newSchedule)
+                        })
                         ) {
                             Image(systemName: "plus")
                                 .font(.title2)
@@ -84,6 +115,11 @@ struct ScheduleListView: View {
                 }
             )
             .background(Color.white)
+            .onAppear {
+                // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
+                UITableView.appearance().separatorStyle = .none
+                UITableView.appearance().separatorColor = .clear
+            }
         }
     }
     
@@ -131,6 +167,6 @@ struct ScheduleListView: View {
 }
 
 
-#Preview {
-    ScheduleListView()
-}
+//#Preview {
+//    ScheduleListView()
+//}
