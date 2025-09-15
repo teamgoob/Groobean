@@ -38,22 +38,6 @@ public struct Constants {
     // MARK: - 글꼴
     struct Fonts {
         
-        static let boardActive = Image("button_board_active_kr")
-        static let boardInactive = Image("button_board_inactive_kr")
-        
-        static let planActive = Image("button_plan_active_kr")
-        static let planInactive = Image("button_plan_inactive_kr")
-        
-        static let attendActive = Image("button_attend_active_kr")
-        static let attendInactive = Image("button_attend_inactive_kr")
-        
-        static let goalActive = Image("button_goal_active_kr")
-        static let goalInactive = Image("button_goal_inactive_kr")
-        
-        static let profileActive = Image("button_profile_active_kr")
-        static let profileInactive = Image("button_profile_inactive_kr")
-        
-        
         private init() {}
     }
     
@@ -88,6 +72,20 @@ public struct Constants {
     // MARK: - 아이콘
     struct Icons {
         // 뒤로 가기 버튼 등 일괄적으로 관리할 아이콘 이미지 저장
+        static let boardActive = Image("button_board_active_kr")
+        static let boardInactive = Image("button_board_inactive_kr")
+        
+        static let planActive = Image("button_plan_active_kr")
+        static let planInactive = Image("button_plan_inactive_kr")
+        
+        static let attendActive = Image("button_attend_active_kr")
+        static let attendInactive = Image("button_attend_inactive_kr")
+        
+        static let goalActive = Image("button_goal_active_kr")
+        static let goalInactive = Image("button_goal_inactive_kr")
+        
+        static let profileActive = Image("button_profile_active_kr")
+        static let profileInactive = Image("button_profile_inactive_kr")
         
         private init() {}
     }
