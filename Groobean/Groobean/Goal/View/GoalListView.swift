@@ -66,20 +66,6 @@ struct GoalListView: View {
                                 .padding(.vertical, 10)
                                 .padding(.horizontal, 5)
                             }
-                        
-                        NavigationLink {
-                            CreatingGoalView(updateGoalData: viewModel.afterGoalUpdate)
-                        } label: {
-                            Text("목표 추가하기")
-                                .font(.headline)
-                                .foregroundStyle(Constants.Colors.textColor)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Constants.Colors.primaryColor)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .padding(.vertical, 10)
-                        }
-                        .padding(.top,30)
                     }
                 }
                 .scrollIndicators(.hidden)
@@ -89,6 +75,29 @@ struct GoalListView: View {
                     await viewModel.fetchUserProgressData()
                     await viewModel.isUserDataCountMatchingGroupData()
                 }
+                .overlay(
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Spacer()
+                            NavigationLink {
+                                CreatingGoalView(updateGoalData: viewModel.afterGoalUpdate)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.title2)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.white)
+                                    .frame(width: 56, height: 56)
+                                    .background(Constants.Colors.primaryColor)
+                                    .clipShape(Circle())
+                                    .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+                            }
+                            .padding(.trailing, 20)
+                            .padding(.bottom, 80) // 하단 네비게이션 위에 위치
+                        }
+                    }
+                )
+                .background(Color.white)
     }
 }
 
