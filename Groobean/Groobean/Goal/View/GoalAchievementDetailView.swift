@@ -74,7 +74,7 @@ struct GoalAchievementDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        if viewModel.isDataChanged() {
+                        if viewModel.isDataChangedValue {
                             showAlert = true
                         } else {
                             dismiss()
@@ -95,7 +95,6 @@ struct GoalAchievementDetailView: View {
                         }
                         Button("저장", role: .cancel) {
                             viewModel.updateUserProgressData()
-                            updateUserProgressData()
                             dismiss()
                         }
                     } message: {
