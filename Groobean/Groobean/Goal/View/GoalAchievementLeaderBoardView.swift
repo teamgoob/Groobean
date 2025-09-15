@@ -189,7 +189,7 @@ struct GoalAchievementLeaderBoardView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
-                            .foregroundStyle(Color(.black))
+                            .foregroundStyle(Constants.Colors.textColor)
                             .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장
@@ -213,7 +213,7 @@ struct GoalAchievementLeaderBoardView: View {
                         }
                     } label: {
                         Image(systemName: "gobackward")
-                            .foregroundStyle(Color(.black))
+                            .foregroundStyle(Constants.Colors.textColor)
                             .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장

@@ -117,7 +117,7 @@ struct ProfileSettingView: View {
                                         HStack {
                                             if item.title == "회원탈퇴" {
                                                 Text(item.title)
-                                                    .foregroundColor(.red)
+                                                    .foregroundColor(Constants.Colors.redColor)
                                             } else {
                                                 Text(item.title)
                                                     .foregroundColor(Constants.Colors.textColor)
