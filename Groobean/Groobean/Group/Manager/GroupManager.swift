@@ -21,7 +21,7 @@ final class GroupManager {
     // 싱글톤 구현을 위한 private initializer
     private init() {}
     
-    
+    // MARK: - 초기 그룹 선택 및 그룹 정보 불러오기
     // 사용자가 속한 그룹이 존재하지만 선택한 그룹이 없는 경우
     // 사용자가 속한 그룹 중 첫 번째 그룹을 선택
     func selectFirstGroupForCurrentGroup() async {
@@ -59,6 +59,7 @@ final class GroupManager {
         }
     }
     
+    // MARK: - 그룹 변경
     // 특정 그룹의 정보 불러오기
     func loadGroupData(for groupId: String) async -> GroupData? {
         let db = Firestore.firestore()
@@ -88,5 +89,38 @@ final class GroupManager {
         }
         // 로컬에 저장된 선택 중인 그룹 변경
         AuthManager.shared.currentUserData?.selectedGroupId = groupId
+        
+        // 로컬에 저장 중인 그룹 정보를 바뀐 그룹에 대한 정보로 변경
+        await self.loadCurrentGroupData()
+    }
+    
+    // MARK: - 새로운 그룹 생성하기
+    func createNewGroup(name: String, description: String) async {
+        // 현재 사용자 정보 불러오기
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        // 현재 사용자 ID 저장
+        let userId = currentUserData.id
+        let db = Firestore.firestore()
+        // 도큐먼트 레퍼런스의 도큐먼트 ID를 이용해 그룹 ID 생성
+        let docRef = db.collection("groups").document()
+        // 입력 받은 데이터를 이용하여 그룹 데이터 생성
+        let groupData = GroupData(id: docRef.documentID, name: name, ownerId: userId, members: [userId], description: description, createdAt: Date())
+        do {
+            // 1. 파이어베이스에 그룹 정보 저장
+            try docRef.setData(from: groupData)
+            // 2. 로컬에 저장된 현재 그룹 정보 변경
+            self.currentGroupData = groupData
+            // 3. 로컬에 저장된 사용자의 그룹 목록 변경
+            AuthManager.shared.currentUserData?.groupIds.append(groupData.id)
+            // 4. 로컬에 저장된 사용자의 현재 선택 그룹 변경
+            AuthManager.shared.currentUserData?.selectedGroupId = groupData.id
+            guard let uploadUserData = AuthManager.shared.currentUserData else { return }
+            // 5. 파이어베이스의 사용자 정보 수정
+            try db.collection("users")
+                .document(userId)
+                .setData(from: uploadUserData, merge: true)
+        } catch {
+            print("DEBUG: Failed to create new group with error \(error.localizedDescription)")
+        }
     }
 }

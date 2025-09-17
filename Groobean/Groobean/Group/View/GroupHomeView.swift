@@ -14,6 +14,8 @@ struct GroupHomeView: View {
             Text("User ID: " + (AuthManager.shared.currentUserData?.id ?? "No User Data"))
             Text("User Name: " + (AuthManager.shared.currentUserData?.name ?? "No User Data"))
             Text("User Email: " + (AuthManager.shared.currentUserData?.email ?? "No User Data"))
+            Text("Current Group ID: " + (AuthManager.shared.currentUserData?.selectedGroupId ?? "No Group ID"))
+            Text("Current Group Name: " + (GroupManager.shared.currentGroupData?.name ?? "No Group Name"))
             Button {
                 Task {
                     await AuthManager.shared.signOut()
