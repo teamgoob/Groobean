@@ -24,7 +24,9 @@ struct MainTabView: View {
                     Image(systemName: "clipboard")
                 }
             // 출석 탭
-            AttendanceView()
+            GroupSelectingMenuView {
+                AttendanceView()
+            }
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
