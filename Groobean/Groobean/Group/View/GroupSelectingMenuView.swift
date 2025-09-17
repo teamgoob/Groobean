@@ -10,6 +10,7 @@ import SwiftUI
 // MARK: - 그룹 선택 메뉴 뷰 빌더
 // 원하는 뷰에 그룹 선택 메뉴 버튼을 추가하고, 버튼 선택 시 그룹 선택 메뉴 표시
 struct GroupSelectingMenuView<Content: View>: View {
+    @State var viewModel = GroupSelectingMenuViewModel()
     @State private var showMenu = false
     let content: Content
     
@@ -51,17 +52,42 @@ struct GroupSelectingMenuView<Content: View>: View {
                 
                 // 그룹 선택 메뉴 화면
                 if showMenu {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("그룹 1")
-                        Text("그룹 2")
-                        Text("그룹 3")
-                        Spacer()
+                    VStack {
+                        // 그룹 목록
+                        ScrollView {
+                            ForEach(viewModel.groupDataList) { listData in
+                                // 그룹 선택 시 해당 그룹으로 변경
+                                Button {
+                                    Task {
+                                        await viewModel.changeSelectedGroupId(to: listData.id)
+                                    }
+                                } label: {
+                                    GroupSelectingCellView(cellData: listData)
+                                }
+                            }
+                            
+                            // 새 그룹 생성 버튼
+                            NavigationLink {
+                                GroupCreatingView()
+                            } label: {
+                                Spacer()
+                                Text("+ 새 그룹 생성")
+                                    .font(.callout)
+                                    .foregroundStyle(Constants.Colors.textColor)
+                                    .padding(.top, 8)
+                                    .padding(.trailing, 8)
+                                Spacer()
+                            }
+                        }
                     }
-                    .padding()
                     .frame(maxWidth: 250, alignment: .leading)
                     .background(Constants.Colors.backgroundColor)
                 }
             }
+        }
+        // 처음 로드 시 그룹 목록 불러오기
+        .task {
+            await viewModel.loadGroupDataList()
         }
     }
 }

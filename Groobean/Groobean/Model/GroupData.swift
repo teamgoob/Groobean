@@ -16,9 +16,6 @@ struct GroupData: Codable, Identifiable {
     var members: [String]     // 사용자 ID 목록
     var description: String?  // 그룹 설명
     var createdAt: Date       // 생성일
-    
-
-    
 }
 
 // MARK: - 프리뷰 및 테스트용 더미 데이터

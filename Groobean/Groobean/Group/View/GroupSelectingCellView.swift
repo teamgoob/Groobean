@@ -1,0 +1,45 @@
+//
+//  GroupSelectingCellView.swift
+//  Groobean
+//
+//  Created by 최명수 on 2025/9/17.
+//
+
+import SwiftUI
+
+// MARK: - 그룹 목록 셀 뷰
+// 사용자가 속한 그룹 정보 표시
+struct GroupSelectingCellView: View {
+    let cellData: GroupSelectingData
+    var body: some View {
+        HStack {
+            // 그룹 이름
+            Text("\(cellData.name)")
+                .foregroundStyle(Constants.Colors.textColor)
+            // 사용자의 그룹장 여부에 따라 왕관 표시
+            Image(systemName: "crown")
+                .resizable()
+                .frame(width: 18, height: 15)
+                .foregroundStyle(Constants.Colors.primaryColor)
+                .opacity(cellData.isOwner ? 1 : 0)
+            Spacer()
+            // 그룹별 설정으로 이동하는 버튼
+            NavigationLink {
+                GroupSettingView(groupId: cellData.id)
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .frame(width: 20, height: 20)
+                    .tint(Color.gray)
+                    .opacity(0.8)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+        .background(Constants.Colors.backgroundColor)
+        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+    }
+}
+
+#Preview {
+    GroupSelectingCellView(cellData: GroupSelectingData(id: "teamGroobean", name: "그루빈", isOwner: true))
+}
