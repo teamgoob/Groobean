@@ -11,6 +11,8 @@ import SwiftUI
 // 사용자가 속한 그룹 정보 표시
 struct GroupSelectingCellView: View {
     let cellData: GroupSelectingData
+    @Binding var showMenu: Bool
+    
     var body: some View {
         HStack {
             // 그룹 이름
@@ -26,6 +28,12 @@ struct GroupSelectingCellView: View {
             // 그룹별 설정으로 이동하는 버튼
             NavigationLink {
                 GroupSettingView(groupId: cellData.id)
+                // 그룹별 설정을 표시하면서 현재 표시 중인 메뉴는 닫기
+                    .onAppear {
+                        withAnimation {
+                            showMenu = false
+                        }
+                    }
             } label: {
                 Image(systemName: "gearshape.fill")
                     .frame(width: 20, height: 20)
@@ -41,5 +49,5 @@ struct GroupSelectingCellView: View {
 }
 
 #Preview {
-    GroupSelectingCellView(cellData: GroupSelectingData(id: "teamGroobean", name: "그루빈", isOwner: true))
+    GroupSelectingCellView(cellData: GroupSelectingData(id: "teamGroobean", name: "그루빈", isOwner: true), showMenu: .constant(false))
 }

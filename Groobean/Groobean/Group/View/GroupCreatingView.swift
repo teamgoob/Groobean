@@ -9,7 +9,12 @@ import SwiftUI
 
 // MARK: - 새로운 그룹을 생성하는 뷰
 struct GroupCreatingView: View {
+    // 뒤로 가기 기능
+    @Environment(\.dismiss) var dismiss
     @State var viewModel = GroupCreatingViewModel()
+    // 그룹 생성 후 이전 화면으로 돌아갈 때 수행할 메서드를 저장
+    // nil인 경우 수행하지 않음
+    var onDismiss: (() -> Void)?
     
     var body: some View {
         VStack {
@@ -83,6 +88,10 @@ struct GroupCreatingView: View {
                         }
                         // 그룹 생성 및 해당 그룹 메인 탭 뷰로 이동
                         await viewModel.createGroup()
+                        // 클로저를 전달 받은 경우 그룹 생성 완료 후 수행
+                        onDismiss?()
+                        // 뒤로 가기
+                        dismiss()
                     }
                 }
             } label: {

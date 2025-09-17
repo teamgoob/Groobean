@@ -11,7 +11,7 @@ import SwiftUI
 // 원하는 뷰에 그룹 선택 메뉴 버튼을 추가하고, 버튼 선택 시 그룹 선택 메뉴 표시
 struct GroupSelectingMenuView<Content: View>: View {
     @State var viewModel = GroupSelectingMenuViewModel()
-    @State private var showMenu = false
+    @State var showMenu = false
     let content: Content
     
     init(@ViewBuilder at content: () -> Content) {
@@ -60,15 +60,30 @@ struct GroupSelectingMenuView<Content: View>: View {
                                 Button {
                                     Task {
                                         await viewModel.changeSelectedGroupId(to: listData.id)
+                                        // 현재 표시 중인 메뉴 닫기
+                                        withAnimation {
+                                            showMenu = false
+                                        }
                                     }
                                 } label: {
-                                    GroupSelectingCellView(cellData: listData)
+                                    GroupSelectingCellView(cellData: listData, showMenu: $showMenu)
                                 }
                             }
                             
                             // 새 그룹 생성 버튼
                             NavigationLink {
-                                GroupCreatingView()
+                                // 그룹 생성 완료 시 그룹 목록을 다시 불러오도록 구현
+                                GroupCreatingView {
+                                    Task {
+                                        await viewModel.loadGroupDataList()
+                                    }
+                                }
+                                // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
+                                    .onAppear {
+                                        withAnimation {
+                                            showMenu = false
+                                        }
+                                    }
                             } label: {
                                 Spacer()
                                 Text("+ 새 그룹 생성")
@@ -85,8 +100,8 @@ struct GroupSelectingMenuView<Content: View>: View {
                 }
             }
         }
-        // 처음 로드 시 그룹 목록 불러오기
         .task {
+            // 뷰를 처음 로드할 때 그룹 목록 불러오기
             await viewModel.loadGroupDataList()
         }
     }
