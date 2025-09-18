@@ -268,6 +268,7 @@ struct ProfileView: View {
             }
         }
         .background(EnableSwipeBack())
+        .hideKeyboardOnTap() 
     }
     
 }
