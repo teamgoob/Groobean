@@ -70,7 +70,6 @@ class CreatingGoalViewModel {
     func convertInstance() {
         print("returnMarkupGoal 메서드 실행")
         guard let goal = markupViewModel.parsedGoal else { return }
-        dump(goal)
         self.goalTitle = goal.title
         goalSection = goal.sectionItems
     }

@@ -109,7 +109,6 @@ class GoalAchievementDetailViewModel {
         Task {
             await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
         }
-        dump(deleteItemsArray)
     }
     
 }
