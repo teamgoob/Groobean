@@ -161,7 +161,7 @@ struct ProfileSettingView: View {
         case .profileChanging:
             ProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
         case .groupSetting:
-            GroupListView(userData: viewModel.userData)
+            GroupListView(userData: $viewModel.userData)
         case .createGroup:
             GroupCreatingView()
         case .notice:

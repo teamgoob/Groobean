@@ -59,7 +59,7 @@ struct MiniProfileView: View {
                         
                         // MARK: - 그룹 버튼
                         NavigationLink {
-                            GroupListView(userData: userData)
+                            GroupListView(userData: $userData)
                         } label: {
                             VStack(spacing: 2) {
                                 Text(userData?.groupIds.count.description ?? "0")
