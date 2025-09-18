@@ -1,5 +1,5 @@
 //
-//  ProfileView.swift
+//  ProfileSettingView.swift
 //  Groobean
 //
 //  Created by 박선린 on 7/28/25.
@@ -10,14 +10,13 @@ import SwiftUI
 
 struct ProfileSettingView: View {
     // MARK: [Note] - ViewModel 구현 후 수정 필요
-    @State var userData: UserData = UserData.dummys[4]
+    @State var viewModel = ProfileSettingViewModel(userData: AuthManager.shared.currentUserData)
     
     @State private var showLogoutAlert = false
     
     private var sections: [SettingSection] {[
         // 기본 설정 섹션
         SettingSection(title: "기본 설정", items: [
-            SettingItem(title: "프로필 정보 변경", destination: .profileChanging),
             SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
             SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
         ]),
@@ -42,6 +41,18 @@ struct ProfileSettingView: View {
         ])
     ]}
     
+    var headerView: some View {
+        VStack {
+            Spacer().frame(height: 45)
+            Text("일정")
+                .font(.title2)
+                .foregroundColor(Constants.Colors.textColor)
+            
+        }
+        .padding()
+        .padding(.top,20)
+        .background(Color(Constants.Colors.primaryColor))
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -49,34 +60,29 @@ struct ProfileSettingView: View {
                 ZStack(alignment: .top) {
                     GeometryReader { geo in
                         Constants.Colors.primaryColor
-                            .frame(height: max(0, geo.frame(in: .global).minY + 210))
-                            .clipShape(Constants.RoundedCornerShape(radius: 14, corners: [.bottomLeft, .bottomRight]))
+                            .frame(height: max(0, geo.frame(in: .global).minY + 225))
+                            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                             .offset(y: -geo.frame(in: .global).minY)
                     }
                     .frame(height: 0)
                     
                     VStack(spacing: 10) {
                         // 커스텀 네비바
-                        Text("개인 프로필")
-                            .font(.title3)
+                        Text("프로필")
+                            .font(.title2)
                             .foregroundStyle(Constants.Colors.textColor)
-                            .bold()
-                        //                        ProfileView()
-                        ProfileView(userData: $userData)
+                            .padding()
+
+                        MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
                             .padding(.top, 5)
+                            .padding(.bottom, 20)
                     }
                 }
-                .padding(.bottom, 30)
+                .padding(.bottom,20)
                 
                 // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
                 VStack(spacing: 8) {
                     ForEach(sections) { section in
-                        Text(section.title)
-                            .font(.caption)
-                            .foregroundColor(.gray)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.leading, 10)
                         VStack(spacing: 1) {
                             ForEach(section.items) { item in
                                 if item.title == "로그아웃" {
@@ -150,11 +156,12 @@ struct ProfileSettingView: View {
     
     @ViewBuilder
     private func viewFor(_ destination: SettingDestination) -> some View {
+        
         switch destination {
         case .profileChanging:
-            ProfileChangingView()
+            ProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
         case .groupSetting:
-            GroupListView(userData: $userData)
+            GroupListView(userData: viewModel.userData)
         case .createGroup:
             GroupCreatingView()
         case .notice:
