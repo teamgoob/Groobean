@@ -17,7 +17,6 @@ struct BoardDetailView: View {
     @State private var showingActionSheet = false
     @State private var showingEditView = false
     @State private var showingImageViewer: FullScreenImageViewer? = nil
-    @State private var isKeyboardVisible = false
 
     private let groupId: String = "TeamGroobean"
     
@@ -198,9 +197,6 @@ struct BoardDetailView: View {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             proxy.scrollTo("bottom", anchor: .bottom)
                         }
-                    },
-                    onKeyboardVisibilityChanged: { isVisible in
-                        isKeyboardVisible = isVisible
                     }
                 )
                 .padding(.horizontal, 16)
@@ -210,7 +206,7 @@ struct BoardDetailView: View {
                     .frame(height: 1)
                     .id("bottom")
             }
-            .padding(.bottom, isKeyboardVisible ? 0 : 80)
+            .padding(.bottom, 80)
         }
         }
         .background(Constants.Colors.backgroundColor)

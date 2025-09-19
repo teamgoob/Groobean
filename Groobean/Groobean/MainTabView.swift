@@ -44,6 +44,7 @@ struct MainTabView: View {
                     Spacer()
                     CustomFloatingTabView(selectedTab: $selectedTab)
                 }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
         }
     }

@@ -34,15 +34,13 @@ struct BoardCommentListView: View {
     private let groupId: String
     private let onCommentCountChanged: ((Int) -> Void)?
     private let scrollToBottom: (() -> Void)?
-    private let onKeyboardVisibilityChanged: ((Bool) -> Void)?
     
-    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil, onKeyboardVisibilityChanged: ((Bool) -> Void)? = nil) {
+    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
         self.postId = postId
         self.postOwnerUid = postOwnerUid
         self.groupId = groupId
         self.onCommentCountChanged = onCommentCountChanged
         self.scrollToBottom = scrollToBottom
-        self.onKeyboardVisibilityChanged = onKeyboardVisibilityChanged
     }
     
     var body: some View {
@@ -187,7 +185,6 @@ struct BoardCommentListView: View {
                                     .disableAutocorrection(true)
                                     .textInputAutocapitalization(.never)
                                     .onChange(of: isTextFieldFocused) { _, isFocused in
-                                        onKeyboardVisibilityChanged?(isFocused)
                                         if isFocused {
                                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                                 scrollToBottom?()
@@ -306,9 +303,6 @@ struct BoardCommentListView: View {
         commentText = ""
         selectedImages.removeAll()
         selectedPhotoItems.removeAll()
-        // 키보드 숨김
-        isTextFieldFocused = false
-        onKeyboardVisibilityChanged?(false)
     }
     
     // MARK: - 이미지 변환 및 압축
@@ -482,9 +476,6 @@ struct BoardCommentListView: View {
                 insertCommentAtCorrectPosition(uploadedComment)
                 commentText = ""
                 showingTextField = false
-                // 키보드 숨김
-                isTextFieldFocused = false
-                onKeyboardVisibilityChanged?(false)
                 // 이미지 초기화
                 selectedImages.removeAll()
                 selectedPhotoItems.removeAll()
