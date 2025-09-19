@@ -10,11 +10,18 @@ import UIKit
 class PhotoAttachmentManager {
     static let maxCount = 5
     static let maxSizeInBytes = 2 * 1024 * 1024
-    static let maxWidth: CGFloat = 1280
     static let thumbnailSize: CGFloat = 160      // 썸네일 정사각 크기
-    static let initialQuality: CGFloat = 0.7
-    static let minQuality: CGFloat = 0.1
-    static let qualityStep: CGFloat = 0.1
+    
+    // 최적화된 압축 설정
+    static let initialQuality: CGFloat = 0.8     // 80%로 상향 조정
+    static let minQuality: CGFloat = 0.25        // 25%로 상향 조정 (화질 보호)
+    static let qualitySteps: [CGFloat] = [0.8, 0.6, 0.4, 0.25]  // 4단계로 최적화
+    
+    // 스마트 리사이즈를 위한 동적 최대 너비 계산
+    static var optimalMaxWidth: CGFloat {
+        let screenWidth = UIScreen.main.bounds.width * UIScreen.main.scale
+        return min(screenWidth, 1080)  // 최대 1080px로 제한 (비용 절감)
+    }
 
 
     /// 첨부 이미지들을 리사이즈·압축 후 2MB 이내일 때만 유효
@@ -39,26 +46,24 @@ class PhotoAttachmentManager {
 
             // UIImage 변환 가능 시에만 리사이즈+압축 로직 수행
             if let originalImage = UIImage(data: att.originalData) {
-                // 2-1) 최대 너비에 맞춰 비율 유지 리사이즈
-                let resized = originalImage.resizeToFit(maxWidth: maxWidth) ?? originalImage
+                // 2-1) 스마트 리사이즈 - 디바이스에 최적화된 크기
+                let resized = originalImage.resizeToFit(maxWidth: optimalMaxWidth) ?? originalImage
 
-                // 2-2) 퀄리티 단계별 압축
-                var quality = initialQuality
-                while quality >= minQuality {
-                    if let jpeg = resized.jpegData(compressionQuality: quality),
-                       jpeg.count <= maxSizeInBytes {
-                        processedData = jpeg
-                        sizeOK = true
-                        break
+                // 2-2) 효율적인 품질 최적화 (이진 탐색 방식)
+                if let optimalData = findOptimalQuality(for: resized, maxSize: maxSizeInBytes) {
+                    processedData = optimalData
+                    sizeOK = true
+                } else {
+                    // 이진 탐색 실패 시 단계별 압축으로 폴백
+                    for quality in qualitySteps {
+                        if let jpeg = resized.jpegData(compressionQuality: quality),
+                           jpeg.count <= maxSizeInBytes {
+                            processedData = jpeg
+                            sizeOK = true
+                            break
+                        }
                     }
-                    quality -= qualityStep
                 }
-                // 최저 퀄리티(minQuality)로도 2MB 초과 시, 마지막 시도
-                if !sizeOK,
-                   let minJpeg = resized.jpegData(compressionQuality: minQuality) {
-                    processedData = minJpeg
-                }
-                sizeOK = (processedData.count <= maxSizeInBytes)
             }
 
             // 3) 썸네일 생성 (processedData 기준)
@@ -77,6 +82,35 @@ class PhotoAttachmentManager {
         }
 
         return results
+    }
+    
+    /// 이진 탐색 방식으로 최적 JPEG 품질을 찾아 데이터 반환
+    /// 처리 시간을 단축하고 최적의 품질/크기 균형점을 효율적으로 탐색
+    private static func findOptimalQuality(for image: UIImage, maxSize: Int) -> Data? {
+        var low: CGFloat = minQuality
+        var high: CGFloat = initialQuality
+        var bestData: Data? = nil
+        
+        // 이진 탐색으로 최적 품질 찾기 (최대 6-7번의 시도로 최적값 도출)
+        while high - low > 0.05 {
+            let mid = (low + high) / 2
+            
+            if let data = image.jpegData(compressionQuality: mid) {
+                if data.count <= maxSize {
+                    // 크기 조건을 만족하면 더 높은 품질 시도
+                    bestData = data
+                    low = mid
+                } else {
+                    // 크기 초과시 품질 낮춤
+                    high = mid
+                }
+            } else {
+                // JPEG 변환 실패시 품질 낮춤
+                high = mid
+            }
+        }
+        
+        return bestData
     }
 }
 

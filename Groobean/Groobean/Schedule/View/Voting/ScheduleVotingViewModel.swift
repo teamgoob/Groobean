@@ -14,7 +14,8 @@ final class ScheduleVotingViewModel: ObservableObject {
     
     // 24시간, 1시간 = 2칸(30분) 기준
     let hours: [Int] = Array(0..<24)
-    let quartersPerHour: Int = 2
+    let quartersPerHour: Int = VoteSlotConfig.segmentsPerHour   // ← 전역 설정 사용
+        
     
     // 시간 라벨 표시용 포맷 (오전/오후 h시)
     func labelForHour(_ hour: Int) -> String {
@@ -39,17 +40,17 @@ final class ScheduleVotingViewModel: ObservableObject {
         selected.contains(TimeSlot(hour: hour, quarter: quarter))
     }
     
-    // 특정 슬롯의 선형 인덱스 변환 (정렬/범위 계산용)
-    func linearIndex(of slot: TimeSlot) -> Int {
-        slot.hour * quartersPerHour + slot.quarter
-    }
+    // 특정 슬롯의 선형 인덱스 변환
+        func linearIndex(of slot: TimeSlot) -> Int {
+            slot.hour * VoteSlotConfig.segmentsPerHour + slot.quarter
+        }
     
     // 선형 인덱스에서 슬롯 복원
-    func slot(fromLinear index: Int) -> TimeSlot {
-        let h = index / quartersPerHour
-        let q = index % quartersPerHour
-        return TimeSlot(hour: h, quarter: q)
-    }
+        func slot(fromLinear index: Int) -> TimeSlot {
+            let h = index / VoteSlotConfig.segmentsPerHour
+            let q = index % VoteSlotConfig.segmentsPerHour
+            return TimeSlot(hour: h, quarter: q)
+        }
     
     // 선택 상태 강제 지정 (드래그 페인팅에 활용)
     func set(_ slot: TimeSlot, isSelected: Bool) {

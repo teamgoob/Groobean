@@ -1,5 +1,5 @@
 //
-//  PostListViewModel.swift
+//  BoardListViewModel.swift
 //  Groobean
 //
 //  Created by 문주성 on 7/24/25.
@@ -8,17 +8,56 @@
 import Foundation
 import Combine
 
+// MARK: - 게시판 리스트 뷰모델
+/**
+ * BoardListView의 데이터와 비즈니스 로직을 관리하는 ViewModel
+ * 
+ * 주요 책임:
+ * - 게시글 목록 데이터 관리 및 상태 추적
+ * - 카테고리별 게시글 필터링 로직
+ * - BoardManager와의 통신을 통한 데이터 CRUD
+ * - UI 상태 (로딩, 에러) 관리
+ * - 게시글 좋아요, 댓글 등 상호작용 처리
+ * 
+ * @MainActor 적용으로 UI 업데이트를 메인 스레드에서 안전하게 처리
+ */
 @MainActor
 class BoardListViewModel: ObservableObject {
-    @Published var posts: [PostModel] = []
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    @Published var showError = false
-    @Published var selectedCategories: Set<String> = ["일반", "공지사항"] // 다중 선택을 위한 Set
+    // MARK: - Published Properties (UI 바인딩용)
     
+    /// 현재 표시 중인 게시글 목록 (카테고리 필터 적용됨)
+    @Published var posts: [PostModel] = []
+    
+    /// 데이터 로딩 상태 (스피너 표시용)
+    @Published var isLoading = false
+    
+    /// 에러 메시지 내용
+    @Published var errorMessage: String?
+    
+    /// 에러 알림창 표시 여부
+    @Published var showError = false
+    
+    /// 사용자가 선택한 카테고리들 (다중 선택 지원)
+    /// 기본값: "일반", "공지사항" 카테고리가 선택된 상태로 시작
+    @Published var selectedCategories: Set<String> = ["일반", "공지사항"]
+    
+    // MARK: - Private Properties
+    
+    /// 현재 조회 중인 그룹 ID (게시글이 속한 그룹)
     private let groupId: String
+    
+    /// Combine 구독 관리용 (메모리 누수 방지)
     private var cancellables = Set<AnyCancellable>()
     
+    // MARK: - Initialization
+    
+    /**
+     * ViewModel 초기화
+     * 
+     * - Parameter groupId: 게시글을 조회할 그룹 ID (기본값: "TeamGroobean")
+     * 
+     * 초기화 시 자동으로 선택된 카테고리의 게시글들을 로드
+     */
     init(groupId: String = "TeamGroobean") {
         self.groupId = groupId
         loadPostsByCategories()

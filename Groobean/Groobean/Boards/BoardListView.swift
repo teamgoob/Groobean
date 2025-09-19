@@ -1,5 +1,5 @@
 //
-//  PostListView.swift
+//  BoardListView.swift  
 //  Groobean
 //
 //  Created by 문주성 on 7/24/25.
@@ -7,8 +7,27 @@
 
 import SwiftUI
 
+// MARK: - 게시판 리스트 뷰
+/**
+ * 그룹 내 게시글들을 카테고리별로 필터링하여 보여주는 메인 게시판 화면
+ * 
+ * 주요 기능:
+ * - 카테고리별 게시글 필터링 (공지사항, 자유게시판, 질문 등)
+ * - 게시글 목록 스크롤뷰 표시
+ * - 새 게시글 작성 버튼
+ * - 게시글 상세 화면으로의 네비게이션
+ * - 실시간 게시글 상태 업데이트
+ * 
+ * UI 구조:
+ * - 상단: 고정 헤더 (그룹 이름, 알림 버튼 등)
+ * - 중간: 카테고리 필터 버튼들
+ * - 하단: 게시글 리스트 (LazyVStack으로 성능 최적화)
+ */
 struct BoardListView: View {
+    /// 게시판 데이터 및 상태 관리를 담당하는 ViewModel
     @StateObject private var viewModel = BoardListViewModel()
+    
+    /// 상단 고정 헤더의 높이 (스크롤 시 겹침 방지용)
     private let headerHeight: CGFloat = 130
     
     var body: some View {

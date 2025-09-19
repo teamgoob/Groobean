@@ -101,27 +101,56 @@ struct GoalAchievementLeaderBoardView: View {
                                 }
                             }label: {
                                 HStack(spacing: 10) {
+//                                    if isPercentage {
+//                                        Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
+//                                            .fontWeight(.bold)
+////                                            .foregroundColor(Constants.Colors.textColor)
+//                                            .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+//                                        Text("|")
+//                                            .foregroundColor(.gray)
+//                                        Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
+//                                            .foregroundColor(.gray)
+//                                    } else {
+//                                        Text("완료: \(member.userProgress.completedItems.count)")
+//                                            .fontWeight(.bold)
+////                                            .foregroundColor(Constants.Colors.textColor)
+//                                            .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
+//                                        
+//                                        Text("|")
+//                                            .foregroundColor(.gray)
+//                                        Text("목표: \(viewModel.groupGoalInex + 1)")
+//                                            .foregroundColor(.gray)
+//                                    }
                                     if isPercentage {
-                                        Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
-                                            .fontWeight(.bold)
-//                                            .foregroundColor(Constants.Colors.textColor)
-                                            .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
-                                        Text("|")
-                                            .foregroundColor(.gray)
-                                        Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
-                                            .foregroundColor(.gray)
+                                        if viewModel.goal.groupGoal == nil {
+                                            Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
+                                                .fontWeight(.bold)
+                                                .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                        } else {
+                                            Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
+                                                .fontWeight(.bold)
+                                                .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                            Text("|")
+                                                .foregroundColor(.gray)
+                                            Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
+                                                .foregroundColor(.gray)
+                                        }
                                     } else {
-                                        Text("완료: \(member.userProgress.completedItems.count)")
-                                            .fontWeight(.bold)
-//                                            .foregroundColor(Constants.Colors.textColor)
-                                            .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
-                                        
-                                        Text("|")
-                                            .foregroundColor(.gray)
-                                        Text("목표: \(viewModel.groupGoalInex + 1)")
-                                            .foregroundColor(.gray)
+                                        if viewModel.goal.groupGoal == nil {
+                                            Text("완료: \(member.userProgress.completedItems.count)")
+                                                .fontWeight(.bold)
+                                                .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
+                                        } else {
+                                            Text("완료: \(member.userProgress.completedItems.count)")
+                                                .fontWeight(.bold)
+                                                .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
+                                            
+                                            Text("|")
+                                                .foregroundColor(.gray)
+                                            Text("목표: \(viewModel.groupGoalInex + 1)")
+                                                .foregroundColor(.gray)
+                                        }
                                     }
-                                    
                                 }
                             }
                         }

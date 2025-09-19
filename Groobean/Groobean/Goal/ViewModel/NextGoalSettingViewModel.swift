@@ -34,8 +34,14 @@ class NextGoalSettingViewModel {
     }
     
     func ChangeGroupGoal(itemId: String) {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-            goal.groupGoal = itemId
+        if goal.groupGoal == itemId {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                goal.groupGoal = nil
+            }
+        } else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                goal.groupGoal = itemId
+            }
         }
     }
     

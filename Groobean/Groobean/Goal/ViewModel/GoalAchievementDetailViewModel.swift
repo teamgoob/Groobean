@@ -29,6 +29,7 @@ class GoalAchievementDetailViewModel {
         self.goal = goal
         self.userProgressData = userProgressData
         self.copyProgressData = userProgressData
+        checkingGoalChaged()
     }
     
     // MARK: - 바뀐 값이 있는지 확인
@@ -69,7 +70,7 @@ class GoalAchievementDetailViewModel {
         }
     }
     
-    func deleteGoal(){
+    func deleteGoal() {
         // MARK: [Note] - 나중에 그룹 관리자인지 확인하는 메서드 필요
         // MARK: [Note] - 해당 골과 관련된 그룹원들의 진행도 도큐먼트 삭제 메서드 필요
         if 1 == 1 {
@@ -85,6 +86,28 @@ class GoalAchievementDetailViewModel {
                 print("골 삭제 완료 | 골 아이디 \(goal.id)")
             }
         }
+    }
+    
+    func checkingGoalChaged() {
+        var goalItemsArray: Array<String> = []
+        var deleteItemsArray: Array<String> = []
+        for i in goal.sectionItems {
+            for i in i.items {
+                goalItemsArray.append(i.id)
+            }
+        }
+        
+        for i in userProgressData.completedItems.indices {
+            if !goalItemsArray.contains(userProgressData.completedItems[i]) {
+                deleteItemsArray.append(userProgressData.completedItems[i])
+                userProgressData.completedItems.remove(at: i)
+            }
+        }
+        guard let userID = AuthManager.shared.currentUser?.uid else { return }
+        Task {
+            await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
+        }
+        dump(deleteItemsArray)
     }
     
 }

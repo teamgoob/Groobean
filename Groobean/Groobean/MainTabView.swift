@@ -36,11 +36,11 @@ struct MainTabView: View {
                 .tabItem {
                     Image(systemName: "calendar.badge.clock")
                 }
-//            // 프로필 / 설정 탭
-//            ProfileSettingView()
-//                .tabItem {
-//                    Image(systemName: "person.crop.circle")
-//                }
+            // 프로필 / 설정 탭
+            ProfileSettingView()
+                .tabItem {
+                    Image(systemName: "person.crop.circle")
+                }
         }
     }
 }
