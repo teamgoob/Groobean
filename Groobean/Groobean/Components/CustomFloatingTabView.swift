@@ -30,13 +30,17 @@ struct CustomFloatingTabView: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding()
         .background(Color.black.opacity(0.8))
         .cornerRadius(30)
         .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
-        .padding(.horizontal, 20)
-        .padding(.bottom, -12)
+        //        .padding(.horizontal, 16)
+        //        .padding(.vertical, 12)
+        //        .background(Color.black.opacity(0.8))
+        //        .cornerRadius(30)
+        //        .shadow(color: .black.opacity(0.3), radius: 10, x: 0, y: 5)
+        //        .padding(.horizontal, 20)
+        //        .padding(.bottom, -12)
     }
 }
 
