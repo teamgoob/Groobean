@@ -206,6 +206,7 @@ struct BoardDetailView: View {
                     .frame(height: 1)
                     .id("bottom")
             }
+            .padding(.bottom, 80)
         }
         }
         .background(Constants.Colors.backgroundColor)
