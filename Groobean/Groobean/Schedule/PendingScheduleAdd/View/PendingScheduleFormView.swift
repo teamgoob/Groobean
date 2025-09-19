@@ -64,6 +64,7 @@ struct PendingScheduleFormView: View {
             }
         }
         .padding(.bottom,100)
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

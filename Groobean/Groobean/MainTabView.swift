@@ -12,10 +12,10 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             // 그룹 대시보드 탭
-            GroupHomeView()
-                .tabItem {
-                    Image(systemName: "house")
-                }
+//            GroupHomeView()
+//                .tabItem {
+//                    Image(systemName: "house")
+//                }
             // 공지 / 게시글 탭
             BoardListView()
                 .tabItem {
