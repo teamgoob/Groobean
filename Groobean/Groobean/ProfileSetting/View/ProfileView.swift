@@ -179,7 +179,7 @@ struct ProfileView: View {
                                         )
                                 } else {
                                     TextEditor(text: $viewModel.newBio)
-                                        .frame(minHeight: 25)
+                                        .frame(minHeight: 28)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(maxHeight: .infinity)
                                         .padding(5)
