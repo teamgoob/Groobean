@@ -170,7 +170,7 @@ struct ProfileView: View {
                                         .frame(minHeight: 25)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(maxHeight: .infinity)
-                                        .foregroundStyle(Constants.Colors.lightGrayColor.opacity(0.4))
+                                        .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
                                         .padding(10)
                                         .padding(.horizontal, 5)
                                         .overlay(
@@ -179,7 +179,7 @@ struct ProfileView: View {
                                         )
                                 } else {
                                     TextEditor(text: $viewModel.newBio)
-                                        .frame(minHeight: 20)
+                                        .frame(minHeight: 25)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(maxHeight: .infinity)
                                         .padding(5)
@@ -228,26 +228,27 @@ struct ProfileView: View {
                             Text("변경사항이 저장되지 않았습니다.")
                         }
                     }
-                    
-                    if viewModel.checkChangeValue {
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button {
-                                UIApplication.shared.hideKeyboard()
-                                Task{
-                                    withAnimation(.default){
-                                        showWaitingView = true
-                                        
-                                    }
-                                    await viewModel.updateUserDatawithFirebase()
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    if viewModel.isMyProfile == .notMyProfile {
+                        if viewModel.checkChangeValue {
+                            ToolbarItem(placement: .navigationBarTrailing) {
+                                Button {
+                                    UIApplication.shared.hideKeyboard()
+                                    Task{
                                         withAnimation(.default){
-                                            showWaitingView = false
+                                            showWaitingView = true
+                                            
+                                        }
+                                        await viewModel.updateUserDatawithFirebase()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                            withAnimation(.default){
+                                                showWaitingView = false
+                                            }
                                         }
                                     }
+                                } label: {
+                                    Text("저장")
+                                        .foregroundStyle(Constants.Colors.textColor)
                                 }
-                            } label: {
-                                Text("저장")
-                                    .foregroundStyle(Constants.Colors.textColor)
                             }
                         }
                     }
