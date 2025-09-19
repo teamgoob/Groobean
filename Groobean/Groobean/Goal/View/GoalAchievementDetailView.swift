@@ -65,6 +65,7 @@ struct GoalAchievementDetailView: View {
                 .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
             }
             .padding(.horizontal)
+            .padding(.bottom, 110)
         }
         .background(EnableSwipeBack())  
         .navigationBarBackButtonHidden(true)
@@ -185,7 +186,7 @@ struct GoalAchievementDetailView: View {
                         Image(systemName: "ellipsis")
                             .foregroundStyle(Color(.black))
                             .rotationEffect(.degrees(90))
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.system(size: 14))
                             .frame(width: 36, height: 36)          // 터치 영역
                             .contentShape(Rectangle())
                             .accessibilityLabel("메뉴")             // 접근성 라벨
