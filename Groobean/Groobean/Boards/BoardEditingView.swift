@@ -154,10 +154,10 @@ struct BoardEditingView: View {
                 .frame(minHeight: 200)
                 .padding(8)
                 .background(Constants.Colors.backgroundColor)
-                .cornerRadius(8)
+                .cornerRadius(Constants.CornerRadius.smallButton)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Constants.Colors.lightGrayColor.opacity(0.3), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton)
+                        .stroke(Constants.Colors.lightGrayColor.opacity(0.3), lineWidth: Constants.Sizes.borderLineWidth)
                 )
                 .font(.body)
                 .foregroundColor(Constants.Colors.textColor)
@@ -205,7 +205,7 @@ struct BoardEditingView: View {
                     .padding()
                     .frame(maxWidth: .infinity)
                     .background(Constants.Colors.lightGrayColor.opacity(0.3))
-                    .cornerRadius(8)
+                    .cornerRadius(Constants.CornerRadius.smallButton)
                 }
                 .disabled(viewModel.isCompressing || viewModel.isPosting)
             } else {
@@ -291,11 +291,11 @@ struct CategoryButton: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(
-                isSelected ? 
-                (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
+                isSelected ?
+                (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) :
                 Constants.Colors.lightGrayColor.opacity(0.3)
             )
-            .cornerRadius(16)
+            .cornerRadius(Constants.CornerRadius.longButton)
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -324,14 +324,14 @@ struct ImageSelectionGridView: View {
                         }
                         .frame(width: 80, height: 80)
                         .clipped()
-                        .cornerRadius(8)
+                        .cornerRadius(Constants.CornerRadius.smallButton)
                         
                         Button(action: {
                             existingImages.remove(at: index)
                         }) {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.red)
-                                .background(Color.white.clipShape(Circle()))
+                                .foregroundColor(Constants.Colors.redColor)
+                                .background(Constants.Colors.backgroundColor.clipShape(Circle()))
                                 .font(.title3)
                         }
                         .disabled(isDisabled)
@@ -356,8 +356,8 @@ struct ImageSelectionGridView: View {
                             }
                         }) {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.red)
-                                .background(Color.white.clipShape(Circle()))
+                                .foregroundColor(Constants.Colors.redColor)
+                                .background(Constants.Colors.backgroundColor.clipShape(Circle()))
                                 .font(.title3)
                         }
                         .disabled(isDisabled)
@@ -377,7 +377,7 @@ struct ImageSelectionGridView: View {
                         .foregroundColor(isDisabled ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
                         .frame(width: 80, height: 80)
                         .background(Constants.Colors.lightGrayColor.opacity(0.3))
-                        .cornerRadius(8)
+                        .cornerRadius(Constants.CornerRadius.smallButton)
                     }
                     .disabled(isDisabled)
                 }
