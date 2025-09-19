@@ -8,12 +8,7 @@
 import SwiftUI
 
 struct NoticeSettingView: View {
-    @State private var isAllNotificationEnabled = false
-    @State private var isGroupInviteEnabled = false
-    @State private var isCommentEnabled = false
-    @State private var isNewPostEnabled = false
-    @State private var isScheduleCreationEnabled = false
-    @State private var isScheduleConfirmationEnabled = false
+    @StateObject private var notificationManager = NotificationManager()
 
     var body: some View {
         NavigationStack {
@@ -48,19 +43,17 @@ struct NoticeSettingView: View {
 
                             Spacer()
 
-                            Toggle("", isOn: $isAllNotificationEnabled)
-                                .toggleStyle(SwitchToggleStyle())
-                                .scaleEffect(0.9)
-                                .onChange(of: isAllNotificationEnabled) { _, newValue in
-                                    if !newValue {
-                                        // 전체 알림이 꺼지면 모든 개별 알림도 끄기
-                                        isGroupInviteEnabled = false
-                                        isCommentEnabled = false
-                                        isNewPostEnabled = false
-                                        isScheduleCreationEnabled = false
-                                        isScheduleConfirmationEnabled = false
+                            Toggle("", isOn: Binding(
+                                get: { notificationManager.settings.isAllEnabled },
+                                set: { _ in
+                                    Task {
+                                        await notificationManager.toggleAllNotifications()
                                     }
                                 }
+                            ))
+                            .toggleStyle(SwitchToggleStyle())
+                            .scaleEffect(0.9)
+                            .disabled(notificationManager.isLoading)
                         }
                         .padding()
                         .background(Constants.Colors.backgroundColor)
@@ -73,7 +66,7 @@ struct NoticeSettingView: View {
                     .padding(.bottom, 20)
 
                     // 개별 알림 설정 (전체 알림이 켜져있을 때만 표시)
-                    if isAllNotificationEnabled {
+                    if notificationManager.settings.isAllEnabled {
                         Text("세부 알림 설정")
                             .font(.caption)
                             .foregroundColor(.gray)
@@ -82,35 +75,17 @@ struct NoticeSettingView: View {
                             .padding(.leading, 10)
 
                         VStack(spacing: 1) {
-                            // 그룹 초대 알림
-                            NotificationToggleRow(
-                                title: "그룹 초대 알림",
-                                isEnabled: $isGroupInviteEnabled
-                            )
-
-                            // 댓글 알림
-                            NotificationToggleRow(
-                                title: "댓글 알림",
-                                isEnabled: $isCommentEnabled
-                            )
-
-                            // 새글 알림
-                            NotificationToggleRow(
-                                title: "새글 알림",
-                                isEnabled: $isNewPostEnabled
-                            )
-
-                            // 조율일정생성알림
-                            NotificationToggleRow(
-                                title: "조율일정 생성 알림",
-                                isEnabled: $isScheduleCreationEnabled
-                            )
-
-                            // 일정확정알림
-                            NotificationToggleRow(
-                                title: "일정 확정 알림",
-                                isEnabled: $isScheduleConfirmationEnabled
-                            )
+                            ForEach(AppNotificationType.allCases, id: \.self) { type in
+                                NotificationToggleRow(
+                                    title: type.displayName,
+                                    isEnabled: Binding(
+                                        get: { notificationManager.isEnabled(for: type) },
+                                        set: { _ in
+                                            notificationManager.toggleNotification(for: type)
+                                        }
+                                    )
+                                )
+                            }
                         }
                         .background(Color(UIColor.systemGray5))
                         .cornerRadius(10)
@@ -118,13 +93,26 @@ struct NoticeSettingView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5), style: StrokeStyle(lineWidth: 1)))
                         .padding(.horizontal)
                         .padding(.bottom, 20)
-                        .animation(.easeInOut(duration: 0.3), value: isAllNotificationEnabled)
+                        .animation(.easeInOut(duration: 0.3), value: notificationManager.settings.isAllEnabled)
                     }
                 }
                 .padding(.bottom, 100)
             }
         }
         .tint(.black)
+        .alert("알림 권한 필요", isPresented: $notificationManager.showPermissionAlert) {
+            Button("설정으로 이동") {
+                notificationManager.openSettings()
+            }
+            Button("취소", role: .cancel) { }
+        } message: {
+            Text(notificationManager.permissionMessage)
+        }
+        .onAppear {
+            Task {
+                await notificationManager.refreshPermissionStatus()
+            }
+        }
     }
 }
 
