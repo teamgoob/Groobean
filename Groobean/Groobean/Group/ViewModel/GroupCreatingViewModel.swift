@@ -19,8 +19,6 @@ final class GroupCreatingViewModel {
     let nameLengthLimit = 15
     // 그룹 설명 글자 수 제한
     let descriptionLengthLimit = 60
-    // 그룹 생성 토스트 메세지 표시 여부
-    var showToastSuccessful: Bool = false
     // 그룹 생성 불가 토스트 메세지 표시 여부
     var showToastDisabled: Bool = false
     

@@ -11,7 +11,6 @@ import SwiftUI
 // 원하는 뷰에 그룹 선택 메뉴 버튼을 추가하고, 버튼 선택 시 그룹 선택 메뉴 표시
 struct GroupSelectingMenuView<Content: View>: View {
     @State var viewModel = GroupSelectingMenuViewModel()
-    @State var showMenu = false
     let content: Content
     
     init(@ViewBuilder at content: () -> Content) {
@@ -28,9 +27,7 @@ struct GroupSelectingMenuView<Content: View>: View {
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
                                 Button {
-                                    withAnimation {
-                                        showMenu.toggle()
-                                    }
+                                    viewModel.showMenuToggle()
                                 } label: {
                                     Image(systemName: "list.bullet")
                                         .foregroundColor(Constants.Colors.tintColor)
@@ -41,17 +38,15 @@ struct GroupSelectingMenuView<Content: View>: View {
                 
                 // 회색 화면 추가
                 // 회색 부분 터치 시 메뉴 닫음
-                if showMenu {
+                if viewModel.showMenu {
                     Color.black.opacity(0.3)
                         .onTapGesture {
-                            withAnimation {
-                                showMenu = false
-                            }
+                            viewModel.showMenuOff()
                         }
                 }
                 
                 // 그룹 선택 메뉴 화면
-                if showMenu {
+                if viewModel.showMenu {
                     VStack {
                         // 그룹 목록
                         ScrollView {
@@ -61,28 +56,28 @@ struct GroupSelectingMenuView<Content: View>: View {
                                     Task {
                                         await viewModel.changeSelectedGroupId(to: listData.id)
                                         // 현재 표시 중인 메뉴 닫기
-                                        withAnimation {
-                                            showMenu = false
-                                        }
+                                        viewModel.showMenuOff()
                                     }
                                 } label: {
-                                    GroupSelectingCellView(cellData: listData, showMenu: $showMenu)
+                                    GroupSelectingCellView(cellData: listData, showMenu: $viewModel.showMenu)
                                 }
                             }
                             
                             // 새 그룹 생성 버튼
                             NavigationLink {
-                                // 그룹 생성 완료 시 그룹 목록을 다시 불러오도록 구현
+                                // 그룹 생성 완료 시 클로저 수행
                                 GroupCreatingView {
                                     Task {
+                                        // 그룹 생성 완료 토스트 메세지 띄우기
+                                        viewModel.showToastMessage()
+                                        
+                                        // 그룹 목록 다시 불러오기
                                         await viewModel.loadGroupDataList()
                                     }
                                 }
                                 // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                     .onAppear {
-                                        withAnimation {
-                                            showMenu = false
-                                        }
+                                        viewModel.showMenuOff()
                                     }
                             } label: {
                                 Spacer()
@@ -104,6 +99,12 @@ struct GroupSelectingMenuView<Content: View>: View {
             // 뷰를 처음 로드할 때 그룹 목록 불러오기
             await viewModel.loadGroupDataList()
         }
+        // 다른 탭으로 전환하여 뷰가 사라질 때 사이드 메뉴 닫기
+        .onDisappear {
+            viewModel.showMenuOff()
+        }
+        // 그룹 생성 완료 토스트 메세지
+        .toastMessage(isPresented: $viewModel.showToast, message: "그룹 생성 완료")
     }
 }
 

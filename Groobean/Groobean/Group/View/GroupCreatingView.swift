@@ -82,10 +82,6 @@ struct GroupCreatingView: View {
                             viewModel.showToastDisabled = true
                         }
                     } else {
-                        // 그룹 생성 완료 토스트 메세지 출력
-                        withAnimation {
-                            viewModel.showToastSuccessful = true
-                        }
                         // 그룹 생성 및 해당 그룹 메인 탭 뷰로 이동
                         await viewModel.createGroup()
                         // 클로저를 전달 받은 경우 그룹 생성 완료 후 수행
@@ -102,8 +98,6 @@ struct GroupCreatingView: View {
         .padding(.vertical)
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
-        // 그룹 생성 완료 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToastSuccessful, message: "그룹 생성 완료")
         // 그룹 이름 입력 필요 토스트 메세지
         .toastMessage(isPresented: $viewModel.showToastDisabled, message: "그룹 이름을 입력해주세요")
     }
