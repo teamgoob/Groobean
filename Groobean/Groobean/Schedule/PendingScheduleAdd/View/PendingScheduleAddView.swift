@@ -89,5 +89,7 @@ struct PendingScheduleAddView: View {
             .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
         }
+        .toolbar(.hidden, for: .tabBar)
     }
+    
 }
