@@ -10,7 +10,6 @@ import FirebaseFirestore
 
 // MARK: - AttendanceManager 클래스
 // 출석 정보 저장 및 불러오기 메서드 관리
-@Observable
 final class AttendanceManager {
     // 싱글톤 구현
     static let shared = AttendanceManager()

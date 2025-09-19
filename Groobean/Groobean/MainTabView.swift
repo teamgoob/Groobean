@@ -12,17 +12,22 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             // 그룹 대시보드 탭
-//            GroupHomeView()
-//                .tabItem {
-//                    Image(systemName: "house")
-//                }
+            GroupSelectingMenuView {
+                GroupHomeView()
+            }
+                .tabItem {
+                    Image(systemName: "house")
+                }
+
             // 공지 / 게시글 탭
             BoardListView()
                 .tabItem {
                     Image(systemName: "clipboard")
                 }
             // 출석 탭
-            AttendanceView()
+            GroupSelectingMenuView {
+                AttendanceView()
+            }
                 .tabItem {
                     Image(systemName: "checkmark.circle")
                 }
@@ -41,6 +46,12 @@ struct MainTabView: View {
                 .tabItem {
                     Image(systemName: "person.crop.circle")
                 }
+        }
+        .task {
+            // 사용자가 속한 그룹이 있지만, 선택한 그룹이 없는 경우 그룹 목록의 첫 번째 그룹을 선택
+            await GroupManager.shared.selectFirstGroupForCurrentGroup()
+            // 현재 선택한 그룹의 정보를 불러오기
+            await GroupManager.shared.loadCurrentGroupData()
         }
     }
 }

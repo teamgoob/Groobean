@@ -16,8 +16,20 @@ struct ContentView: View {
             // 로그인 상태 확인 중에 표시
             LoginCheckingView()
         case true:
-            // 로그인 성공 시 그룹 대시보드로 이동
-            MainTabView()
+            if let currentUserData = AuthManager.shared.currentUserData {
+                switch currentUserData.groupIds.isEmpty {
+                case true:
+                    // 사용자가 속한 그룹이 없는 경우
+                    NoGroupView()
+                case false:
+                    // 사용자가 속한 그룹이 있는 경우
+                    MainTabView()
+                }
+            }
+            else {
+                // 사용자 정보를 불러오지 못한 경우 다시 로그인
+                LoginSelectingView()
+            }
         case false:
             // 로그인 / 회원가입 선택 화면
             LoginSelectingView()

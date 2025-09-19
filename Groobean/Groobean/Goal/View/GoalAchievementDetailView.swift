@@ -62,7 +62,7 @@ struct GoalAchievementDetailView: View {
                     }
                 }
                 .padding()
-                .overlay(RoundedRectangle(cornerRadius: 17).stroke(Constants.Colors.primaryColor, lineWidth: 5))
+                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
             }
             .padding(.horizontal)
         }
@@ -74,7 +74,7 @@ struct GoalAchievementDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        if viewModel.isDataChanged() {
+                        if viewModel.isDataChangedValue {
                             showAlert = true
                         } else {
                             dismiss()
@@ -95,7 +95,6 @@ struct GoalAchievementDetailView: View {
                         }
                         Button("저장", role: .cancel) {
                             viewModel.updateUserProgressData()
-                            updateUserProgressData()
                             dismiss()
                         }
                     } message: {
@@ -117,14 +116,14 @@ struct GoalAchievementDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 // 개인 진도 업데이트
                 Button {
-                    viewModel.updateUserProgressData()
-                    } label: {
-                        Text("저장")
-                            .foregroundStyle(viewModel.isDataChangedValue ? Color(.red) : Color(.black))
-                            .fontWeight(viewModel.isDataChangedValue ? .bold : .light) // 아이콘 크기
-                            .frame(width: 36, height: 36)               // 터치 영역 확보
-                            .contentShape(Rectangle())                  // 탭 인식 영역 확장
-                            .accessibilityLabel("저장하기")              // 접근성 라벨
+                        viewModel.updateUserProgressData()
+                } label: {
+                    Text("저장")
+                        .foregroundStyle(viewModel.isDataChangedValue ? Color(.red) : Color(Constants.Colors.textColor))
+                        .fontWeight(viewModel.isDataChangedValue ? .bold : .light) // 아이콘 크기
+                        .frame(width: 36, height: 36)               // 터치 영역 확보
+                        .contentShape(Rectangle())                  // 탭 인식 영역 확장
+                        .accessibilityLabel("저장하기")              // 접근성 라벨
                 }
             }
             
@@ -215,7 +214,7 @@ struct GoalAchievementDetailView: View {
 }
 
 #Preview {
-    GoalAchievementDetailView(viewModel: GoalAchievementDetailViewModel(goal: Goal.goalDummy1, userProgressData: UserGoalProgressModel.dummy1), updateUserProgressData: GoalListViewModel().updateUserProgressAfterfunc, updateGoalData: GoalListViewModel().afterGoalUpdate)
+    GoalAchievementDetailView(viewModel: GoalAchievementDetailViewModel(goal: Goal.goalDummy1, userProgressData: .constant(UserGoalProgressModel.dummy1)), updateUserProgressData: GoalListViewModel().updateUserProgressAfterfunc, updateGoalData: GoalListViewModel().afterGoalUpdate)
 }
 
  
