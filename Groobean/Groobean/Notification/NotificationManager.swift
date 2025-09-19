@@ -74,6 +74,10 @@ class NotificationManager: ObservableObject {
             if hasPermission {
                 settings.isAllEnabled = true
                 saveSettings()
+
+                // 서버에 설정 동기화 및 Push Notification 등록
+                await syncSettingsToServer()
+                await registerForPushNotifications()
             } else {
                 settings.isAllEnabled = false
                 showPermissionDeniedAlert()
@@ -83,6 +87,9 @@ class NotificationManager: ObservableObject {
             settings.isAllEnabled = false
             disableAllIndividualNotifications()
             saveSettings()
+
+            // 서버에 설정 동기화
+            await syncSettingsToServer()
         }
     }
 
@@ -103,6 +110,11 @@ class NotificationManager: ObservableObject {
         }
 
         saveSettings()
+
+        // 서버에 설정 동기화
+        Task {
+            await syncSettingsToServer()
+        }
     }
 
     func isEnabled(for type: AppNotificationType) -> Bool {
@@ -195,6 +207,20 @@ class NotificationManager: ObservableObject {
         print("✅ 알림 설정 로드 완료")
     }
 
+    // MARK: - Server Sync Methods
+    private func syncSettingsToServer() async {
+        guard let userId = AuthManager.shared.currentUser?.uid else {
+            print("❌ 로그인되지 않아 설정 동기화 불가")
+            return
+        }
+
+        await PushNotificationService.shared.syncNotificationSettings(settings)
+    }
+
+    private func registerForPushNotifications() async {
+        await PushNotificationService.shared.registerForPushNotifications()
+    }
+
     // MARK: - Utility Methods
     func refreshPermissionStatus() async {
         let status = await checkAuthorizationStatus()
@@ -203,6 +229,30 @@ class NotificationManager: ObservableObject {
             settings.isAllEnabled = false
             disableAllIndividualNotifications()
             saveSettings()
+            await syncSettingsToServer()
         }
+    }
+
+    /// 서버에서 설정 로드 (로그인 시 호출)
+    func loadSettingsFromServer() async {
+        guard let userId = AuthManager.shared.currentUser?.uid else { return }
+
+        do {
+            let serverSettings = try await NotificationAPI.shared.fetchNotificationSettings(userId: userId)
+            settings = serverSettings
+            saveSettings()
+            print("✅ 서버에서 알림 설정 로드 완료")
+        } catch {
+            print("❌ 서버 설정 로드 실패: \(error)")
+        }
+    }
+
+    /// 로그아웃 시 푸시 토큰 해제
+    func handleLogout() async {
+        await PushNotificationService.shared.unregisterToken()
+
+        // 로컬 설정 초기화
+        settings = NotificationSettings()
+        saveSettings()
     }
 }
