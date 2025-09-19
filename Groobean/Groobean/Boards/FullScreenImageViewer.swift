@@ -72,7 +72,7 @@ struct FullScreenImageViewer: View, Identifiable {
     let selectedImageUrl: String
     /// 뷰어 설정
     let configuration: ImageViewerConfiguration
-    
+
     /// 현재 표시 중인 이미지 인덱스
     @State private var currentImageIndex: Int
     /// 이미지 확대/축소 배율
@@ -124,11 +124,11 @@ struct FullScreenImageViewer: View, Identifiable {
                     Text("저장했습니다.")
                         .font(.body)
                         .fontWeight(.medium)
-                        .foregroundColor(.white)
+                        .foregroundColor(Constants.Colors.backgroundColor)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 12)
-                        .background(Color.black.opacity(0.7))
-                        .cornerRadius(10)
+                        .background(Constants.Colors.textColor.opacity(0.8))
+                        .cornerRadius(Constants.CornerRadius.smallButton)
                         .transition(.opacity)
                     Spacer()
                         .frame(height: 150)
@@ -187,7 +187,7 @@ struct FullScreenImageViewer: View, Identifiable {
                     Image(systemName: "xmark")
                         .font(.title2)
                         .fontWeight(.medium)
-                        .foregroundColor(.white)
+                        .foregroundColor(Constants.Colors.backgroundColor)
                         .frame(width: 44, height: 44)
                 }
             }
@@ -199,7 +199,7 @@ struct FullScreenImageViewer: View, Identifiable {
                 Text("\(currentImageIndex + 1) / \(imageUrls.count)")
                     .font(.body)
                     .fontWeight(.medium)
-                    .foregroundColor(.white)
+                    .foregroundColor(Constants.Colors.backgroundColor)
                     .padding(.top, 4)
             }
             
@@ -214,9 +214,9 @@ struct FullScreenImageViewer: View, Identifiable {
                     Image(systemName: "arrow.down.to.line")
                         .font(.title2)
                         .fontWeight(.medium)
-                        .foregroundColor(.white)
+                        .foregroundColor(Constants.Colors.backgroundColor)
                         .frame(width: 44, height: 44)
-                        .background(Color.black.opacity(0.3))
+                        .background(Constants.Colors.textColor.opacity(0.3))
                         .clipShape(Circle())
                 }
                 .disabled(isDownloadingForSave)
@@ -231,9 +231,9 @@ struct FullScreenImageViewer: View, Identifiable {
                         Image(systemName: "square.and.arrow.up")
                             .font(.title2)
                             .fontWeight(.medium)
-                            .foregroundColor(.white)
+                            .foregroundColor(Constants.Colors.backgroundColor)
                             .frame(width: 44, height: 44)
-                            .background(Color.black.opacity(0.3))
+                            .background(Constants.Colors.textColor.opacity(0.3))
                             .clipShape(Circle())
                     }
                     .disabled(isDownloadingImage)
