@@ -55,7 +55,7 @@ struct BoardCommentListCellView: View {
                             if isPostAuthor {
                                 Text("작성자")
                                     .font(.caption2)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Constants.Colors.backgroundColor)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Constants.Colors.redColor)
@@ -88,7 +88,7 @@ struct BoardCommentListCellView: View {
                                             Rectangle()
                                                 .fill(Constants.Colors.lightGrayColor.opacity(0.3))
                                                 .frame(width: 120, height: 120)
-                                                .cornerRadius(8)
+                                                .cornerRadius(Constants.CornerRadius.smallButton)
                                                 .overlay(
                                                     ProgressView()
                                                         .progressViewStyle(CircularProgressViewStyle())
@@ -99,7 +99,7 @@ struct BoardCommentListCellView: View {
                                         .aspectRatio(contentMode: .fill)
                                         .frame(width: 120, height: 120)
                                         .clipped()
-                                        .cornerRadius(8)
+                                        .cornerRadius(Constants.CornerRadius.smallButton)
                                         .onTapGesture {
                                             showingImageViewer = FullScreenImageViewer(
                                                 imageUrls: thread.imageUrls ?? [],
