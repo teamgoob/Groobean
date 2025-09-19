@@ -18,7 +18,9 @@ struct MainTabView: View {
             Group {
                 switch selectedTab {
                 case 0:
-                    AttendanceView()  // 출석
+                    GroupSelectingMenuView {
+                        AttendanceView()  // 출석
+                    }
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 1:
                     BoardListView()   // 게시판
