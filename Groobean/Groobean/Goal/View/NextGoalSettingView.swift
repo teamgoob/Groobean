@@ -73,7 +73,7 @@ struct NextGoalSettingView: View {
                         }
                     } label: {
                         Image(systemName: "chevron.left")
-                            .foregroundStyle(Color(.black))
+                            .foregroundStyle(Constants.Colors.textColor)
                             .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장
@@ -111,7 +111,7 @@ struct NextGoalSettingView: View {
                     viewModel.updateGoal()
                     } label: {
                         Text("저장")
-                            .foregroundStyle(viewModel.isDataChangedValue ? Color(.red) : Color(.black))
+                            .foregroundStyle(viewModel.isDataChangedValue ? Color(Constants.Colors.redColor) : Color(Constants.Colors.textColor))
                             .fontWeight(viewModel.isDataChangedValue ? .bold : .light) // 아이콘 크기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장

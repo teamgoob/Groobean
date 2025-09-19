@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct GroupListView: View {
-    @Binding var userData: UserData
+    @Binding var userData: UserData?
     
     var body: some View {
         ScrollView {
@@ -18,27 +18,29 @@ struct GroupListView: View {
                 .padding(.horizontal)
             VStack {
                 // MARK: TestCode - 더미데이터에서 그룹 아이디로 그룹 리스트 구현 테스트
-               ForEach(userData.groupIds, id: \.self) { groupId in
-                   Button {
-                       
-                   } label: {
-                       HStack {
-                           if let groupInfo = GroupData.dummys[groupId] {
-                               Text(groupInfo.name)
-                                   .foregroundStyle(Constants.Colors.textColor)
-                               Spacer()
-                               if userData.id == groupInfo.ownerId {
-                                   Text("관리자")
-                                       .foregroundStyle(Constants.Colors.textColor)
-                               } else {
-                                   Text("그룹원")
-                                       .foregroundStyle(Constants.Colors.textColor)
-                               }
-                           }
-                       }
-                       .background(Constants.Colors.backgroundColor)
-                   }
+            if let userData = userData {
+                ForEach(userData.groupIds, id: \.self) { groupId in
+                    Button {
+                        
+                    } label: {
+                        HStack {
+                            if let groupInfo = GroupData.dummys[groupId] {
+                                Text(groupInfo.name)
+                                    .foregroundStyle(Constants.Colors.textColor)
+                                Spacer()
+                                if userData.id == groupInfo.ownerId {
+                                    Text("관리자")
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                } else {
+                                    Text("그룹원")
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                }
+                            }
+                        }
+                        .background(Constants.Colors.backgroundColor)
+                    }
 
+                 }
                 }
             }
             .padding(20)

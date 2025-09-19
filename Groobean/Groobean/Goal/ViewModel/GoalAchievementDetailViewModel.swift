@@ -13,33 +13,33 @@ class GoalAchievementDetailViewModel {
     var goal: Goal
     var userProgressData: UserGoalProgressModel {
         didSet {
-            self.isDataChangedValue = isDataChanged()
+            isDataChanged()
         }
     }
-    var copyProgressData: UserGoalProgressModel{
+    var copyProgressData: Binding<UserGoalProgressModel>{
         didSet {
-            self.isDataChangedValue = isDataChanged()
+            isDataChanged()
         }
     }
     
     var isDataChangedValue: Bool = false
     
     var showDeleteAlert = false
-    init(goal: Goal, userProgressData: UserGoalProgressModel) {
+    init(goal: Goal, userProgressData: Binding<UserGoalProgressModel>) {
         self.goal = goal
-        self.userProgressData = userProgressData
+        self.userProgressData = userProgressData.wrappedValue
         self.copyProgressData = userProgressData
         checkingGoalChaged()
     }
     
     // MARK: - 바뀐 값이 있는지 확인
-    func isDataChanged() -> Bool {
+    func isDataChanged() {
         // 바뀐 값이 있으면 true
-        return copyProgressData != userProgressData
+        self.isDataChangedValue = copyProgressData.wrappedValue != userProgressData
     }
     
     // MARK: - 바뀐 값을 저장하지 않고 POP하기 전에 실행하는 메서드
-    func cancelChangesUserProgressData() { userProgressData = copyProgressData }
+    func cancelChangesUserProgressData() { userProgressData = copyProgressData.wrappedValue }
     
     
     // MARK: - 수강한 목차를 체크하거나 취소했을 때 동작
@@ -61,11 +61,13 @@ class GoalAchievementDetailViewModel {
     
     // MARK: - 저장을 누르면 firestore에 있는 정보를 업데이트
     func updateUserProgressData() {
-        if isDataChanged() { // 바뀐게 있는 경우만
+        isDataChanged()
+        if self.isDataChangedValue { // 바뀐게 있는 경우만
             guard let userID = AuthManager.shared.currentUser?.uid else { return }
             Task {
                 await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
-                self.copyProgressData = self.userProgressData 
+                self.copyProgressData.wrappedValue = self.userProgressData
+                isDataChanged()
             }
         }
     }
@@ -107,7 +109,6 @@ class GoalAchievementDetailViewModel {
         Task {
             await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
         }
-        dump(deleteItemsArray)
     }
     
 }

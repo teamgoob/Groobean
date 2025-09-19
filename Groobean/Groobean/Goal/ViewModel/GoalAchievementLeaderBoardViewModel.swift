@@ -35,7 +35,7 @@ class GoalAchievementLeaderBoardViewModel {
     var rankData: [GoalRankedMemberModel] = []
     
     var groupGoalPercentage: Double = 0.0
-    var groupGoalInex: Int = 0
+    var groupGoalIndex: Int = 0
     var unitPercentage: Double = 0.0
     var goalItemCount : Int = 0
     
@@ -56,7 +56,6 @@ class GoalAchievementLeaderBoardViewModel {
     // 멤버별 강의와 완료한 아이템 목록 배열 쿼리 메서드
     func fetchMemberProgressQuery() async {
             self.membersProgressData = await GoalManager.shared.fetchMemberProgressQuery(groupID: goal.groupId, goalID: goal.id)
-        dump(self.membersProgressData)
     }
     
     // 각 멤버별 정보를 가져오는 메서드
@@ -107,7 +106,7 @@ class GoalAchievementLeaderBoardViewModel {
                 goalItemArry.append(i)
                 if self.goal.groupGoal != nil && self.goal.groupGoal == i.id {
                     groupGoalItemIndex += goalItemCounting
-                    self.groupGoalInex = groupGoalItemIndex
+                    self.groupGoalIndex = groupGoalItemIndex
                 }
                 goalItemCounting += 1
             }
