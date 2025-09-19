@@ -9,7 +9,38 @@
 import SwiftUI
 import UIKit
 
+final class ScheduleRowVM: ObservableObject {
+    @Published var didVote: Bool = false
+    
+    private let repository: ScheduleVoteRepository
+    private let scheduleId: UUID
+    // 날짜 배열 전체 중 하나라도 내가 투표했는지 확인하기 위해 보관
+    private let dates: [Date]
+    
+    init(scheduleId: UUID, dates: [Date], repository: ScheduleVoteRepository = InMemoryVoteRepository.shared) {
+        self.scheduleId = scheduleId
+        // 날짜는 하루 단위로 정규화해서 키 일치 보장
+        self.dates = dates.map { Calendar.current.startOfDay(for: $0) }
+        self.repository = repository
+    }
+    
+    @MainActor
+    func load() async {
+        for day in dates {
+            let mine = await repository.fetchMyVotes(scheduleId: scheduleId, date: day)
+            if !mine.isEmpty {
+                self.didVote = true
+                return
+            }
+        }
+        self.didVote = false
+    }
+}
+
 struct ScheduleListView: View {
+    // 리스트 리프레시 트리거 (노티 수신 시 증가시켜 강제 리빌드)
+    @State private var refreshTick: Int = 0
+
     @State private var selectedTab : ScheduleCategory = .pending
     @Namespace private var tabNamespace
     
@@ -45,30 +76,17 @@ struct ScheduleListView: View {
                 List {
                     let filtered = pendingSchedules.filter { $0.tab == selectedTab }
                     ForEach(filtered) { schedule in
-                        // 기존 카드 UI 그대로 사용 (체브론 제거: 커스텀 탭으로 전환)
-                        // identity를 모델에 직접 연결하여 불필요한 enumerated() 제거, 제스처 충돌 방지 위해 modifier 순서 조정
-                        PendingScheduleListView(schedule: schedule)
-                            // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
-                            .contentShape(Rectangle())
-                            // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
-                            .onTapGesture {
-                                // 항목 선택 시 선택 상태 저장 후 Bool 기반 전환 (iOS 16+ 권장 API)
+                        ScheduleRow(
+                            schedule: schedule,
+                            refreshTick: refreshTick,
+                            onTap: {
                                 selectedScheduleForPush = schedule
                                 isShowingDetailView = true
+                            },
+                            onDelete: {
+                                pendingSchedules.removeAll { $0.id == schedule.id }
                             }
-                            // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button("삭제", role: .destructive) {
-                                    // 선택된 항목을 원본 배열에서 제거
-                                    pendingSchedules.removeAll { $0.id == schedule.id }
-                                }
-                            }
-                            // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
-                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
-                            // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
-                            .listRowBackground(Color.clear)
-                            // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
-                            .listRowSeparator(.hidden)
+                        )
                     }
                 }
                 // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
@@ -77,6 +95,7 @@ struct ScheduleListView: View {
                 .listRowSeparator(.hidden)
                 .listSectionSeparator(.hidden, edges: .all) // 리스트 섹션 구분선까지 숨김
                 .listRowSeparatorTint(.clear) // 구분선 틴트 컬러까지 제거
+                .id(refreshTick) // 노티 수신 시 리스트 강제 리빌드
                 // iOS 16+ 권장 네비게이션 API: Bool 바인딩 기반 목적지 매핑 (Identifiable 요구 없음)
                 // Identifiable 요구로 인한 컴파일 에러 예방용 안전장치
                 .navigationDestination(isPresented: $isShowingDetailView) {
@@ -89,6 +108,10 @@ struct ScheduleListView: View {
                 }
             }
             .ignoresSafeArea(edges: .top)
+            .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
+                // 투표 집계 변경됨 → 리스트 갱신
+                refreshTick &+= 1
+            }
             // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
                 VStack {
@@ -164,6 +187,54 @@ struct ScheduleListView: View {
         .padding(.bottom,35)
     }
     
+}
+
+
+// 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
+private struct ScheduleRow: View {
+    let schedule: PendingSchedule
+    let refreshTick: Int
+    let onTap: () -> Void
+    let onDelete: () -> Void
+    
+    @StateObject private var rowVM: ScheduleRowVM
+    
+    init(schedule: PendingSchedule, refreshTick: Int, onTap: @escaping () -> Void, onDelete: @escaping () -> Void) {
+        self.schedule = schedule
+        self.refreshTick = refreshTick
+        self.onTap = onTap
+        self.onDelete = onDelete
+        // 날짜 배열 전체 전달(하루 단위 정규화는 VM에서 수행)
+        _rowVM = StateObject(wrappedValue: ScheduleRowVM(scheduleId: schedule.id, dates: schedule.expectedDates))
+    }
+    
+    var body: some View {
+        PendingScheduleListView(schedule: schedule, didVote: rowVM.didVote)
+            // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
+            .contentShape(Rectangle())
+            // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
+            .onTapGesture { onTap() }
+            // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button("삭제", role: .destructive) { onDelete() }
+            }
+            // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
+            // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
+            .listRowBackground(Color.clear)
+            // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
+            .listRowSeparator(.hidden)
+            // 노티 수신 시 각 셀도 강제로 재생성하여 내부 상태/표시를 갱신
+            .id("\(schedule.id)_\(refreshTick)")
+            // 보일 때 내 투표 여부 로드
+            .task { await rowVM.load() }
+    }
+}
+
+
+// 노티피케이션 이름 확장: 투표 집계 변경 시 사용
+extension Notification.Name {
+    static let votesDidChange = Notification.Name("VotesDidChange")
 }
 
 

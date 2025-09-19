@@ -44,6 +44,7 @@ struct PendingScheduleAddView: View {
                         Spacer()
                         Button(action: {
                             let newSchedule = PendingSchedule(
+                                id: UUID(), //모델이 UUID 기반 id를 요구하므로 신규 생성 시 UUID 할당
                                 icon: "calendar",
                                 title: formData.title,
 //                                subtitle: nil,

@@ -26,7 +26,7 @@ struct MarkUpCreatingGoalView: View {
                                 }
                             } label: {
                                 Image(systemName: "minus.circle")
-                                    .foregroundStyle(.red)
+                                    .foregroundStyle(Constants.Colors.redColor)
                             }
                         }
                         HStack {
@@ -40,13 +40,13 @@ struct MarkUpCreatingGoalView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray))
+                    .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.lightGrayColor, lineWidth: Constants.Sizes.borderLineWidth))
                 
             }
             TextEditor(text: $viewModel.inputText)
                 .font(.system(.body, design: .monospaced))
                 .padding()
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray))
+                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.lightGrayColor, lineWidth: Constants.Sizes.borderLineWidth))
 
         }
         .padding()

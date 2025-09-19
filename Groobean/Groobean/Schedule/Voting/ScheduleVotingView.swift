@@ -105,7 +105,9 @@ struct ScheduleVotingView: View {
                 }
             }
         }
+        .toolbar(.hidden, for: .tabBar)
     }
+    
     
 }
 private extension DateFormatter {

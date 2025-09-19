@@ -15,7 +15,7 @@ struct GoalListView: View {
                 ScrollView {
                     LazyVStack {
                         if let msg = viewModel.errorMessage {    // 에러 메시지 표시
-                            Text(msg).foregroundStyle(.red)
+                            Text(msg).foregroundStyle(Constants.Colors.redColor)
                         }
                         if viewModel.goals.isEmpty, viewModel.errorMessage == nil, !viewModel.isLoading {
                             Text("목표가 없습니다.")
@@ -39,14 +39,14 @@ struct GoalListView: View {
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 5)
                                                 .background(Constants.Colors.primaryColor)
-                                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
                                         }
                                         
                                         NavigationLink {
                                             if let i = viewModel.getGoalAndUserData(index: index) {
                                                 GoalAchievementDetailView(
                                                     viewModel:
-                                                        GoalAchievementDetailViewModel(goal: viewModel.goals[index],userProgressData: viewModel.userData[i]),updateUserProgressData: viewModel.updateUserProgressAfterfunc, updateGoalData: viewModel.afterGoalUpdate)
+                                                        GoalAchievementDetailViewModel(goal: viewModel.goals[index],userProgressData: $viewModel.userData[i]),updateUserProgressData: viewModel.updateUserProgressAfterfunc, updateGoalData: viewModel.afterGoalUpdate)
                                             }
                                         } label: {
                                             Text("세부 목표")
@@ -55,14 +55,14 @@ struct GoalListView: View {
                                                 .padding(.horizontal, 10)
                                                 .padding(.vertical, 5)
                                                 .background(Constants.Colors.primaryColor)
-                                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
                                         }
                                     }
                                     .background(Constants.Colors.backgroundColor)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Constants.Colors.primaryColor, lineWidth: 3))
+                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                                 .padding(.vertical, 10)
                                 .padding(.horizontal, 5)
                             }

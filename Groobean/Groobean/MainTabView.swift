@@ -18,6 +18,7 @@ struct MainTabView: View {
                 .tabItem {
                     Image(systemName: "house")
                 }
+
             // 공지 / 게시글 탭
             BoardListView()
                 .tabItem {

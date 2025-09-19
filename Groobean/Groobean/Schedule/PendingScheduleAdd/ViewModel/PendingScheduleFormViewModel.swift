@@ -24,6 +24,7 @@ class PendingScheduleFormViewModel: ObservableObject {
     // 조율일정 추가 메서드
     func addPendingSchedule() {
         let newSchedule = PendingSchedule(
+            id: UUID(), // 모델이 UUID 기반 id를 요구하므로 신규 생성 시 UUID 할당
             icon: style == .votePending ? "exclamationmark.circle.fill" : "checkmark",
             title: title,
             tab: tab,

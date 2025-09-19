@@ -13,6 +13,9 @@ typealias SlotCountMap = [TimeSlot: Int]
 protocol ScheduleVoteRepository {
     // 한국어: 특정 일정/날짜에 대한 슬롯별 집계 조회
     func fetchAggregatedCounts(scheduleId: UUID, date: Date) async -> SlotCountMap
-    // (선택) 내 투표 저장/업데이트가 필요하면 아래도 정의
-    // func saveMyVote(scheduleId: String, date: Date, userId: String, slots: Set<TimeSlot>) async throws
+    /// 특정 날짜의 나의 투표 슬롯을 저장
+    func saveVotes(scheduleId: UUID, date: Date, slots: Set<TimeSlot>) async
+    /// 특정 날짜의 나의 투표 슬롯 집합을 반환
+    func fetchMyVotes(scheduleId: UUID, date: Date) async -> Set<TimeSlot>
 }
+

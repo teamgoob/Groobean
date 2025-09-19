@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ScheduleCategory: CaseIterable, Identifiable {
+enum ScheduleCategory: String, CaseIterable, Identifiable, Codable {
     case pending
     case confirmed
     
