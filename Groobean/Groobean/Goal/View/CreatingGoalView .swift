@@ -40,8 +40,8 @@ struct CreatingGoalView: View {
                                     // 현재 섹션의 "표시용 번호" 계산 (ID → index)
                                     let displayIndex = (viewModel.goalSection.firstIndex(where: { $0.id == section.id }) ?? 0) + 1
                                     TextField("섹션 \(displayIndex) 제목을 입력해주세요", text: section.title)
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .font(.system(size: 17))
+                                        .foregroundColor(Constants.Colors.textColor)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.leading, 10)
                                         .padding(.top, 10)
@@ -63,9 +63,10 @@ struct CreatingGoalView: View {
                                         ForEach(section.items) { item in
                                             HStack {
                                                 TextField("강의 제목", text: item.title)
-                                                    .font(.callout)
+                                                    .font(.system(size: 14))
                                                     .frame(maxWidth: .infinity)
                                                     .padding(10)
+                                                    .padding(.leading, 5)
                                                     .background(Constants.Colors.backgroundColor)
                                                     .foregroundStyle(Constants.Colors.textColor)
                                             }
@@ -109,7 +110,6 @@ struct CreatingGoalView: View {
                                             .padding(.vertical, 4)
                                     }
                                 }
-//                                .background(Constants.Colors.primaryColor)
                                 .cornerRadius(Constants.CornerRadius.block)
                                 .overlay {
                                     RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
@@ -130,7 +130,7 @@ struct CreatingGoalView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(10)
                                 .background(Constants.Colors.backgroundColor)
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Constants.Colors.primaryColor, lineWidth: 2))
+                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                                 .padding(.vertical, 10)
                         }
                         Button {
@@ -144,7 +144,7 @@ struct CreatingGoalView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding()
                                 .background(Constants.Colors.primaryColor)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton))
                                 .padding(.vertical, 10)
                         }
                         .padding(.top,30)

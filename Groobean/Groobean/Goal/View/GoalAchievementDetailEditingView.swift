@@ -36,9 +36,9 @@ struct GoalAchievementDetailEditingView: View {
                             HStack {
                                 // 현재 섹션의 "표시용 번호" 계산 (ID → index)
                                 let displayIndex = (viewModel.draft.sectionItems.firstIndex(where: { $0.id == $section.wrappedValue.id }) ?? 0) + 1
-                                Text("섹션 \(displayIndex)")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
+                                TextField("섹션 \(displayIndex) 제목을 입력해주세요", text: $section.title)
+                                    .font(.system(size: 17))
+                                    .foregroundColor(Constants.Colors.textColor)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.leading, 10)
                                     .padding(.top, 10)
@@ -55,112 +55,125 @@ struct GoalAchievementDetailEditingView: View {
                                 .padding(.trailing ,15)
                             }
                             
-                            VStack(spacing: 0) {
-                                TextField("섹션 제목", text: $section.title)
-                                    .multilineTextAlignment(.center) // 가운데 정렬
-                                    .font(.title3)
-                                    .padding(5) // 내부 여백
-                                    .background(Constants.Colors.backgroundColor)
-                                    .cornerRadius(10) // ✅ 모서리 둥글게
-                                    .padding(.top)
-                                VStack(spacing: 1) {
-                                    ForEach($section.items) { $item in
-                                        HStack {
-                                            TextField("강의 제목", text: $item.title)
-                                                .font(.callout)
-                                                .frame(maxWidth: .infinity)
-                                                .padding(10)
-                                                .background(Constants.Colors.backgroundColor)
-                                                .foregroundStyle(Constants.Colors.textColor)
-                                            Button {
-                                                viewModel.deleteGoalItem(sectionId: $section.wrappedValue.id, itemId: $item.wrappedValue.id)
-                                            } label: {
-                                                Image(systemName: "minus.circle")
-                                                    .foregroundStyle(.red)
-                                                    .padding(5)
-                                            }
-                                        }
-                                        .background(Constants.Colors.backgroundColor)
-                                    }
-                                    
-                                    Button {
-                                        viewModel.addGoalItem(sectionId: $section.wrappedValue.id)
-                                    } label: {
-                                        Text("해당 섹션에 강의 추가하기")
-                                            .font(.callout)
+                            VStack(spacing: 0) {                                VStack(spacing: 1) {
+                                ForEach($section.items) { $item in
+                                    HStack {
+                                        TextField("강의 제목", text: $item.title)
+                                            .font(.system(size: 14))
                                             .frame(maxWidth: .infinity)
                                             .padding(10)
+                                            .padding(.leading, 5)
                                             .background(Constants.Colors.backgroundColor)
                                             .foregroundStyle(Constants.Colors.textColor)
                                     }
+                                    .background(Constants.Colors.backgroundColor)
+                                    .overlay {
+                                        ZStack {
+                                            HStack {
+                                                Spacer()
+                                                Button {
+                                                    viewModel.deleteGoalItem(sectionId: $section.wrappedValue.id, itemId: $item.wrappedValue.id)
+                                                } label: {
+                                                    Image(systemName: "minus.circle")
+                                                        .foregroundStyle(.red)
+                                                        .padding(5)
+                                                        .padding(.trailing, 5)
+                                                        .background(.clear)
+                                                }
+                                            }
+                                            VStack {
+                                                Spacer()
+                                                if item.id != section.items.last?.id {
+                                                    Divider()
+                                                        .background(Constants.Colors.primaryColor)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
-                                .cornerRadius(12)
-                                .padding(.vertical)
+                                .cornerRadius(Constants.CornerRadius.block)
                                 .background(.clear)
+                                
+                                DashedDivider()
+                                Button {
+                                    viewModel.addGoalItem(sectionId: $section.wrappedValue.id)
+                                } label: {
+                                    Image(systemName: "plus.circle")
+                                        .foregroundColor(Constants.Colors.primaryColor)
+                                        .font(.title2)
+                                        .padding(.vertical, 4)
+                                }
                             }
-                            .padding(.horizontal)
-                            .background(Constants.Colors.primaryColor)
-                            .cornerRadius(17)
+                            .cornerRadius(Constants.CornerRadius.block)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                                    .stroke(Constants.Colors.primaryColor,
+                                            lineWidth: Constants.Sizes.borderLineWidth)
+                            }
+                            }
                         }
+                        .padding(.bottom, 50)
                     }
-                    .padding(.bottom, 20)
+                        
+                        Button {
+                            viewModel.addSection()
+                        } label: {
+                            Text("섹션 추가하기")
+                                .font(.system(size: 16))
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity)
+                                .padding(10)
+                                .background(Constants.Colors.backgroundColor)
+                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                                .padding(.vertical, 10)
+                        }
                     
-                    
-                    Button {
-                        viewModel.addSection()
-                    } label: {
-                        Text("섹션 추가하기")
-                            .font(.callout)
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .frame(maxWidth: .infinity)
-                            .padding(10)
-                            .background(Constants.Colors.backgroundColor)
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Constants.Colors.primaryColor, lineWidth: 2))
-                            .padding(.vertical, 10)
-                    }
-                    Button {
-                        viewModel.updateGoal()
-                        dismiss()
-                    } label: {
-                        Text("수정 완료")
-                            .font(.headline)
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Constants.Colors.primaryColor)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .padding(.vertical, 10)
-                    }
-                    .padding(.top,30)
-                    
-                    Button {
-                        if viewModel.isChanged() {
-                            showCancelAlert = true
-                        } else {
+                    HStack {
+                        Button {
+                            if viewModel.isChanged() {
+                                showCancelAlert = true
+                            } else {
+                                dismiss()
+                            }
+                        } label: {
+                            Text("취소")
+                                .font(.headline)
+                                .foregroundStyle(Constants.Colors.redColor)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(.red.opacity(0.1))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.redColor, lineWidth: Constants.Sizes.borderLineWidth))
+                        }
+                        .alert("변경사항", isPresented: $showCancelAlert) {
+                            Button("저장 안함", role: .destructive) {
+                                dismiss()
+                            }
+                            Button("취소", role: .cancel) {
+                                print("취소 선택됨")
+                            }
+                        } message: {
+                            Text("변경사항이 저장되지 않았습니다.")
+                        }
+                        
+                        Button {
+                            viewModel.updateGoal()
                             dismiss()
+                        } label: {
+                            Text("수정 완료")
+                                .font(.headline)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Constants.Colors.primaryColor)
+                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton))
+                                .padding(.vertical, 10)
                         }
-                    } label: {
-                        Text("취소")
-                            .font(.headline)
-                            .foregroundStyle(.red)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(.red.opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
-                    .alert("변경사항", isPresented: $showCancelAlert) {
-                        Button("저장 안함", role: .destructive) {
-                            dismiss()
-                        }
-                        Button("취소", role: .cancel) {
-                            print("취소 선택됨")
-                        }
-                    } message: {
-                        Text("변경사항이 저장되지 않았습니다.")
-                    }
-                    .padding(.top,30)
+                    .padding(.top, 30)
                 }
                 .padding(.horizontal)
+                .padding(.bottom)
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -189,6 +202,14 @@ struct GoalAchievementDetailEditingView: View {
                     Text("변경사항이 저장되지 않았습니다.")
                 }
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    viewModel.cancelUpdate()
+                } label: {
+                    Text("취소")
+                        .foregroundStyle(Constants.Colors.textColor)
+                }
+            }
             
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
@@ -202,7 +223,8 @@ struct GoalAchievementDetailEditingView: View {
     }
 }
 
+
 #Preview {
-//    GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: .constant(Goal.goalDummy1), updateGoalData: GoalListViewModel().afterGoalUpdate))
+    //    GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: .constant(Goal.goalDummy1), updateGoalData: GoalListViewModel().afterGoalUpdate))
 }
 

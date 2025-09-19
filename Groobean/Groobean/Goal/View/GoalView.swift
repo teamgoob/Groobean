@@ -10,31 +10,25 @@ import FirebaseFirestore
 
 struct GoalView: View {
     @State var toggle: Bool = true
-    
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 VStack {
+                    Spacer().frame(height: 45)
                     Text("목표")
-                        .font(.title3)
-                        
-                        .frame(maxWidth: .infinity)
-                        .background(Constants.Colors.primaryColor)    
+                        .font(.title2)
+                        .foregroundColor(Constants.Colors.textColor)
                 }
-                .padding(.top, 65)
-                .padding(.bottom, 15)
-                .padding(.horizontal, 35)
-                .background(Constants.Colors.primaryColor)
+                .padding()
+                .padding(.top,20)
+                .frame(maxWidth: .infinity)
+                .background(Color(Constants.Colors.primaryColor))
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-
-                
                 GoalListView()
-                    
             }
             .ignoresSafeArea(edges: .top)
-        }
-        
-        
+        }    
     }
 }
 

@@ -55,14 +55,21 @@ class CreatingGoalViewModel {
             let goal = Goal(title: goalTitle, groupId: selectedGroupId, items: self.goalSection, sectionItemCount: itemCount())
             Task {
                 await GoalManager.shared.uploadGoalData(groupId: selectedGroupId, goal: goal)
+                reset()
             }
         }
+    }
+    
+    // 초기화
+    func reset() {
+        self.markupViewModel = MarkUpCreatingGoalViewModel()
+        self.goalTitle = ""
+        self.goalSection = [GoalSections(title: "", items: [GoalItem(title: "")])]
     }
     
     func convertInstance() {
         print("returnMarkupGoal 메서드 실행")
         guard let goal = markupViewModel.parsedGoal else { return }
-        dump(goal)
         self.goalTitle = goal.title
         goalSection = goal.sectionItems
     }
