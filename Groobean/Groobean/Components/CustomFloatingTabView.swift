@@ -41,7 +41,7 @@ struct CustomFloatingTabView: View {
 }
 
 #Preview {
-    @State var selectedTab = 0
+    @Previewable @State var selectedTab = 0
 
     return VStack {
         Spacer()
