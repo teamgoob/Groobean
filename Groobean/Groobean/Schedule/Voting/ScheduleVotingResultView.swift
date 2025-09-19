@@ -37,16 +37,33 @@ final class PendingScheduleVotingVM: ObservableObject {
         // 실제 구현은 Firestore/서버 SDK 또는 로컬 구조체를 사용
         var tmp: [Date: SlotCountMap] = [:]
         for day in dates {
-            // schedule.id가 UUID면 uuidString으로 맞춰주세요(또는 리포지토리 시그니처를 UUID로 변경)
-            let counts = await repository.fetchAggregatedCounts(scheduleId: schedule.id/* .uuidString */, date: day)
+            let counts = await repository.fetchAggregatedCounts(scheduleId: schedule.id, date: day)
             tmp[day] = counts
         }
-        let snapshot = tmp  // ← 불변 스냅샷으로 캡처
+        // Swift 6에서는 동시 실행되는 코드에서 가변 변수 캡처가 금지됨.
+        // 불변 스냅샷을 만든 뒤 메인 액터에서 대입하도록 변경.
+        let snapshot = tmp
         await MainActor.run {
             self.voteCountsByDate = snapshot
         }
     }
+
     
+    // 날짜별 나의 선택 슬롯 (하이라이트용) – 뷰가 재생성돼도 유지됨
+    @Published var mySelectionsByDate: [Date: Set<TimeSlot>] = [:]
+    
+    
+    // 사용자의 투표 저장 + 로컬 상태 반영
+    func saveMyVotes(for schedule: PendingSchedule, date: Date, slots: Set<TimeSlot>) async {
+        let dayKey = Calendar.current.startOfDay(for: date)
+        // 레포지토리에 저장 (집계 업데이트)
+        await repository.saveVotes(scheduleId: schedule.id, date: dayKey, slots: slots)
+        // 로컬 하이라이트 상태 반영
+        await MainActor.run {
+            self.mySelectionsByDate[dayKey] = slots
+        }
+    }
+
 }
 
 // MARK: - View
@@ -59,8 +76,6 @@ struct ScheduleVotingResultView: View {
     @State private var selected: Date?
     // 한국어: 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
-     //날짜별로 나의 선택 슬롯을 보관 (하루 기준 키)
-    @State private var mySelectionsByDate: [Date: Set<TimeSlot>] = [:]
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingSchedule) {
         self.schedule = schedule
@@ -98,7 +113,7 @@ struct ScheduleVotingResultView: View {
                     InlineTimeList(
                         date: selected,
                         counts: vm.voteCountsByDate[selected] ?? [:],
-                        mySelection: mySelectionsByDate[selected] ?? []
+                        mySelection: vm.mySelectionsByDate[selected] ?? []
                     ) // 날짜가 바뀔 때 인스턴스를 재생성하여 스크롤/상태를 초기화
                     .id(selected)     // ← 추가
                     .padding(.top, 4)
@@ -130,10 +145,19 @@ struct ScheduleVotingResultView: View {
             NavigationStack {
                 // 네비게이션 스택으로 감싸 툴바(확인 버튼)와 타이틀 노출
                 ScheduleVotingView(schedule: schedule, selectedDate: selected,onConfirm: { slots in
-                    // 보팅뷰에서 확정된 슬롯 집합을 '선택된 날짜' 키로 저장 (날짜는 하루 단위로 정규화)
-                    if let day = selected {
-                        let key = Calendar.current.startOfDay(for: day)
-                        self.mySelectionsByDate[key] = slots
+                    Task {
+                        guard let day = selected else { return }
+                        let dayKey = Calendar.current.startOfDay(for: day)
+
+                        
+                        // 1) 저장 + 로컬 하이라이트 반영 (VM에 집중)
+                        await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
+
+                        // 2) 집계 재조회
+                        await vm.loadAggregates(for: schedule)
+
+                        // 3) 시트 닫기
+                        await MainActor.run { isPresentingVotePicker = false }
                     }
                     // 시트 닫기
                     isPresentingVotePicker = false
@@ -146,7 +170,9 @@ struct ScheduleVotingResultView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible) // 드래그 인디케이터 노출
         }
+        .toolbar(.hidden, for: .tabBar)
     }
+    
 }
 
 // MARK: - 날짜 칩 (요일 + 월.일)
