@@ -64,6 +64,12 @@ struct GroobeanApp: App {
     init() {
             // 전체 앱을 라이트 모드로 강제
             UIView.appearance().overrideUserInterfaceStyle = .light
+
+        
+        // 임시코드(삭제하고 나머지 주석 풀것 @david)
+            // Firebase 초기화
+            FirebaseApp.configure()
+        
         }
     var body: some Scene {
         WindowGroup {
