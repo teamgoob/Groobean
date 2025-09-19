@@ -228,7 +228,7 @@ struct ProfileView: View {
                             Text("변경사항이 저장되지 않았습니다.")
                         }
                     }
-                    if viewModel.isMyProfile == .notMyProfile {
+                    if viewModel.isMyProfile != .notMyProfile {
                         if viewModel.checkChangeValue {
                             ToolbarItem(placement: .navigationBarTrailing) {
                                 Button {
