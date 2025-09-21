@@ -100,11 +100,12 @@ final class GroupManager {
         guard let currentUserData = AuthManager.shared.currentUserData else { return }
         // 현재 사용자 ID 저장
         let userId = currentUserData.id
+        let userName = currentUserData.name
         let db = Firestore.firestore()
         // 도큐먼트 레퍼런스의 도큐먼트 ID를 이용해 그룹 ID 생성
         let docRef = db.collection("groups").document()
         // 입력 받은 데이터를 이용하여 그룹 데이터 생성
-        let groupData = GroupData(id: docRef.documentID, name: name, ownerId: userId, members: [userId], description: description, createdAt: Date())
+        let groupData = GroupData(id: docRef.documentID, name: name, ownerId: userId, members: [userId: userName], description: description, createdAt: Date())
         do {
             // 1. 파이어베이스에 그룹 정보 저장
             try docRef.setData(from: groupData)
