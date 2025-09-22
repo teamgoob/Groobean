@@ -51,6 +51,12 @@ struct MainTabView: View {
                 .ignoresSafeArea(.keyboard, edges: .bottom)
             }
         }
+        .task {
+            // 사용자가 속한 그룹이 있지만, 선택한 그룹이 없는 경우 그룹 목록의 첫 번째 그룹을 선택
+            await GroupManager.shared.selectFirstGroupForCurrentGroup()
+            // 현재 선택한 그룹의 정보를 불러오기
+            await GroupManager.shared.loadCurrentGroupData()
+        }
     }
 }
 
