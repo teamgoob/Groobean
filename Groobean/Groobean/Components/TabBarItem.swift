@@ -18,7 +18,7 @@ struct TabBarItem: View {
             Image(isSelected ? activeImage : inactiveImage)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 48, height: 48)
+                .frame(width: 60, height: 60)
         }
         .buttonStyle(PlainButtonStyle())
     }
