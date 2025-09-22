@@ -80,9 +80,10 @@ class GoalAchievementDetailViewModel {
         if 1 == 1 || AuthManager.shared.currentUserData?.id == GroupManager.shared.currentGroupData?.ownerId {
 //            for memberId in GoalManager.shared.groupMembers {
             guard let memberIds = GroupManager.shared.currentGroupData?.members else { return }
-            for memberId in memberIds {
+            let memberIdsArray = Array(memberIds)
+            for memberId in memberIdsArray {
                 Task {
-                    await GoalManager.shared.deleteUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: memberId, goalID: goal.id)
+                    await GoalManager.shared.deleteUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: memberId.value, goalID: goal.id)
                     print("골 관련 멤버 진행도 삭제 완료 | 멤버 아이디 \(memberId)")
                     await GoalManager.shared.deleteGoalData(groupId: goal.groupId, goalId: goal.id)
                     print("골 삭제 완료 | 골 아이디 \(goal.id)")
