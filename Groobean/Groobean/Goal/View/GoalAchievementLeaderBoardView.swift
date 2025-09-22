@@ -109,11 +109,11 @@ struct GoalAchievementLeaderBoardView: View {
                                             if viewModel.goal.groupGoal == nil {
                                                 Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
                                                     .fontWeight(.bold)
-                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? Constants.Colors.redColor : Constants.Colors.textColor)
                                             } else {
                                                 Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
                                                     .fontWeight(.bold)
-                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? Constants.Colors.redColor : Constants.Colors.textColor)
                                                 Text("|")
                                                     .foregroundColor(.gray)
                                                 Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
@@ -123,11 +123,11 @@ struct GoalAchievementLeaderBoardView: View {
                                             if viewModel.goal.groupGoal == nil {
                                                 Text("완료: \(member.userProgress.completedItems.count)")
                                                     .fontWeight(.bold)
-                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? .red : Constants.Colors.textColor)
+                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? Constants.Colors.redColor : Constants.Colors.textColor)
                                             } else {
                                                 Text("완료: \(member.userProgress.completedItems.count)")
                                                     .fontWeight(.bold)
-                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? .red : Constants.Colors.textColor)
+                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? Constants.Colors.redColor : Constants.Colors.textColor)
                                                 
                                                 Text("|")
                                                     .foregroundColor(.gray)
@@ -149,6 +149,7 @@ struct GoalAchievementLeaderBoardView: View {
                 }
             }
             .padding()
+            .padding(.bottom, 110)
         }
         .refreshable {
             Task { await viewModel.reload() }
@@ -210,6 +211,5 @@ struct GoalAchievementLeaderBoardView: View {
 
 
 #Preview {
-    var test = GoalAchievementLeaderBoardViewModel(goal: Goal.goalDummy1)
-    GoalAchievementLeaderBoardView(viewModel: test)
+    GoalAchievementLeaderBoardView(viewModel: GoalAchievementLeaderBoardViewModel(goal: Goal.goalDummy1))
 }

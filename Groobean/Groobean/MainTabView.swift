@@ -26,8 +26,10 @@ struct MainTabView: View {
                     BoardListView()   // 게시판
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 2:
-                    GoalView()        // 목표
-                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    GroupSelectingMenuView {
+                        GoalView()        // 목표
+                            .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    }
                 case 3:
                     ScheduleListView() // 일정
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)

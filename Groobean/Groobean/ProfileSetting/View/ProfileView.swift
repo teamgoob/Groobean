@@ -167,7 +167,7 @@ struct ProfileView: View {
                             HStack {
                                 if  viewModel.isMyProfile == .notMyProfile {
                                     Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
-                                        .frame(minHeight: 25)
+                                        .frame(minHeight: 30)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(maxHeight: .infinity)
                                         .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
@@ -200,14 +200,15 @@ struct ProfileView: View {
                     
                     Spacer()
                 }
-                .padding(.bottom, 40)
+                .padding(.bottom, 110)
+                .toastMessage(isPresented: $viewModel.updateComplete, message: "프로필 업데이트 완료")
             }
             .navigationBarBackButtonHidden()
             .toolbar {
                 if !showWaitingView {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button {
-                            if viewModel.checkChangeValue {
+                            if viewModel.checkChangeData() {
                                 showCancelAlert = true
                             } else {
                                 dismiss()
@@ -269,7 +270,8 @@ struct ProfileView: View {
             }
         }
         .background(EnableSwipeBack())
-        .hideKeyboardOnTap() 
+        .hideKeyboardOnTap()
+        .toastMessage(isPresented: $viewModel.updateComplete, message: "프로필 업데이트 완료")
     }
     
 }

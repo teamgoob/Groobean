@@ -10,6 +10,7 @@ import FirebaseFirestore
 
 @Observable
 class GoalAchievementDetailViewModel {
+    var updateComplete = false 
     var goal: Goal
     var userProgressData: UserGoalProgressModel {
         didSet {
@@ -65,27 +66,27 @@ class GoalAchievementDetailViewModel {
         if self.isDataChangedValue { // 바뀐게 있는 경우만
             guard let userID = AuthManager.shared.currentUser?.uid else { return }
             Task {
-                await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
+                await GoalManager.shared.updateUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
                 self.copyProgressData.wrappedValue = self.userProgressData
                 isDataChanged()
+                updateComplete.toggle()
             }
         }
     }
     
     func deleteGoal() {
         // MARK: [Note] - 나중에 그룹 관리자인지 확인하는 메서드 필요
-        // MARK: [Note] - 해당 골과 관련된 그룹원들의 진행도 도큐먼트 삭제 메서드 필요
-        if 1 == 1 {
-            for memberId in GoalManager.shared.groupMembers {
+        // MARK: TestCode - 1==1 삭제 필요(9월 22일 기준 그룹 오너 아이디 안 불러와짐)
+        if 1 == 1 || AuthManager.shared.currentUserData?.id == GroupManager.shared.currentGroupData?.ownerId {
+//            for memberId in GoalManager.shared.groupMembers {
+            guard let memberIds = GroupManager.shared.currentGroupData?.members else { return }
+            for memberId in memberIds {
                 Task {
-                    await GoalManager.shared.deleteUserProgressData(groupID: GoalManager.shared.testGroupID, userID: memberId, goalID: goal.id)
+                    await GoalManager.shared.deleteUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: memberId, goalID: goal.id)
                     print("골 관련 멤버 진행도 삭제 완료 | 멤버 아이디 \(memberId)")
+                    await GoalManager.shared.deleteGoalData(groupId: goal.groupId, goalId: goal.id)
+                    print("골 삭제 완료 | 골 아이디 \(goal.id)")
                 }
-            }
-            
-            Task {
-                await GoalManager.shared.deleteGoalData(groupId: goal.groupId, goalId: goal.id)
-                print("골 삭제 완료 | 골 아이디 \(goal.id)")
             }
         }
     }
@@ -107,8 +108,23 @@ class GoalAchievementDetailViewModel {
         }
         guard let userID = AuthManager.shared.currentUser?.uid else { return }
         Task {
-            await GoalManager.shared.updateUserProgressData(groupID: GoalManager.shared.testGroupID, userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
+            await GoalManager.shared.updateUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: userID,goalID: goal.id, progressItemArray: userProgressData.completedItems)
         }
     }
     
+//    // 사용자 아이디와 그룹 오너 아이디가 같은지 확인하기
+    func isOwner() -> Bool {
+//        if let currentUserDataId = AuthManager.shared.currentUserData?.id,
+//           let currentGroupDataOwnerId = GroupManager.shared.currentGroupData?.ownerId
+//        {
+//            print(currentUserDataId)
+//            print(currentGroupDataOwnerId)
+//            print("결과 트루")
+//            return currentUserDataId == currentGroupDataOwnerId
+//        } else {
+//            print("결과 폴스")
+//            return false
+//        }
+        return true
+    }
 }

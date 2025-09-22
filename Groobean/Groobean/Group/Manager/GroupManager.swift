@@ -18,6 +18,8 @@ final class GroupManager {
     // 사용자가 선택한 그룹 ID를 통해 불러온 그룹 정보
     var currentGroupData: GroupData?
     
+    // 오너 확인
+    var isOwner: Bool = false
     // 싱글톤 구현을 위한 private initializer
     private init() {}
     
@@ -54,6 +56,9 @@ final class GroupManager {
                 .document(groupId)
                 .getDocument()
             currentGroupData = try document.data(as: GroupData.self)
+            
+            // MARK: TestCode - 테스트코드입니다.
+            isOwner = currentUserData.id == currentGroupData!.ownerId
         } catch {
             print("DEBUG: Failed to load current group data with error \(error.localizedDescription)")
         }

@@ -51,7 +51,7 @@ class ProfileViewModel {
     var profileImage: Image?              // SwiftUI에서 사용할 이미지
     var uiImage: UIImage?                 // UIKit에서 사용할 이미지 (Firebase 업로드용)
     
-    
+    var updateComplete: Bool = false
     var checkChangeValue = false
     
     init(userData: Binding<UserData?>, isMyProfile: isMyProfile) {
@@ -84,7 +84,18 @@ class ProfileViewModel {
     
     // 변경사항 체크
     func checkChangeData() -> Bool {
-        if userData.wrappedValue?.nickname != newNickName || userData.wrappedValue?.bio != newBio || selectedItem != nil || draftUserDataProfileImageUrl != userData.wrappedValue?.profileImageUrl {
+        if !newNickName.isBlank {
+            if userData.wrappedValue?.nickname != newNickName { return true }
+        }
+        if newNickName.isBlank {
+            if userData.wrappedValue?.nickname != nil { return true }
+        }
+        if !newBio.isBlank {
+            if userData.wrappedValue?.bio != newBio { return true }
+        }
+        if newBio.isBlank { if userData.wrappedValue?.bio != nil { return true} }
+        if selectedItem != nil { return true }
+        if draftUserDataProfileImageUrl != userData.wrappedValue?.profileImageUrl {
             return true
         } else {
             return false
@@ -146,6 +157,7 @@ class ProfileViewModel {
             self.uiImage = nil
             print("끝")
             self.checkChangeValue = checkChangeData()
+            updateComplete.toggle()
         } catch {
             // Firebase Firestore 사용자 정보 업로드 실패 시
             print("DEBUG: Failed to upload user data with error \(error.localizedDescription)")

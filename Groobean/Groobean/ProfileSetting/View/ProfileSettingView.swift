@@ -148,7 +148,7 @@ struct ProfileSettingView: View {
                         .padding(.bottom, 20)
                     }
                 }
-                .padding(.bottom, 100)
+                .padding(.bottom, 110)
             }
         }
         .tint(.black)
