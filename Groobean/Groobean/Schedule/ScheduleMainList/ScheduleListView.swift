@@ -44,7 +44,7 @@ struct ScheduleListView: View {
     @State private var selectedTab : ScheduleCategory = .pending
     @Namespace private var tabNamespace
     
-    
+    // 문제 파트 소유의 문제인가?
     @State private var pendingSchedules: [PendingSchedule] = []
     @State private var isShowingDetailView = false
     
@@ -118,6 +118,7 @@ struct ScheduleListView: View {
                     Spacer()
                     HStack {
                         Spacer()
+                        // 문제 파트
                         NavigationLink(destination:
                                         PendingScheduleAddView(onAdd: { newSchedule in
                             pendingSchedules.append(newSchedule)
