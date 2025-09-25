@@ -40,7 +40,7 @@ struct AttendanceView: View {
                         // 출석 비율 그래프
                         ProgressView(value: viewModel.attendanceRateForCurrentMonth / 100)
                             .progressViewStyle(LinearProgressViewStyle(tint: Constants.Colors.primaryColor))
-                            .frame(width: 200)
+                            .frame(maxWidth: 200)
                     }
                     Spacer()
                     // 출석 버튼
@@ -51,15 +51,15 @@ struct AttendanceView: View {
                         }
                     } label: {
                         // 출석 버튼 이미지
-                        Image(systemName: "checkmark.circle.fill")
+                        Constants.Icons.checkAttendanceButton
                             .resizable()
                             .frame(width: 30, height: 30)
-                            .tint(viewModel.isAttendedToday ? Color.gray : Constants.Colors.primaryColor)
+                            .tint(viewModel.isAttendedToday ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
                     }
                 }
                 .padding()
                 .padding(.horizontal, 8)
-                .background(Color.white)
+                .background(Constants.Colors.backgroundColor)
                 .cornerRadius(Constants.CornerRadius.block)
                 .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
             }

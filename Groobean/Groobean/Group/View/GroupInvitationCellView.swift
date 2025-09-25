@@ -51,7 +51,7 @@ struct GroupInvitationCellView: View {
         }
         .padding()
         .background(Constants.Colors.backgroundColor)
-        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
         .padding(.horizontal)
         .padding(.vertical, 2)
     }

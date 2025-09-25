@@ -29,9 +29,10 @@ struct NoGroupView: View {
                         .foregroundColor(Constants.Colors.textColor)
                         .background(Constants.Colors.backgroundColor)
                         .padding(10)
-                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.textColor, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.textColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
             }
+            .background(Constants.Colors.backgroundColor)
             .groupInvitationBox()
         }
     }

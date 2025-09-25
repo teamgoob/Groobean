@@ -44,7 +44,9 @@ struct GroupSelectingCellView: View {
         .padding(.horizontal)
         .padding(.vertical, 12)
         .background(Constants.Colors.backgroundColor)
-        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+        .padding(.horizontal, 8)
+        .padding(.top, 2)
     }
 }
 

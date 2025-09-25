@@ -38,6 +38,7 @@ struct GroupInvitationListView: View {
                 }
             }
         }
+        .background(Constants.Colors.backgroundColor)
         .customBackButton()
     }
 }

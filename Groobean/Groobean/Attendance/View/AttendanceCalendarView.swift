@@ -23,7 +23,7 @@ struct AttendanceCalendarView: View {
             }
             .padding()
             .background(Constants.Colors.backgroundColor)
-            .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
             .padding()
             // 달력에 표시할 연월이 변경될 때마다 해당 월의 사용자 출석 정보를 불러오는 메서드 호출
             .onChange(of: viewModel.currentYearMonth.month) {

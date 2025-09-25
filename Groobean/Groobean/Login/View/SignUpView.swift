@@ -62,6 +62,7 @@ struct SignUpView: View {
             }
         }
         .padding(.vertical)
+        .background(Constants.Colors.backgroundColor)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
         .customBackButton()

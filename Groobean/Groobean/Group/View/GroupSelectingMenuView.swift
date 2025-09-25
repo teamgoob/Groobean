@@ -91,7 +91,10 @@ struct GroupSelectingMenuView<Content: View>: View {
                         }
                     }
                     .frame(maxWidth: 250, alignment: .leading)
+                    .padding(.top, 8)
                     .background(Constants.Colors.backgroundColor)
+                    // 사이드 메뉴의 네비게이션 바 숨기기
+                    .toolbarBackground(.hidden, for: .navigationBar)
                 }
             }
         }
