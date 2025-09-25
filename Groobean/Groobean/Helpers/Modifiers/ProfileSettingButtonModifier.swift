@@ -1,5 +1,5 @@
 //
-//  AccountSettingModifier.swift
+//  ProfileSettingButtonModifier.swift
 //  Groobean
 //
 //  Created by 최명수 on 2025/9/26.

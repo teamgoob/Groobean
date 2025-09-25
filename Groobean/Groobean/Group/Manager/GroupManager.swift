@@ -124,4 +124,89 @@ final class GroupManager {
             print("DEBUG: Failed to create new group with error \(error.localizedDescription)")
         }
     }
+    
+    // MARK: - 그룹 초대
+    // 현재 사용자가 받은 그룹 초대 목록 불러오기
+    func fetchGroupInvitations() async -> [GroupInvitationCellData] {
+        // 현재 사용자 ID
+        guard let currentUserData = AuthManager.shared.currentUserData else { return [] }
+        let userId = currentUserData.id
+        let db = Firestore.firestore()
+        do {
+            // group-invitations 컬렉션에서 현재 사용자에게 보낸 초대만 날짜 순으로 정렬해서 가져오기
+            let snapshot = try await db.collection("group-invitations")
+                .whereField("inviteeId", isEqualTo: userId)
+                .order(by: "date", descending: true)
+                .getDocuments()
+            
+            var invitations: [GroupInvitationCellData] = []
+            for document in snapshot.documents {
+                // 파이어베이스에 저장된 데이터 GroupInvitationData로 변환
+                let invitationData = try document.data(as: GroupInvitationData.self)
+                // 저장된 그룹 ID를 이용해 그룹 정보 불러오기
+                guard let groupData = await loadGroupData(for: invitationData.groupId) else { continue }
+                // 저장된 초대한 사람 ID를 이용해 사용자 정보 불러오기
+                guard let inviterData = await AuthManager.shared.loadUserData(userId: invitationData.inviterId) else { continue }
+                // 불러온 정보들을 이용해 GroupInvitationCellData 생성 후 배열에 추가
+                invitations.append(GroupInvitationCellData(id: groupData.id, groupName: groupData.name, inviterProfileImageUrl: inviterData.profileImageUrl, inviterName: inviterData.name, date: invitationData.date))
+            }
+            
+            // 완성된 배열 반환
+            return invitations
+        } catch {
+            print("DEBUG: Failed to fetch group invitations with error \(error.localizedDescription)")
+            return []
+        }
+    }
+    
+    // 그룹 초대 수락하기
+    func acceptGroupInvitation(for groupId: String) async {
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        let userId = currentUserData.id
+        let db = Firestore.firestore()
+        let groupRef = db.collection("groups").document(groupId)
+        
+        do {
+            // 1. 파이어베이스 그룹 정보에 사용자 추가
+            try await groupRef.updateData([
+                "members.\(userId)": "\(currentUserData.name)"
+            ])
+            
+            // 2. 로컬에 저장된 사용자의 그룹 목록에 새 그룹 추가
+            AuthManager.shared.currentUserData?.groupIds.append(groupId)
+            
+            // 3. 파이어베이스의 사용자 정보 수정
+            guard let uploadUserData = AuthManager.shared.currentUserData else { return }
+            try db.collection("users")
+                .document(userId)
+                .setData(from: uploadUserData, merge: true)
+            
+            // 4. 파이어베이스의 그룹 초대 도큐먼트 삭제
+            let snapshot = try await db.collection("group-invitations")
+                .whereField("inviteeId", isEqualTo: userId)
+                .whereField("groupId", isEqualTo: groupId)
+                .getDocuments()
+            snapshot.documents.forEach { $0.reference.delete() }
+        } catch {
+            print("DEBUG: Failed to accept group invitation with error \(error.localizedDescription)")
+        }
+    }
+    
+    // 그룹 초대 거절하기
+    func rejectGroupInvitation(for groupId: String) async {
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        let userId = currentUserData.id
+        let db = Firestore.firestore()
+        
+        do {
+            // 파이어베이스의 그룹 초대 도큐먼트 삭제
+            let snapshot = try await db.collection("group-invitations")
+                .whereField("inviteeId", isEqualTo: userId)
+                .whereField("groupId", isEqualTo: groupId)
+                .getDocuments()
+            snapshot.documents.forEach { $0.reference.delete() }
+        } catch {
+            print("DEBUG: Failed to reject group invitation with error \(error.localizedDescription)")
+        }
+    }
 }
