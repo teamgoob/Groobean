@@ -100,7 +100,7 @@ struct GroupCreatingView: View {
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
         // 그룹 이름 입력 필요 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToastDisabled, message: "그룹 이름을 입력해주세요")
+        .toastMessage(isPresented: $viewModel.showToastDisabled, message: .constant("그룹 이름을 입력해주세요"))
     }
 }
 

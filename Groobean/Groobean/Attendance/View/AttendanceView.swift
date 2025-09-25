@@ -96,6 +96,7 @@ struct AttendanceView: View {
                 }
             }
         }
+        .padding(.bottom, 80)
         .ignoresSafeArea(edges: .top)
         // 뷰가 화면에 나타날 때마다 출석 데이터 업데이트
         .onAppear {

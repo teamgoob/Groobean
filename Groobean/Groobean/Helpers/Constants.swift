@@ -89,6 +89,7 @@ public struct Constants {
         
         // 출석 탭 출석하기 버튼
         static let checkAttendanceButton = Image(systemName: "checkmark.circle.fill")
+        
         private init() {}
     }
     
