@@ -28,6 +28,7 @@ struct GroupSelectingCellView: View {
             // 그룹별 설정으로 이동하는 버튼
             NavigationLink {
                 GroupSettingView(groupId: cellData.id)
+                    .hideFloatingTabBar(forNow: false, forNext: true)
                 // 그룹별 설정을 표시하면서 현재 표시 중인 메뉴는 닫기
                     .onAppear {
                         withAnimation {

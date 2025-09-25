@@ -78,10 +78,11 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         await viewModel.loadGroupDataList()
                                     }
                                 }
+                                .hideFloatingTabBar(forNow: false, forNext: true)
                                 // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
-                                    .onAppear {
-                                        viewModel.showMenuOff()
-                                    }
+                                .onAppear {
+                                    viewModel.showMenuOff()
+                                }
                             } label: {
                                 Spacer()
                                 Text("+ 새 그룹 생성")
