@@ -33,7 +33,8 @@ struct NoGroupView: View {
                 }
             }
             .background(Constants.Colors.backgroundColor)
-            .groupInvitationBox()
+            // 우측 상단에 프로필 설정 버튼 추가
+            .profileSettingButton()
         }
     }
 }
