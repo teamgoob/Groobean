@@ -35,10 +35,10 @@ struct BoardCommentListView: View {
     private let onCommentCountChanged: ((Int) -> Void)?
     private let scrollToBottom: (() -> Void)?
     
-    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
+    init(postId: String, postOwnerUid: String, groupId: String? = nil, onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
         self.postId = postId
         self.postOwnerUid = postOwnerUid
-        self.groupId = groupId
+        self.groupId = groupId ?? AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         self.onCommentCountChanged = onCommentCountChanged
         self.scrollToBottom = scrollToBottom
     }
@@ -620,7 +620,6 @@ enum CommentError: LocalizedError {
 #Preview {
     BoardCommentListView(
         postId: "preview_post",
-        postOwnerUid: "user1",
-        groupId: "TeamGroobean"
+        postOwnerUid: "user1"
     )
 }

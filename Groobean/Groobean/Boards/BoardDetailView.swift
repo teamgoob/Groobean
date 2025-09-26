@@ -18,12 +18,13 @@ struct BoardDetailView: View {
     @State private var showingEditView = false
     @State private var showingImageViewer: FullScreenImageViewer? = nil
 
-    private let groupId: String = "TeamGroobean"
-    
-    init(post: PostModel, viewModel: BoardListViewModel) {
+    private let groupId: String
+
+    init(post: PostModel, viewModel: BoardListViewModel, groupId: String? = nil) {
         self._post = State(initialValue: post)
         self.viewModel = viewModel
         self._commentCount = State(initialValue: post.commentCount)
+        self.groupId = groupId ?? AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
     }
     
     var body: some View {
@@ -111,7 +112,7 @@ struct BoardDetailView: View {
                                         .placeholder {
                                             Rectangle()
                                                 .fill(Constants.Colors.lightGrayColor.opacity(0.3))
-                                                .frame(width: 200, height: 200)
+                                                .frame(width: 150, height: 150)
                                                 .cornerRadius(Constants.CornerRadius.block)
                                                 .overlay(
                                                     ProgressView()
@@ -121,7 +122,7 @@ struct BoardDetailView: View {
                                         }
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
-                                        .frame(width: 200, height: 200)
+                                        .frame(width: 150, height: 150)
                                         .clipped()
                                         .cornerRadius(Constants.CornerRadius.block)
                                         .onTapGesture {
@@ -327,9 +328,9 @@ struct BoardDetailView: View {
                 isFollowedByAuthUser: false
             ),
             category: "일반",
-            groupId: "TeamGroobean"
+            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         ),
-        viewModel: BoardListViewModel(groupId: "TeamGroobean")
+        viewModel: BoardListViewModel()
     )
 }
 

@@ -44,7 +44,7 @@ class BoardListViewModel: ObservableObject {
     // MARK: - Private Properties
     
     /// 현재 조회 중인 그룹 ID (게시글이 속한 그룹)
-    private let groupId: String
+    private var groupId: String
     
     /// Combine 구독 관리용 (메모리 누수 방지)
     private var cancellables = Set<AnyCancellable>()
@@ -53,14 +53,40 @@ class BoardListViewModel: ObservableObject {
     
     /**
      * ViewModel 초기화
-     * 
-     * - Parameter groupId: 게시글을 조회할 그룹 ID (기본값: "TeamGroobean")
-     * 
+     *
+     * 현재 사용자가 선택한 그룹의 게시글을 조회
      * 초기화 시 자동으로 선택된 카테고리의 게시글들을 로드
      */
-    init(groupId: String = "TeamGroobean") {
-        self.groupId = groupId
+    init() {
+        self.groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         loadPostsByCategories()
+        setupGroupChangeObserver()
+    }
+
+    /**
+     * 그룹 변경 감지를 위한 옵저버 설정
+     * 사용자가 다른 그룹을 선택하면 자동으로 해당 그룹의 게시글을 로드
+     */
+    private func setupGroupChangeObserver() {
+        // AuthManager의 selectedGroupId 변경을 감지
+        NotificationCenter.default.publisher(for: NSNotification.Name("SelectedGroupIdChanged"))
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    self?.updateGroupId()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    /**
+     * 그룹 ID 업데이트 및 게시글 새로고침
+     */
+    private func updateGroupId() {
+        let newGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
+        if newGroupId != groupId {
+            groupId = newGroupId
+            loadPostsByCategories()
+        }
     }
     
     // MARK: - Load Posts

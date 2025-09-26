@@ -236,7 +236,22 @@ class RemoteNotificationHandler: NSObject, ObservableObject {
 
         // 앱 배지 업데이트
         DispatchQueue.main.async {
-            UIApplication.shared.applicationIconBadgeNumber = self.unreadCount
+            self.setBadgeCount(self.unreadCount)
+        }
+    }
+
+    /// 앱 배지 개수 설정 (iOS 버전 호환성 처리)
+    private func setBadgeCount(_ count: Int) {
+        if #available(iOS 16.0, *) {
+            UNUserNotificationCenter.current().setBadgeCount(count) { error in
+                if let error = error {
+                    print("❌ 배지 개수 설정 실패: \(error)")
+                } else {
+                    print("✅ 배지 개수 설정 완료: \(count)")
+                }
+            }
+        } else {
+            UIApplication.shared.applicationIconBadgeNumber = count
         }
     }
 
