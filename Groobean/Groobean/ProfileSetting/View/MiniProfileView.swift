@@ -38,14 +38,9 @@ struct MiniProfileView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let userData {
                                     Text(userData.name) // 이름
-                                        .font(.subheadline)
-                                        .foregroundColor(.gray)
-                                    Text(GroupManager.shared.currentGroupData?.members[userData.id] ?? userData.name)
-                                        .font(.title3)
-                                        .fontWeight(.bold)
-                                        .foregroundStyle(Constants.Colors.textColor)
-                                        
-                                        
+                                            .font(.title3)
+                                            .fontWeight(.bold)
+                                            .foregroundStyle(Constants.Colors.textColor)
                                 } else {
                                     Text("사용자 정보를 불러올 수 없습니다.")
                                         .font(.subheadline)
@@ -55,7 +50,7 @@ struct MiniProfileView: View {
                                 
                                 
                             }
-                            .padding(.bottom)
+//                            .padding(.bottom)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         

@@ -55,49 +55,14 @@ struct ProfileSettingView: View {
     }
     var body: some View {
         NavigationStack {
-            ScrollView {
-                // 고무줄 네비게이션바
-                ZStack(alignment: .top) {
-                    GeometryReader { geo in
-                        Constants.Colors.primaryColor
-                            .frame(height: max(0, geo.frame(in: .global).minY + 285))
-                            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                            .offset(y: -geo.frame(in: .global).minY)
-                    }
-                    .frame(height: 0)
-                    
                     VStack(spacing: 10) {
-                        // 커스텀 네비바
-                        HStack {
-                            Spacer()
-                            Text("프로필")
-                                .font(.title2)
-                                .foregroundStyle(Constants.Colors.textColor)
-                                .padding()
-                                .padding(.leading, 23)
-                            
-                            Spacer()
-                            // 그룹 초대 목록으로 이동하는 버튼
-                            NavigationLink {
-                                GroupInvitationListView()
-                            } label: {
-                                Image(systemName: "tray")
-                                    .resizable()
-                                    .tint(Constants.Colors.tintColor)
-                                    .scaledToFit()
-                                    .frame(width: 23)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 60)
-
                         MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-                            .padding(.top, 5)
+                            .padding(.top, 20)
                             .padding(.bottom, 20)
                     }
-                }
-                .padding(.bottom,20)
-                
+                    .background(Constants.Colors.primaryColor)
+                    .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+            ScrollView {
                 // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
                 VStack(spacing: 8) {
                     ForEach(sections) { section in
@@ -167,12 +132,14 @@ struct ProfileSettingView: View {
                     }
                 }
                 .padding(.bottom, 110)
+                .padding(.top ,20)
             }
-
             .ignoresSafeArea(edges: .top)
-//            .toolbarBackground(.blue, for: .navigationBar)
+            .navigationTitle(Text("프로필"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Constants.Colors.primaryColor, for: .navigationBar)
             // 스크롤할 때도 항상 유지
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
 
             // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
 //            .groupInvitationBox()
