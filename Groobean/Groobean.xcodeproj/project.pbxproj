@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6382AAF82E865A290020AAE9 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 6382AAF72E865A290020AAE9 /* FirebaseFunctions */; };
+		6382AAFA2E865A290020AAE9 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 6382AAF92E865A290020AAE9 /* FirebaseMessaging */; };
 		98D70E652E39097E007300A4 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E642E39097E007300A4 /* FirebaseAuth */; };
 		98D70E672E39097E007300A4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E662E39097E007300A4 /* FirebaseFirestore */; };
 		98D70E692E39097E007300A4 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 98D70E682E39097E007300A4 /* FirebaseStorage */; };
@@ -30,8 +32,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6382AAFA2E865A290020AAE9 /* FirebaseMessaging in Frameworks */,
 				98D70E6E2E39111B007300A4 /* Kingfisher in Frameworks */,
 				98D70E652E39097E007300A4 /* FirebaseAuth in Frameworks */,
+				6382AAF82E865A290020AAE9 /* FirebaseFunctions in Frameworks */,
 				98D70E672E39097E007300A4 /* FirebaseFirestore in Frameworks */,
 				98D70E692E39097E007300A4 /* FirebaseStorage in Frameworks */,
 			);
@@ -80,6 +84,8 @@
 				98D70E662E39097E007300A4 /* FirebaseFirestore */,
 				98D70E682E39097E007300A4 /* FirebaseStorage */,
 				98D70E6D2E39111B007300A4 /* Kingfisher */,
+				6382AAF72E865A290020AAE9 /* FirebaseFunctions */,
+				6382AAF92E865A290020AAE9 /* FirebaseMessaging */,
 			);
 			productName = Groobean;
 			productReference = 64C067CA2E2F4C1700906F80 /* Groobean.app */;
@@ -271,7 +277,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "이미지를 디바이스에 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.";
@@ -304,7 +310,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = 4823B5JB69;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "이미지를 디바이스에 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.";
@@ -372,6 +378,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		6382AAF72E865A290020AAE9 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
+		};
+		6382AAF92E865A290020AAE9 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
 		98D70E642E39097E007300A4 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 98D70E632E39097E007300A4 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
