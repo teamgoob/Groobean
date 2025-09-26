@@ -6,57 +6,109 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 // MARK: - 그룹 초대 셀 뷰
 // 사용자에게 온 그룹 초대 표시
 struct GroupInvitationCellView: View {
+    let invitationData: GroupInvitationCellData
+    let refresh: () async -> Void
+    let showToastMessage: (String) -> Void
+    
     var body: some View {
-        HStack {
-            // 초대를 보낸 사용자 프로필 이미지
-            // 프로필 이미지가 설정된 경우, 이미지 표시
-            // 설정되지 않은 경우, 기본 이미지 표시
-            Constants.Images.mainImage
-                .resizable()
-                .frame(width: 25, height: 25)
-                .clipShape(Circle())
-            // 초대를 보낸 사용자 이름
-            // 별명을 설정한 경우, 별명 표시
-            // 설정하지 않은 경우, 이름 표시
-            Text("콩돌이")
-            Spacer()
-            
-            // 그룹 이름 표시
-            Text("TeamGroobean")
-            Spacer()
-            
-            // 초대 수락 버튼
-            Button {
-                // 초대 수락 기능 구현
-            } label: {
-                Image(systemName: "checkmark.circle")
-                    .resizable()
-                    .foregroundStyle(Constants.Colors.primaryColor)
-                    .frame(width: 20, height: 20)
+        VStack {
+            // MARK: - 초대 정보
+            // 초대를 보낸 그룹장 이름, 그룹 이름, 보낸 시간 등 초대 정보 표시
+            HStack {
+                // 초대를 보낸 사용자 프로필 이미지
+                // 프로필 이미지가 설정된 경우, 이미지 표시
+                // 설정되지 않은 경우, 기본 이미지 표시
+                if let profileImageUrl = invitationData.inviterProfileImageUrl, let url = URL(string: profileImageUrl) {
+                    KFImage(url)
+                        .resizable()
+                        .frame(width: 25, height: 25)
+                        .clipShape(Circle())
+                } else {
+                    Constants.Images.mainImage
+                        .resizable()
+                        .frame(width: 25, height: 25)
+                        .clipShape(Circle())
+                }
+                
+                // 초대를 보낸 사용자 이름
+                Text("\(invitationData.inviterName)")
+                Spacer()
+                
+                // 그룹 이름 표시
+                Text("\(invitationData.groupName)")
+                Spacer()
+                
+                // 초대를 보낸 시점 표시
+                Text("\(invitationData.relativeTimeString)")
+                    .foregroundStyle(.secondary)
             }
-            
-            // 초대 삭제 버튼
-            Button {
-                // 초대 삭제 기능 구현
-            } label: {
-                Image(systemName: "xmark.circle")
-                    .resizable()
-                    .foregroundStyle(Color.red.opacity(0.7))
-                    .frame(width: 20, height: 20)
+            .padding()
+            // MARK: - 초대 수락 및 거절 버튼
+            HStack {
+                // 초대 수락 버튼
+                Button {
+                    // 초대 수락 및 초대 목록 다시 불러오기
+                    Task {
+                        await GroupManager.shared.acceptGroupInvitation(for: invitationData.id)
+                        await refresh()
+                        // 초대 수락 토스트 메세지 표시
+                        showToastMessage("\(invitationData.groupName) 초대 수락)")
+                    }
+                } label: {
+                    HStack {
+                        Spacer()
+                        Image(systemName: "checkmark.circle")
+                            .resizable()
+                            .foregroundStyle(Constants.Colors.textColor.opacity(0.8))
+                            .frame(width: 17, height: 17)
+                        Text("초대 수락")
+                            .foregroundStyle(Constants.Colors.textColor)
+                            .padding(.trailing, 10)
+                        Spacer()
+                    }
+                    .padding(.vertical, 10)
+                    .background(Constants.Colors.primaryColor.opacity(0.8))
+                }
+                
+                // 초대 거절 버튼
+                Button {
+                    // 초대 거절 및 초대 목록 다시 불러오기
+                    Task {
+                        await GroupManager.shared.rejectGroupInvitation(for: invitationData.id)
+                        await refresh()
+                        // 초대 거절 토스트 메세지 표시
+                        showToastMessage("\(invitationData.groupName) 초대 거절")
+                    }
+                } label: {
+                    HStack {
+                        Spacer()
+                        Image(systemName: "xmark.circle")
+                            .resizable()
+                            .foregroundStyle(Constants.Colors.textColor.opacity(0.8))
+                            .frame(width: 17, height: 17)
+                        Text("초대 거절")
+                            .foregroundStyle(Constants.Colors.textColor)
+                            .padding(.trailing, 10)
+                        Spacer()
+                    }
+                    .padding(.vertical, 10)
+                    .background(Constants.Colors.redColor.opacity(0.8))
+                }
             }
         }
-        .padding()
         .background(Constants.Colors.backgroundColor)
-        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.block))
+        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
         .padding(.horizontal)
         .padding(.vertical, 2)
     }
 }
 
 #Preview {
-    GroupInvitationCellView()
+    GroupInvitationCellView(invitationData: GroupInvitationCellData(id: "TeamGroobean", groupName: "Groobean", inviterProfileImageUrl: nil, inviterName: "콩돌이", date: Date()), refresh: { }, showToastMessage: { _ in })
 }
