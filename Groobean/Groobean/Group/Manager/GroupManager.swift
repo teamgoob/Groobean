@@ -129,4 +129,23 @@ final class GroupManager {
             print("DEBUG: Failed to create new group with error \(error.localizedDescription)")
         }
     }
+    
+    func ChangeUserNickname(nickname: String) async {
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        guard let selectedGroupId = currentUserData.selectedGroupId else { return }
+        let db = Firestore.firestore()
+        let doc = db.collection("groups").document(selectedGroupId)
+        
+        do {
+            // 예: members[userId] = true 로 설정
+            // 파이어스토어에서 그룹내 사용자 닉네임 업데이트
+            try await doc.updateData(["members.\(currentUserData.id)": nickname])
+            
+            // 로컬에 받은 그룹 데이터 수정
+            GroupManager.shared.currentGroupData?.members[currentUserData.id] = nickname
+        } catch {
+            print("Debug: Failed to update nickname with error \(error.localizedDescription)")
+        }
+        
+    }
 }
