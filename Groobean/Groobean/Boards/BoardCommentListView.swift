@@ -85,7 +85,7 @@ struct BoardCommentListView: View {
                                         .aspectRatio(contentMode: .fill)
                                         .frame(width: 60, height: 60)
                                         .clipped()
-                                        .cornerRadius(8)
+                                        .cornerRadius(Constants.CornerRadius.smallButton)
                                     
                                     Button(action: {
                                         selectedImages.remove(at: index)
@@ -94,9 +94,9 @@ struct BoardCommentListView: View {
                                         }
                                     }) {
                                         Image(systemName: "xmark.circle.fill")
-                                            .foregroundColor(.red)
+                                            .foregroundColor(Constants.Colors.redColor)
                                             .font(.caption)
-                                            .background(Color.white.clipShape(Circle()))
+                                            .background(Constants.Colors.backgroundColor.clipShape(Circle()))
                                     }
                                     .offset(x: 4, y: -4)
                                 }

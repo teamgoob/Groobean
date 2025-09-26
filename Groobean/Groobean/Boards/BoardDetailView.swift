@@ -17,7 +17,7 @@ struct BoardDetailView: View {
     @State private var showingActionSheet = false
     @State private var showingEditView = false
     @State private var showingImageViewer: FullScreenImageViewer? = nil
-    
+
     private let groupId: String = "TeamGroobean"
     
     init(post: PostModel, viewModel: BoardListViewModel) {
@@ -86,11 +86,11 @@ struct BoardDetailView: View {
                             if post.category == "공지사항" {
                                 Image(systemName: "megaphone")
                                     .font(.caption)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Constants.Colors.backgroundColor)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 4)
                                     .background(Constants.Colors.redColor)
-                                    .cornerRadius(6)
+                                    .cornerRadius(Constants.CornerRadius.smallButton)
                             }
                             
                             Text(post.title)
@@ -112,7 +112,7 @@ struct BoardDetailView: View {
                                             Rectangle()
                                                 .fill(Constants.Colors.lightGrayColor.opacity(0.3))
                                                 .frame(width: 200, height: 200)
-                                                .cornerRadius(12)
+                                                .cornerRadius(Constants.CornerRadius.block)
                                                 .overlay(
                                                     ProgressView()
                                                         .progressViewStyle(CircularProgressViewStyle())
@@ -123,7 +123,7 @@ struct BoardDetailView: View {
                                         .aspectRatio(contentMode: .fill)
                                         .frame(width: 200, height: 200)
                                         .clipped()
-                                        .cornerRadius(12)
+                                        .cornerRadius(Constants.CornerRadius.block)
                                         .onTapGesture {
                                             showingImageViewer = FullScreenImageViewer(
                                                 imageUrls: post.imageUrls ?? [],
@@ -187,8 +187,8 @@ struct BoardDetailView: View {
                     
                 // 댓글 리스트
                 BoardCommentListView(
-                    postId: post.postID, 
-                    postOwnerUid: post.ownerUid, 
+                    postId: post.postID,
+                    postOwnerUid: post.ownerUid,
                     groupId: groupId,
                     onCommentCountChanged: { count in
                         commentCount = count
@@ -206,6 +206,7 @@ struct BoardDetailView: View {
                     .frame(height: 1)
                     .id("bottom")
             }
+            .padding(.bottom, 80)
         }
         }
         .background(Constants.Colors.backgroundColor)

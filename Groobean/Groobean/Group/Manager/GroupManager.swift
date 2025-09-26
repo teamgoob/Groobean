@@ -1,0 +1,127 @@
+//
+//  GroupManager.swift
+//  Groobean
+//
+//  Created by 최명수 on 2025/9/17.
+//
+
+import SwiftUI
+import FirebaseFirestore
+
+// MARK: - GroupManager 클래스
+// 현재 선택한 그룹의 정보 저장, 그룹 관련 메서드 정의
+@Observable
+final class GroupManager {
+    // 싱글톤 구현
+    static let shared = GroupManager()
+    
+    // 사용자가 선택한 그룹 ID를 통해 불러온 그룹 정보
+    var currentGroupData: GroupData?
+    
+    // 싱글톤 구현을 위한 private initializer
+    private init() {}
+    
+    // MARK: - 초기 그룹 선택 및 그룹 정보 불러오기
+    // 사용자가 속한 그룹이 존재하지만 선택한 그룹이 없는 경우
+    // 사용자가 속한 그룹 중 첫 번째 그룹을 선택
+    func selectFirstGroupForCurrentGroup() async {
+        // 현재 로그인된 사용자 정보 가져오기
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        // 현재 사용자가 선택 중인 그룹이 없는 경우
+        if currentUserData.selectedGroupId == nil {
+            let db = Firestore.firestore()
+            // 사용자의 그룹 목록 중 첫 번째 그룹을 선택
+            let groupIdToSelect = currentUserData.groupIds.first ?? "TeamGroobean"
+            // 로컬 사용자 정보 중 선택 중인 그룹 정보 변경
+            AuthManager.shared.currentUserData?.selectedGroupId = groupIdToSelect
+            // 파이어베이스에 저장된 선택 중인 그룹 정보 변경
+            do {
+                try await db.collection("users")
+                    .document(currentUserData.id)
+                    .updateData(["selectedGroupId": groupIdToSelect])
+            } catch {
+                print("DEBUG: Failed to set selected group id with error \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    // 사용자가 선택한 그룹 정보 불러오기
+    func loadCurrentGroupData() async {
+        guard let currentUserData = AuthManager.shared.currentUserData, let groupId = currentUserData.selectedGroupId else { return }
+        let db = Firestore.firestore()
+        do {
+            let document = try await db.collection("groups")
+                .document(groupId)
+                .getDocument()
+            currentGroupData = try document.data(as: GroupData.self)
+        } catch {
+            print("DEBUG: Failed to load current group data with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 변경
+    // 특정 그룹의 정보 불러오기
+    func loadGroupData(for groupId: String) async -> GroupData? {
+        let db = Firestore.firestore()
+        do {
+            let document = try await db.collection("groups")
+                .document(groupId)
+                .getDocument()
+            return try document.data(as: GroupData.self)
+        } catch {
+            print("DEBUG: Failed to load current group data with error \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    // 현재 선택 중인 그룹 변경하기
+    func changeSelectedGroupId(to groupId: String) async {
+        // 현재 로그인된 사용자 정보 가져오기
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        let db = Firestore.firestore()
+        // 파이어베이스에 저장된 선택 중인 그룹 정보 변경
+        do {
+            try await db.collection("users")
+                .document(currentUserData.id)
+                .updateData(["selectedGroupId": groupId])
+        } catch {
+            print("DEBUG: Failed to update selected group id with error \(error.localizedDescription)")
+        }
+        // 로컬에 저장된 선택 중인 그룹 변경
+        AuthManager.shared.currentUserData?.selectedGroupId = groupId
+        
+        // 로컬에 저장 중인 그룹 정보를 바뀐 그룹에 대한 정보로 변경
+        await self.loadCurrentGroupData()
+    }
+    
+    // MARK: - 새로운 그룹 생성하기
+    func createNewGroup(name: String, description: String) async {
+        // 현재 사용자 정보 불러오기
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        // 현재 사용자 ID 저장
+        let userId = currentUserData.id
+        let userName = currentUserData.name
+        let db = Firestore.firestore()
+        // 도큐먼트 레퍼런스의 도큐먼트 ID를 이용해 그룹 ID 생성
+        let docRef = db.collection("groups").document()
+        // 입력 받은 데이터를 이용하여 그룹 데이터 생성
+        let groupData = GroupData(id: docRef.documentID, name: name, ownerId: userId, members: [userId: userName], description: description, createdAt: Date())
+        do {
+            // 1. 파이어베이스에 그룹 정보 저장
+            try docRef.setData(from: groupData)
+            // 2. 로컬에 저장된 현재 그룹 정보 변경
+            self.currentGroupData = groupData
+            // 3. 로컬에 저장된 사용자의 그룹 목록 변경
+            AuthManager.shared.currentUserData?.groupIds.append(groupData.id)
+            // 4. 로컬에 저장된 사용자의 현재 선택 그룹 변경
+            AuthManager.shared.currentUserData?.selectedGroupId = groupData.id
+            guard let uploadUserData = AuthManager.shared.currentUserData else { return }
+            // 5. 파이어베이스의 사용자 정보 수정
+            try db.collection("users")
+                .document(userId)
+                .setData(from: uploadUserData, merge: true)
+        } catch {
+            print("DEBUG: Failed to create new group with error \(error.localizedDescription)")
+        }
+    }
+}

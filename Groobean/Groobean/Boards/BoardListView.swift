@@ -86,6 +86,7 @@ struct BoardListView: View {
                             }
                         }
                         .padding(.top, 10)
+                        .padding(.bottom, 100)
                     }
                 }
                 .overlay(alignment: .top) {
@@ -111,14 +112,14 @@ struct BoardListView: View {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
-                                .foregroundColor(.white)
+                                .foregroundColor(Constants.Colors.backgroundColor)
                                 .frame(width: 56, height: 56)
                                 .background(Constants.Colors.primaryColor)
                                 .clipShape(Circle())
-                                .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+                                .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
                         }
                         .padding(.trailing, 20)
-                        .padding(.bottom, 80) // 하단 네비게이션 위에 위치
+                        .padding(.bottom, 150) // 플로팅 탭바 위에 위치
                     }
                 }
             }
@@ -154,9 +155,9 @@ struct BoardListView: View {
                     .background(
                         viewModel.isCategorySelected(category) ? 
                         (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
-                        (viewModel.selectedCategories.isEmpty ? Color.gray.opacity(0.1) : Color.gray.opacity(0.1))
+                        (viewModel.selectedCategories.isEmpty ? Constants.Colors.lightGrayColor.opacity(0.3) : Constants.Colors.lightGrayColor.opacity(0.3))
                     )
-                    .cornerRadius(16)
+                    .cornerRadius(Constants.CornerRadius.longButton)
                 }
                 .buttonStyle(PlainButtonStyle())
             }
@@ -189,11 +190,11 @@ struct PostListCellView: View {
                 if post.category == "공지사항" {
                     Image(systemName: "megaphone")
                         .font(.caption)
-                        .foregroundColor(.white)
+                        .foregroundColor(Constants.Colors.backgroundColor)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 4)
                         .background(Constants.Colors.redColor)
-                        .cornerRadius(6)
+                        .cornerRadius(Constants.CornerRadius.smallButton)
                 }
                 
                 // 제목

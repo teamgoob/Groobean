@@ -27,7 +27,8 @@ struct AttendanceMemberListData: Identifiable {
     init(userData: UserData, attendanceCount: Int, rank: Int) {
         self.id = userData.id
         self.name = userData.name
-        self.nickname = userData.nickname
+        // 사용자의 별명은 현재 선택된 그룹 정보에서 가져옴
+        self.nickname = GroupManager.shared.currentGroupData?.members[userData.id]
         self.profileImageUrl = userData.profileImageUrl
         self.attendanceCount = attendanceCount
         self.rank = rank

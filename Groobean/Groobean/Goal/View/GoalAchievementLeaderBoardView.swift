@@ -17,152 +17,135 @@ struct GoalAchievementLeaderBoardView: View {
         ScrollView {
             LazyVStack {
                 ForEach(viewModel.rankData) { member in
-                    HStack(spacing: 5) {
-                        if member.userProgress.completedItems.count != 0 {
-                            if member.rank == 1 {
-                                Text("1등")
-                                    .padding(.leading, 5)
-                                    .font(.title2)
-                                    .bold()
-                                    .foregroundStyle(.yellow)
-                            }
-                            if member.rank == 2 {
-                                Text("2등")
-                                    .padding(.leading, 5)
-                                    .font(.title2)
-                                    .bold()
-                                    .foregroundStyle(.gray)
-                            }
-                            if member.rank == 3 {
-                                Text("3등")
-                                    .padding(.leading, 5)
-                                    .font(.title2)
-                                    .bold()
-                                    .foregroundStyle(.brown)
-                            }
-                            
-                            if member.rank > 3 {
-                                Text("\(member.rank)등")
-                                    .padding(.leading, 5)
-                                    .font(.caption)
-                                    .bold()
-                                    .foregroundStyle(.brown)
-                            }
-                        }
-                        ZStack {
-                            if let url = member.userData.profileImageUrl {
-                                KFImage(URL(string: url))
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 60, height: 60)
-                                    .clipShape(Circle())
-                            } else {
-                                Image("kongdol")
-                                    .resizable()
-                                    .frame(width: 60, height: 60)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(Constants.Colors.primaryColor.opacity(0.7), lineWidth: 0.5))
-                            }
+                        HStack(spacing: 5) {
                             if member.userProgress.completedItems.count != 0 {
                                 if member.rank == 1 {
-                                    Image(systemName: "crown.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 50, height: 20)
+                                    Text("1등")
+                                        .padding(.leading, 5)
+                                        .font(.title2)
+                                        .bold()
                                         .foregroundStyle(.yellow)
-                                        .offset(x: 0, y: -38)
                                 }
                                 if member.rank == 2 {
-                                    Image(systemName: "crown.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 50, height: 20)
+                                    Text("2등")
+                                        .padding(.leading, 5)
+                                        .font(.title2)
+                                        .bold()
                                         .foregroundStyle(.gray)
-                                        .offset(x: 0, y: -38)
                                 }
                                 if member.rank == 3 {
-                                    Image(systemName: "crown.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 50, height: 20)
+                                    Text("3등")
+                                        .padding(.leading, 5)
+                                        .font(.title2)
+                                        .bold()
                                         .foregroundStyle(.brown)
-                                        .offset(x: 0, y: -38)
+                                }
+                                
+                                if member.rank > 3 {
+                                    Text("\(member.rank)등")
+                                        .padding(.leading, 5)
+                                        .font(.caption)
+                                        .bold()
+                                        .foregroundStyle(.brown)
                                 }
                             }
-                        }
-                        .padding()
-                        
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(member.userData.name)
-                            Button {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                    self.isPercentage.toggle()
-                                    
-                                }
-                            }label: {
-                                HStack(spacing: 10) {
-//                                    if isPercentage {
-//                                        Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
-//                                            .fontWeight(.bold)
-////                                            .foregroundColor(Constants.Colors.textColor)
-//                                            .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
-//                                        Text("|")
-//                                            .foregroundColor(.gray)
-//                                        Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
-//                                            .foregroundColor(.gray)
-//                                    } else {
-//                                        Text("완료: \(member.userProgress.completedItems.count)")
-//                                            .fontWeight(.bold)
-////                                            .foregroundColor(Constants.Colors.textColor)
-//                                            .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
-//                                        
-//                                        Text("|")
-//                                            .foregroundColor(.gray)
-//                                        Text("목표: \(viewModel.groupGoalInex + 1)")
-//                                            .foregroundColor(.gray)
-//                                    }
-                                    if isPercentage {
-                                        if viewModel.goal.groupGoal == nil {
-                                            Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
-                                                .fontWeight(.bold)
-                                                .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
-                                        } else {
-                                            Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
-                                                .fontWeight(.bold)
-                                                .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
-                                            Text("|")
-                                                .foregroundColor(.gray)
-                                            Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
-                                                .foregroundColor(.gray)
-                                        }
+                            ZStack {
+                                NavigationLink {
+                                    ProfileView(userData: .constant(member.userData), isMyProfile: .notMyProfile)
+                                } label: {
+                                    if let url = member.userData.profileImageUrl {
+                                        KFImage(URL(string: url))
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 60, height: 60)
+                                            .clipShape(Circle())
                                     } else {
-                                        if viewModel.goal.groupGoal == nil {
-                                            Text("완료: \(member.userProgress.completedItems.count)")
-                                                .fontWeight(.bold)
-                                                .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
+                                        Image("kongdol")
+                                            .resizable()
+                                            .frame(width: 60, height: 60)
+                                            .clipShape(Circle())
+                                            .overlay(Circle().stroke(Constants.Colors.primaryColor.opacity(0.7), lineWidth: 0.5))
+                                    }
+                                }
+                                if member.userProgress.completedItems.count != 0 {
+                                    if member.rank == 1 {
+                                        Image(systemName: "crown.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 50, height: 20)
+                                            .foregroundStyle(.yellow)
+                                            .offset(x: 0, y: -38)
+                                    }
+                                    if member.rank == 2 {
+                                        Image(systemName: "crown.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 50, height: 20)
+                                            .foregroundStyle(.gray)
+                                            .offset(x: 0, y: -38)
+                                    }
+                                    if member.rank == 3 {
+                                        Image(systemName: "crown.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 50, height: 20)
+                                            .foregroundStyle(.brown)
+                                            .offset(x: 0, y: -38)
+                                    }
+                                }
+                            }
+                            .padding()
+                            
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(member.userData.name)
+                                Button {
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                        self.isPercentage.toggle()
+                                        
+                                    }
+                                }label: {
+                                    HStack(spacing: 10) {
+                                        if isPercentage {
+                                            if viewModel.goal.groupGoal == nil {
+                                                Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
+                                                    .fontWeight(.bold)
+                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                            } else {
+                                                Text("\(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage, specifier: "%.0f")%")
+                                                    .fontWeight(.bold)
+                                                    .foregroundColor(Double(member.userProgress.completedItems.count) * viewModel.unitPercentage < viewModel.groupGoalPercentage ? .red : Constants.Colors.textColor)
+                                                Text("|")
+                                                    .foregroundColor(.gray)
+                                                Text("\(viewModel.groupGoalPercentage, specifier: "%.0f")%")
+                                                    .foregroundColor(.gray)
+                                            }
                                         } else {
-                                            Text("완료: \(member.userProgress.completedItems.count)")
-                                                .fontWeight(.bold)
-                                                .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalInex + 1 ? .red : Constants.Colors.textColor)
-                                            
-                                            Text("|")
-                                                .foregroundColor(.gray)
-                                            Text("목표: \(viewModel.groupGoalInex + 1)")
-                                                .foregroundColor(.gray)
+                                            if viewModel.goal.groupGoal == nil {
+                                                Text("완료: \(member.userProgress.completedItems.count)")
+                                                    .fontWeight(.bold)
+                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? .red : Constants.Colors.textColor)
+                                            } else {
+                                                Text("완료: \(member.userProgress.completedItems.count)")
+                                                    .fontWeight(.bold)
+                                                    .foregroundColor(member.userProgress.completedItems.count < viewModel.groupGoalIndex + 1 ? .red : Constants.Colors.textColor)
+                                                
+                                                Text("|")
+                                                    .foregroundColor(.gray)
+                                                Text("목표: \(viewModel.groupGoalIndex + 1)")
+                                                    .foregroundColor(.gray)
+                                            }
                                         }
                                     }
                                 }
                             }
+                            Spacer()
+                            
                         }
-                        Spacer()
-                        
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal)
-                    .padding(.vertical , member.rank > 0 && member.rank < 4 && member.userProgress.completedItems.count != 0 ? 7 : -5)
-                    .background(member.id == AuthManager.shared.currentUserData?.id ? Color(Constants.Colors.primaryColor).opacity(0.5) : Color.clear)
-                    .cornerRadius(10)
-                    
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal)
+                        .padding(.vertical , member.rank > 0 && member.rank < 4 && member.userProgress.completedItems.count != 0 ? 7 : -5)
+                        .background(member.id == AuthManager.shared.currentUserData?.id ? Color(Constants.Colors.primaryColor).opacity(0.5) : Color.clear)
+                        .cornerRadius(10)
                 }
             }
             .padding()
@@ -189,7 +172,7 @@ struct GoalAchievementLeaderBoardView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
-                            .foregroundStyle(Color(.black))
+                            .foregroundStyle(Constants.Colors.textColor)
                             .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장
@@ -213,7 +196,7 @@ struct GoalAchievementLeaderBoardView: View {
                         }
                     } label: {
                         Image(systemName: "gobackward")
-                            .foregroundStyle(Color(.black))
+                            .foregroundStyle(Constants.Colors.textColor)
                             .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
                             .frame(width: 36, height: 36)               // 터치 영역 확보
                             .contentShape(Rectangle())                  // 탭 인식 영역 확장
@@ -221,7 +204,6 @@ struct GoalAchievementLeaderBoardView: View {
                     }
             }
         }
-
     }
 
 }

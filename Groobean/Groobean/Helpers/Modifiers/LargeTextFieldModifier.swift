@@ -12,7 +12,7 @@ struct LargeTextFieldModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .textInputAutocapitalization(.never)
-            .padding()
+            .padding(12)
             .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                 .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
             .padding(.horizontal)
