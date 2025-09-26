@@ -39,6 +39,7 @@ struct LoginSelectingView: View {
                 }
                 .padding(.vertical)
             }
+            .background(Constants.Colors.backgroundColor)
         }
     }
 }

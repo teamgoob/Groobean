@@ -32,6 +32,7 @@ struct AttendanceMemberListView: View {
                 }
             }
         }
+        .background(Constants.Colors.backgroundColor)
     }
 }
 
