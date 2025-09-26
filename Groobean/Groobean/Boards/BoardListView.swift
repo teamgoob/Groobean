@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-
 // MARK: - 게시판 리스트 뷰
 /**
  * 그룹 내 게시글들을 카테고리별로 필터링하여 보여주는 메인 게시판 화면
@@ -29,6 +28,8 @@ struct BoardListView: View {
     
     /// 상단 고정 헤더의 높이 (스크롤 시 겹침 방지용)
     private let headerHeight: CGFloat = 130
+    /// 카테고리 필터 버튼 영역 높이
+    private let categoryFilterHeight: CGFloat = 50
     
     var body: some View {
         NavigationStack {
@@ -38,14 +39,9 @@ struct BoardListView: View {
                     .ignoresSafeArea()
                 
                 ZStack(alignment: .top) {
-                    // 게시글 리스트 (헤더 높이만큼 상단 패딩을 줘 초기 위치 확보)
+                    // 게시글 리스트 (헤더 높이 + 카테고리 필터 높이만큼 상단 패딩)
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            // 카테고리 필터 버튼들
-                            categoryFilterView
-                                .padding(.horizontal, 16)
-                                .padding(.top, 80)
-                                .padding(.bottom, 16)
                             
                             if viewModel.selectedCategories.isEmpty {
                                 // 카테고리가 선택되지 않았을 때 안내 메시지
@@ -85,7 +81,7 @@ struct BoardListView: View {
                                 }
                             }
                         }
-                        .padding(.top, 10)
+                        .padding(.top, headerHeight + categoryFilterHeight - 50)
                         .padding(.bottom, 100)
                     }
                 }
@@ -100,6 +96,25 @@ struct BoardListView: View {
                     .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                     .ignoresSafeArea(edges: .top)
                 }
+
+                // 카테고리 필터 버튼 고정 영역
+                VStack {
+                    Spacer()
+                        .frame(height: headerHeight - 10)
+
+                    ZStack {
+                        Constants.Colors.backgroundColor
+                            .shadow(color: Constants.Colors.lightGrayColor.opacity(0.1), radius: 2, x: 0, y: 2)
+
+                        categoryFilterView
+                            .padding(.horizontal, 12)
+                    }
+                    .frame(height: categoryFilterHeight + 10)
+                    .frame(maxWidth: .infinity)
+
+                    Spacer()
+                }
+                .ignoresSafeArea(edges: .top)
                 
                 // 플로팅 액션 버튼
                 VStack {

@@ -174,7 +174,7 @@ struct BoardCommentListView: View {
                                     Text("답글을 입력해주세요")
                                         .font(.body)
                                         .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
-                                        .padding(.leading, 4)
+                                         .padding(.leading, 4)
                                 }
                                 
                                 TextField("", text: $commentText)
