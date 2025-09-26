@@ -23,7 +23,7 @@ struct ProfileSettingView: View {
         
         // 앱 설정 섹션
         SettingSection(title: "앱 설정", items: [
-            //            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
+            SettingItem(title: "알림 설정", destination: .notificationSetting),
             SettingItem(title: "서비스 공지사항", destination: .notice),
             SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy),
             SettingItem(title: "앱 정보", destination: .appInfo),
@@ -164,6 +164,8 @@ struct ProfileSettingView: View {
             GroupListView(userData: $viewModel.userData)
         case .createGroup:
             GroupCreatingView()
+        case .notificationSetting:
+            NoticeSettingView()
         case .notice:
             NoticeView()
         case .privacyPolicy:
@@ -186,6 +188,7 @@ private enum SettingDestination: String, Identifiable {
     case profileChanging
     case groupSetting
     case createGroup
+    case notificationSetting
     case notice
     case appInfo
     case faqFeedback
