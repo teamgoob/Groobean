@@ -184,7 +184,7 @@ struct ProfileView: View {
                     Spacer()
                 }
                 .padding(.bottom, 110)
-                .toastMessage(isPresented: $viewModel.updateComplete, message: "프로필 업데이트 완료")
+                .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
                     viewModel.changeSelectedGroup()
                 }
@@ -257,7 +257,7 @@ struct ProfileView: View {
         }
         .background(EnableSwipeBack())
         .hideKeyboardOnTap()
-        .toastMessage(isPresented: $viewModel.updateComplete, message: "프로필 업데이트 완료")
+        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
     }
     
 }
