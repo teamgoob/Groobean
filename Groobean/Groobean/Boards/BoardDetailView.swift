@@ -244,6 +244,10 @@ struct BoardDetailView: View {
             incrementViewCount()
             loadCommentCount()
         }
+        .onDisappear {
+            // 화면이 사라질 때 리스트를 새로고침
+            viewModel.refreshPosts()
+        }
         .onChange(of: viewModel.posts) { _, posts in
             // ViewModel의 posts가 업데이트되면 현재 게시글도 업데이트
             if let updatedPost = posts.first(where: { $0.postID == post.postID }) {

@@ -81,7 +81,7 @@ struct BoardListView: View {
                                     .buttonStyle(PlainButtonStyle())
                                     Divider()
                                         .padding(.horizontal, 16)
-                                        .background(Constants.Colors.lightGrayColor.opacity(0.3))
+                                        .background(Constants.Colors.lightGrayColor.opacity(0.1))
                                 }
                             }
                         }
@@ -155,7 +155,7 @@ struct BoardListView: View {
                     .background(
                         viewModel.isCategorySelected(category) ? 
                         (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
-                        (viewModel.selectedCategories.isEmpty ? Constants.Colors.lightGrayColor.opacity(0.3) : Constants.Colors.lightGrayColor.opacity(0.3))
+                        (viewModel.selectedCategories.isEmpty ? Constants.Colors.lightGrayColor.opacity(0.1) : Constants.Colors.lightGrayColor.opacity(0.1))
                     )
                     .cornerRadius(Constants.CornerRadius.longButton)
                 }

@@ -293,7 +293,7 @@ struct CategoryButton: View {
             .background(
                 isSelected ?
                 (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) :
-                Constants.Colors.lightGrayColor.opacity(0.3)
+                Constants.Colors.lightGrayColor.opacity(0.1)
             )
             .cornerRadius(Constants.CornerRadius.longButton)
         }

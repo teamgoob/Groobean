@@ -191,8 +191,11 @@ class BoardManager {
                 }
             }
             
-            print("✅ 게시글 목록 조회 성공: \(posts.count)개")
-            return .success(posts)
+            // 공지사항과 일반글을 분리하여 정렬
+            let sortedPosts = sortPostsByCategory(posts)
+
+            print("✅ 게시글 목록 조회 성공: \(sortedPosts.count)개")
+            return .success(sortedPosts)
         } catch {
             print("❌ 게시글 목록 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
@@ -601,9 +604,12 @@ class BoardManager {
                 }
             }
             
+            // 공지사항과 일반글을 분리하여 정렬
+            let sortedPosts = sortPostsByCategory(posts)
+
             // limit 적용
-            let limitedPosts = Array(posts.prefix(limit))
-            
+            let limitedPosts = Array(sortedPosts.prefix(limit))
+
             print("✅ 카테고리별 게시글 조회 성공: \(category) - \(limitedPosts.count)개")
             return .success(limitedPosts)
         } catch {
@@ -651,9 +657,12 @@ class BoardManager {
                 }
             }
             
+            // 공지사항과 일반글을 분리하여 정렬
+            let sortedPosts = sortPostsByCategory(posts)
+
             // limit 적용
-            let limitedPosts = Array(posts.prefix(limit))
-            
+            let limitedPosts = Array(sortedPosts.prefix(limit))
+
             print("✅ 다중 카테고리별 게시글 조회 성공: \(categories) - \(limitedPosts.count)개")
             return .success(limitedPosts)
         } catch {
@@ -715,5 +724,24 @@ class BoardManager {
         }
         
         print("✅ 게시글 관련 댓글 삭제 완료: \(comments.count)개")
+    }
+
+    /**
+     * 게시글을 카테고리별로 정렬하는 헬퍼 메서드
+     * 공지사항을 상단에 고정하고, 그 아래 일반글을 시간순으로 배치
+     *
+     * - Parameter posts: 정렬할 게시글 배열
+     * - Returns: 정렬된 게시글 배열 (공지사항 -> 일반글 순)
+     */
+    private func sortPostsByCategory(_ posts: [PostModel]) -> [PostModel] {
+        // 공지사항과 일반글 분리
+        let noticePosts = posts.filter { $0.category == "공지사항" }
+            .sorted { $0.timestamp > $1.timestamp } // 공지사항도 시간순 정렬
+
+        let generalPosts = posts.filter { $0.category != "공지사항" }
+            .sorted { $0.timestamp > $1.timestamp } // 일반글 시간순 정렬
+
+        // 공지사항을 먼저, 그 다음 일반글 순으로 배치
+        return noticePosts + generalPosts
     }
 }
