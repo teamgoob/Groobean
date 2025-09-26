@@ -390,6 +390,5 @@ struct ImageSelectionGridView: View {
 
 #Preview("PostEditingView") {
     BoardEditingView { post in
-        print("게시글 생성됨: \(post.title)")
     }
 }

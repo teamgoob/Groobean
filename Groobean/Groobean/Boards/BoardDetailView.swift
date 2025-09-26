@@ -262,7 +262,7 @@ struct BoardDetailView: View {
             // 조회수 증가는 실패해도 상세 페이지 표시에는 영향을 주지 않도록 함
             let result = await BoardManager.shared.incrementViewCount(groupId: groupId, postId: post.postID)
             if case .failure(let error) = result {
-                print("조회수 증가 실패 (무시됨): \(error.localizedDescription)")
+                // 조회수 증가 실패는 무시
             }
         }
     }
@@ -276,7 +276,7 @@ struct BoardDetailView: View {
                 case .success(let comments):
                     commentCount = comments.count
                 case .failure(let error):
-                    print("❌ 댓글 수 로드 실패: \(error.localizedDescription)")
+                    // 댓글 수 로드 실패 시 0으로 설정
                     commentCount = 0
                 }
             }
@@ -299,8 +299,8 @@ struct BoardDetailView: View {
                     // 상세 페이지 닫기
                     dismiss()
                 case .failure(let error):
-                    print("❌ 게시글 삭제 실패: \(error.localizedDescription)")
                     // TODO: 사용자에게 에러 메시지 표시
+                    break
                 }
             }
         }

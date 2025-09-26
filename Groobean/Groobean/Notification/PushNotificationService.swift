@@ -64,8 +64,7 @@ class PushNotificationService: NSObject, ObservableObject {
 
     /// APNs 등록 및 FCM 토큰 서버 저장
     func registerForPushNotifications() async {
-        do {
-            // 1. 알림 권한 확인
+        // 1. 알림 권한 확인
             let center = UNUserNotificationCenter.current()
             let settings = await center.notificationSettings()
 
@@ -84,9 +83,6 @@ class PushNotificationService: NSObject, ObservableObject {
                 await registerTokenToServer(token)
             }
 
-        } catch {
-            print("❌ Push Notification 등록 실패: \(error)")
-        }
     }
 
     /// FCM 토큰을 서버에 등록

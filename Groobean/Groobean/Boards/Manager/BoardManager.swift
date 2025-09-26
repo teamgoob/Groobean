@@ -135,10 +135,8 @@ class BoardManager {
             // 댓글 수 업데이트
             try await updateCommentCount(groupId: groupId, postId: post.postID)
             
-            print("✅ 게시글 업로드 성공: \(post.postID)")
             return .success(postToUpload)
         } catch {
-            print("❌ 게시글 업로드 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -184,8 +182,6 @@ class BoardManager {
                     
                     posts.append(post)
                 } catch {
-                    print("❌ 게시글 디코딩 실패 (문서 ID: \(document.documentID)): \(error.localizedDescription)")
-                    print("❌ 문서 데이터: \(document.data())")
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
                     continue
                 }
@@ -194,10 +190,8 @@ class BoardManager {
             // 공지사항과 일반글을 분리하여 정렬
             let sortedPosts = sortPostsByCategory(posts)
 
-            print("✅ 게시글 목록 조회 성공: \(sortedPosts.count)개")
             return .success(sortedPosts)
         } catch {
-            print("❌ 게시글 목록 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -212,20 +206,16 @@ class BoardManager {
                 .getDocument()
             
             guard document.exists else {
-                print("❌ 게시글을 찾을 수 없음: \(postId)")
                 return .failure(.postNotFound)
             }
             
             do {
                 let post = try document.data(as: PostModel.self)
-                print("✅ 게시글 조회 성공: \(postId)")
                 return .success(post)
             } catch {
-                print("❌ 게시글 디코딩 실패 (문서 ID: \(postId)): \(error.localizedDescription)")
                 return .failure(.decodingFailed)
             }
         } catch {
-            print("❌ 게시글 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -242,10 +232,8 @@ class BoardManager {
             // 관련 댓글들도 삭제
             try await deleteCommentsForPost(groupId: groupId, postId: postId)
             
-            print("✅ 게시글 삭제 성공: \(postId)")
             return .success(())
         } catch {
-            print("❌ 게시글 삭제 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -264,10 +252,8 @@ class BoardManager {
                 .document(post.postID)
                 .setData(encodedPost)
             
-            print("✅ 게시글 수정 성공: \(post.postID)")
             return .success(updatedPost)
         } catch {
-            print("❌ 게시글 수정 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -336,10 +322,8 @@ class BoardManager {
             // 게시글의 댓글 수 업데이트
             try await updateCommentCount(groupId: groupId, postId: comment.postID)
             
-            print("✅ 댓글 업로드 성공: \(comment.commentID)")
             return .success(commentToUpload)
         } catch {
-            print("❌ 댓글 업로드 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -371,16 +355,13 @@ class BoardManager {
                     
                     comments.append(comment)
                 } catch {
-                    print("❌ 댓글 디코딩 실패 (문서 ID: \(document.documentID)): \(error.localizedDescription)")
                     // 개별 댓글 디코딩 실패는 전체 실패로 처리하지 않고 해당 댓글만 건너뜀
                     continue
                 }
             }
             
-            print("✅ 댓글 목록 조회 성공: \(comments.count)개")
             return .success(comments)
         } catch {
-            print("❌ 댓글 목록 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -397,10 +378,8 @@ class BoardManager {
             // 게시글의 댓글 수 업데이트
             try await updateCommentCount(groupId: groupId, postId: postId)
             
-            print("✅ 댓글 삭제 성공: \(commentId)")
             return .success(())
         } catch {
-            print("❌ 댓글 삭제 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -463,10 +442,8 @@ class BoardManager {
             updatedPost.likedByUsers = likedByUsers
             updatedPost.isLikedByAuthUser = isLikedByAuthUser
             
-            print("✅ 좋아요 토글 성공: \(postId)")
             return .success(updatedPost)
         } catch {
-            print("❌ 좋아요 토글 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -514,10 +491,8 @@ class BoardManager {
             updatedComment.likedByUsers = likedByUsers
             updatedComment.isLikedByAuthUser = isLikedByAuthUser
             
-            print("✅ 댓글 좋아요 토글 성공: \(commentId)")
             return .success(updatedComment)
         } catch {
-            print("❌ 댓글 좋아요 토글 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -557,10 +532,8 @@ class BoardManager {
                     "viewCount": currentViewCount + 1
                 ])
             
-            print("✅ 조회수 증가 성공: \(postId)")
             return .success(())
         } catch {
-            print("❌ 조회수 증가 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -597,8 +570,6 @@ class BoardManager {
                         posts.append(post)
                     }
                 } catch {
-                    print("❌ 카테고리별 게시글 디코딩 실패 (문서 ID: \(document.documentID)): \(error.localizedDescription)")
-                    print("❌ 문서 데이터: \(document.data())")
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
                     continue
                 }
@@ -610,10 +581,8 @@ class BoardManager {
             // limit 적용
             let limitedPosts = Array(sortedPosts.prefix(limit))
 
-            print("✅ 카테고리별 게시글 조회 성공: \(category) - \(limitedPosts.count)개")
             return .success(limitedPosts)
         } catch {
-            print("❌ 카테고리별 게시글 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -650,8 +619,6 @@ class BoardManager {
                         posts.append(post)
                     }
                 } catch {
-                    print("❌ 다중 카테고리별 게시글 디코딩 실패 (문서 ID: \(document.documentID)): \(error.localizedDescription)")
-                    print("❌ 문서 데이터: \(document.data())")
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
                     continue
                 }
@@ -663,10 +630,8 @@ class BoardManager {
             // limit 적용
             let limitedPosts = Array(sortedPosts.prefix(limit))
 
-            print("✅ 다중 카테고리별 게시글 조회 성공: \(categories) - \(limitedPosts.count)개")
             return .success(limitedPosts)
         } catch {
-            print("❌ 다중 카테고리별 게시글 조회 실패: \(error.localizedDescription)")
             return .failure(.network)
         }
     }
@@ -723,7 +688,6 @@ class BoardManager {
             try await comment.reference.delete()
         }
         
-        print("✅ 게시글 관련 댓글 삭제 완료: \(comments.count)개")
     }
 
     /**
