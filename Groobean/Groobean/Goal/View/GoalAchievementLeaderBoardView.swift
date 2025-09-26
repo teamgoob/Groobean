@@ -17,6 +17,9 @@ struct GoalAchievementLeaderBoardView: View {
         ScrollView {
             LazyVStack {
                 ForEach(viewModel.rankData) { member in
+                    NavigationLink {
+                        ProfileView(userData: .constant(member.userData), isMyProfile: .notMyProfile)
+                    } label: {
                         HStack(spacing: 5) {
                             if member.userProgress.completedItems.count != 0 {
                                 if member.rank == 1 {
@@ -50,22 +53,18 @@ struct GoalAchievementLeaderBoardView: View {
                                 }
                             }
                             ZStack {
-                                NavigationLink {
-                                    ProfileView(userData: .constant(member.userData), isMyProfile: .notMyProfile)
-                                } label: {
-                                    if let url = member.userData.profileImageUrl {
-                                        KFImage(URL(string: url))
-                                            .resizable()
-                                            .scaledToFill()
-                                            .frame(width: 60, height: 60)
-                                            .clipShape(Circle())
-                                    } else {
-                                        Image("kongdol")
-                                            .resizable()
-                                            .frame(width: 60, height: 60)
-                                            .clipShape(Circle())
-                                            .overlay(Circle().stroke(Constants.Colors.primaryColor.opacity(0.7), lineWidth: 0.5))
-                                    }
+                                if let url = member.userData.profileImageUrl {
+                                    KFImage(URL(string: url))
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 60, height: 60)
+                                        .clipShape(Circle())
+                                } else {
+                                    Image("kongdol")
+                                        .resizable()
+                                        .frame(width: 60, height: 60)
+                                        .clipShape(Circle())
+                                        .overlay(Circle().stroke(Constants.Colors.primaryColor.opacity(0.7), lineWidth: 0.5))
                                 }
                                 if member.userProgress.completedItems.count != 0 {
                                     if member.rank == 1 {
@@ -97,7 +96,17 @@ struct GoalAchievementLeaderBoardView: View {
                             .padding()
                             
                             VStack(alignment: .leading, spacing: 10) {
-                                Text(member.userData.name)
+                                if let nickName = GroupManager.shared.currentGroupData?.members[member.userData.id] {
+                                    if nickName.isBlank {
+                                        Text(member.userData.name)
+                                            .foregroundStyle(Constants.Colors.textColor)
+                                            .backgroundStyle(Constants.Colors.backgroundColor)
+                                    } else {
+                                        Text(nickName)
+                                            .foregroundStyle(Constants.Colors.textColor)
+                                            .backgroundStyle(Constants.Colors.backgroundColor)
+                                    }
+                                }
                                 Button {
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                                         self.isPercentage.toggle()
@@ -146,6 +155,7 @@ struct GoalAchievementLeaderBoardView: View {
                         .padding(.vertical , member.rank > 0 && member.rank < 4 && member.userProgress.completedItems.count != 0 ? 7 : -5)
                         .background(member.id == AuthManager.shared.currentUserData?.id ? Color(Constants.Colors.primaryColor).opacity(0.5) : Color.clear)
                         .cornerRadius(10)
+                    }
                 }
             }
             .padding()
@@ -169,16 +179,16 @@ struct GoalAchievementLeaderBoardView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
-                            .frame(width: 36, height: 36)               // 터치 영역 확보
-                            .contentShape(Rectangle())                  // 탭 인식 영역 확장
-                            .accessibilityLabel("뒤로가기")              // 접근성 라벨
-                    }
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .foregroundStyle(Constants.Colors.textColor)
+                        .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
+                        .frame(width: 36, height: 36)               // 터치 영역 확보
+                        .contentShape(Rectangle())                  // 탭 인식 영역 확장
+                        .accessibilityLabel("뒤로가기")              // 접근성 라벨
+                }
             }
             
             // MARK: - 가운데: 제목 (principal 위치를 사용하면 가운데 정렬)
@@ -191,22 +201,22 @@ struct GoalAchievementLeaderBoardView: View {
             }
             
             ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Task {
-                         await viewModel.reload()
-                        }
-                    } label: {
-                        Image(systemName: "gobackward")
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
-                            .frame(width: 36, height: 36)               // 터치 영역 확보
-                            .contentShape(Rectangle())                  // 탭 인식 영역 확장
-                            .accessibilityLabel("새로고침")              // 접근성 라벨
+                Button {
+                    Task {
+                        await viewModel.reload()
                     }
+                } label: {
+                    Image(systemName: "gobackward")
+                        .foregroundStyle(Constants.Colors.textColor)
+                        .font(.system(size: 17, weight: .semibold)) // 아이콘 크기/굵기
+                        .frame(width: 36, height: 36)               // 터치 영역 확보
+                        .contentShape(Rectangle())                  // 탭 인식 영역 확장
+                        .accessibilityLabel("새로고침")              // 접근성 라벨
+                }
             }
         }
     }
-
+    
 }
 
 
