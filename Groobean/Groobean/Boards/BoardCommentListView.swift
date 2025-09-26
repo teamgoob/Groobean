@@ -35,10 +35,10 @@ struct BoardCommentListView: View {
     private let onCommentCountChanged: ((Int) -> Void)?
     private let scrollToBottom: (() -> Void)?
     
-    init(postId: String, postOwnerUid: String, groupId: String = "TeamGroobean", onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
+    init(postId: String, postOwnerUid: String, groupId: String? = nil, onCommentCountChanged: ((Int) -> Void)? = nil, scrollToBottom: (() -> Void)? = nil) {
         self.postId = postId
         self.postOwnerUid = postOwnerUid
-        self.groupId = groupId
+        self.groupId = groupId ?? AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         self.onCommentCountChanged = onCommentCountChanged
         self.scrollToBottom = scrollToBottom
     }
@@ -174,7 +174,7 @@ struct BoardCommentListView: View {
                                     Text("답글을 입력해주세요")
                                         .font(.body)
                                         .foregroundColor(Constants.Colors.lightGrayColor.opacity(0.6))
-                                        .padding(.leading, 4)
+                                         .padding(.leading, 4)
                                 }
                                 
                                 TextField("", text: $commentText)
@@ -383,7 +383,6 @@ struct BoardCommentListView: View {
                 onCommentCountChanged?(fetchedComments.count)
             case .failure(let error):
                 // 댓글 로드 실패는 사용자에게 알리지 않고 로그만 출력
-                print("❌ 댓글 로드 실패: \(error.localizedDescription)")
                 self.comments = []
                 onCommentCountChanged?(0)
             }
@@ -488,7 +487,6 @@ struct BoardCommentListView: View {
                 // 댓글 수 변경 콜백 호출
                 onCommentCountChanged?(comments.count)
             case .failure(let error):
-                print("❌ 댓글 업로드 실패: \(error.localizedDescription)")
                 errorMessage = error.localizedDescription
                 showError = true
             }
@@ -620,7 +618,6 @@ enum CommentError: LocalizedError {
 #Preview {
     BoardCommentListView(
         postId: "preview_post",
-        postOwnerUid: "user1",
-        groupId: "TeamGroobean"
+        postOwnerUid: "user1"
     )
 }

@@ -14,8 +14,22 @@ struct UserModel: Identifiable, Codable, Hashable {
     var profileImageUrl: String?
     var bio: String?
     var link: String?
-    var isPrivateProfile: Bool
-    var isFollowedByAuthUser: Bool
+    var isPrivateProfile: Bool = false
+    var isFollowedByAuthUser: Bool = false
+    var groupIds: [String]? // Firebase 데이터에서 발견된 필드
+
+    // Firebase 필드명 매핑을 위한 CodingKeys
+    enum CodingKeys: String, CodingKey {
+        case id = "id"
+        case email = "email"
+        case username = "name" // Firebase에서는 "name"으로 저장됨
+        case profileImageUrl = "profileImageUrl"
+        case bio = "bio"
+        case link = "link"
+        case isPrivateProfile = "isPrivateProfile"
+        case isFollowedByAuthUser = "isFollowedByAuthUser"
+        case groupIds = "groupIds"
+    }
 }
 
 // MARK: - 글(Post) 모델
@@ -32,10 +46,10 @@ struct PostModel: Identifiable, Codable, Equatable {
     var isLikedByAuthUser: Bool = false
     var likedByUsers: [String] = [] // 좋아요를 누른 사용자들의 UID 배열
     let user: UserModel?
-    
+
     // Firebase 연동을 위한 추가 필드들
     var commentCount: Int = 0 // 댓글 수
-    
+
     // 🆕 추가 필드들
     var viewCount: Int = 0
     var isEdited: Bool = false
@@ -45,7 +59,31 @@ struct PostModel: Identifiable, Codable, Equatable {
     var category: String = "일반"
     var isPinned: Bool = false
     var isLocked: Bool = false
-    var groupId: String = "TeamGroobean" // 그룹 ID 추가
+    var groupId: String // 그룹 ID
+
+    // Firebase 필드명 매핑을 위한 CodingKeys
+    enum CodingKeys: String, CodingKey {
+        case postID = "postID"
+        case ownerUid = "ownerUid"
+        case title = "title"
+        case caption = "caption"
+        case timestamp = "timestamp"
+        case likes = "likes"
+        case isLikedByAuthUser = "isLikedByAuthUser"
+        case likedByUsers = "likedByUsers"
+        case user = "user"
+        case commentCount = "commentCount"
+        case viewCount = "viewCount"
+        case isEdited = "isEdited"
+        case editedAt = "editedAt"
+        case imageUrls = "imageUrls"
+        case tags = "tags"
+        case category = "category"
+        case isPinned = "isPinned"
+        case isLocked = "isLocked"
+        case groupId = "groupId"
+    }
+
 }
 
 // MARK: - 댓글(Comment) 모델
@@ -68,7 +106,7 @@ struct CommentModel: Identifiable, Codable, Equatable {
     var editedAt: Date?
     var parentCommentID: String? // 대댓글용
     var replyCount: Int = 0
-    var groupId: String = "TeamGroobean"
+    var groupId: String
     
     // 답글 관련 새 필드들
     var replyToUsername: String? // 답글 대상 사용자 닉네임

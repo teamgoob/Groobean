@@ -27,14 +27,32 @@ class BoardEditingViewModel: ObservableObject {
     private let maxTitleLength = 100
     private let maxContentLength = 2000
     private let maxImageCount = 5
-    private let groupId: String
-    
+    private var groupId: String
+
     // Combine cancellables
     private var cancellables = Set<AnyCancellable>()
-    
-    init(groupId: String = "TeamGroobean") {
-        self.groupId = groupId
+
+    init(groupId: String? = nil) {
+        self.groupId = groupId ?? AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         setupValidation()
+        setupGroupChangeObserver()
+    }
+
+    private func setupGroupChangeObserver() {
+        NotificationCenter.default.publisher(for: NSNotification.Name("SelectedGroupIdChanged"))
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    self?.updateGroupId()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func updateGroupId() {
+        let newGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
+        if newGroupId != groupId {
+            groupId = newGroupId
+        }
     }
     
     // MARK: - Validation Setup

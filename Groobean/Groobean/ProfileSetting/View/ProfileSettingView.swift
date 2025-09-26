@@ -23,7 +23,7 @@ struct ProfileSettingView: View {
         
         // 앱 설정 섹션
         SettingSection(title: "앱 설정", items: [
-            //            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
+            SettingItem(title: "알림 설정", destination: .notificationSetting),
             SettingItem(title: "서비스 공지사항", destination: .notice),
             SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy),
             SettingItem(title: "앱 정보", destination: .appInfo),
@@ -187,10 +187,12 @@ struct ProfileSettingView: View {
         switch destination {
         case .profileChanging:
             ProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-//        case .groupSetting:
-//            GroupListView(userData: $viewModel.userData)
-//        case .createGroup:
-//            GroupCreatingView()
+        //case .groupSetting:
+            //GroupListView(userData: $viewModel.userData)
+        //case .createGroup:
+            //GroupCreatingView()
+        case .notificationSetting:
+            NoticeSettingView()
         case .notice:
             NoticeView()
         case .privacyPolicy:
@@ -211,8 +213,9 @@ struct ProfileSettingView: View {
 // 리스트에서 각 셀마다 넘어갈 뷰를 직접 가지지 않고 enum으로 처리
 private enum SettingDestination: String, Identifiable {
     case profileChanging
-//    case groupSetting
-//    case createGroup
+    //case groupSetting
+    //case createGroup
+    case notificationSetting
     case notice
     case appInfo
     case faqFeedback

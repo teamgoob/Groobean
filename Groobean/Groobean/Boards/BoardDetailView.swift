@@ -18,12 +18,13 @@ struct BoardDetailView: View {
     @State private var showingEditView = false
     @State private var showingImageViewer: FullScreenImageViewer? = nil
 
-    private let groupId: String = "TeamGroobean"
-    
-    init(post: PostModel, viewModel: BoardListViewModel) {
+    private let groupId: String
+
+    init(post: PostModel, viewModel: BoardListViewModel, groupId: String? = nil) {
         self._post = State(initialValue: post)
         self.viewModel = viewModel
         self._commentCount = State(initialValue: post.commentCount)
+        self.groupId = groupId ?? AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
     }
     
     var body: some View {
@@ -111,7 +112,7 @@ struct BoardDetailView: View {
                                         .placeholder {
                                             Rectangle()
                                                 .fill(Constants.Colors.lightGrayColor.opacity(0.3))
-                                                .frame(width: 200, height: 200)
+                                                .frame(width: 150, height: 150)
                                                 .cornerRadius(Constants.CornerRadius.block)
                                                 .overlay(
                                                     ProgressView()
@@ -121,7 +122,7 @@ struct BoardDetailView: View {
                                         }
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
-                                        .frame(width: 200, height: 200)
+                                        .frame(width: 150, height: 150)
                                         .clipped()
                                         .cornerRadius(Constants.CornerRadius.block)
                                         .onTapGesture {
@@ -216,19 +217,14 @@ struct BoardDetailView: View {
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-        .actionSheet(isPresented: $showingActionSheet) {
-            ActionSheet(
-                title: Text("게시글 관리"),
-                buttons: [
-                    .default(Text("수정하기")) {
-                        showingEditView = true
-                    },
-                    .destructive(Text("삭제하기")) {
-                        deletePost()
-                    },
-                    .cancel()
-                ]
-            )
+        .confirmationDialog("게시글 관리", isPresented: $showingActionSheet) {
+            Button("수정하기") {
+                showingEditView = true
+            }
+            Button("삭제하기", role: .destructive) {
+                deletePost()
+            }
+            Button("취소", role: .cancel) { }
         }
         .sheet(isPresented: $showingEditView) {
             BoardEditingView(
@@ -248,6 +244,10 @@ struct BoardDetailView: View {
             incrementViewCount()
             loadCommentCount()
         }
+        .onDisappear {
+            // 화면이 사라질 때 리스트를 새로고침
+            viewModel.refreshPosts()
+        }
         .onChange(of: viewModel.posts) { _, posts in
             // ViewModel의 posts가 업데이트되면 현재 게시글도 업데이트
             if let updatedPost = posts.first(where: { $0.postID == post.postID }) {
@@ -262,7 +262,7 @@ struct BoardDetailView: View {
             // 조회수 증가는 실패해도 상세 페이지 표시에는 영향을 주지 않도록 함
             let result = await BoardManager.shared.incrementViewCount(groupId: groupId, postId: post.postID)
             if case .failure(let error) = result {
-                print("조회수 증가 실패 (무시됨): \(error.localizedDescription)")
+                // 조회수 증가 실패는 무시
             }
         }
     }
@@ -276,7 +276,7 @@ struct BoardDetailView: View {
                 case .success(let comments):
                     commentCount = comments.count
                 case .failure(let error):
-                    print("❌ 댓글 수 로드 실패: \(error.localizedDescription)")
+                    // 댓글 수 로드 실패 시 0으로 설정
                     commentCount = 0
                 }
             }
@@ -299,8 +299,8 @@ struct BoardDetailView: View {
                     // 상세 페이지 닫기
                     dismiss()
                 case .failure(let error):
-                    print("❌ 게시글 삭제 실패: \(error.localizedDescription)")
                     // TODO: 사용자에게 에러 메시지 표시
+                    break
                 }
             }
         }
@@ -327,9 +327,9 @@ struct BoardDetailView: View {
                 isFollowedByAuthUser: false
             ),
             category: "일반",
-            groupId: "TeamGroobean"
+            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         ),
-        viewModel: BoardListViewModel(groupId: "TeamGroobean")
+        viewModel: BoardListViewModel()
     )
 }
 
