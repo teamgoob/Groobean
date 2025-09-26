@@ -3,16 +3,46 @@
 //  Groobean
 //
 //  Created by kaeun on 8/22/25.
-//
 
-// DateFormatter+Extension.swift
+
 import Foundation
 
+// MARK: - Date 포맷 확장
+extension Date {
+    // 한국어 요일 (수, 목 등)
+    var weekdayKOR: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "E" // 요일 축약
+        return f.string(from: self)
+    }
+    
+    // 08.29 형식
+    var MMdd: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "MM.dd"
+        return f.string(from: self)
+    }
+}
+
 extension DateFormatter {
+    //리스트뷰에서 표기할 날짜 포맷
     static let pendingSchedule: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ko_KR")
         f.dateFormat = "yy.MM.dd (E)"
+        return f
+    }()
+}
+
+
+extension DateFormatter {
+    // 조율 마감일 표기를 위한 전용 포맷
+    static let scheduleVoteEnd: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "yyyy.MM.dd.EEEE"
         return f
     }()
 }

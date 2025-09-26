@@ -8,44 +8,21 @@
 
 import SwiftUI
 import UIKit
-
-final class ScheduleRowVM: ObservableObject {
-    @Published var didVote: Bool = false
-    
-    private let repository: ScheduleVoteRepository
-    private let scheduleId: UUID
-    // 날짜 배열 전체 중 하나라도 내가 투표했는지 확인하기 위해 보관
-    private let dates: [Date]
-    
-    init(scheduleId: UUID, dates: [Date], repository: ScheduleVoteRepository = InMemoryVoteRepository.shared) {
-        self.scheduleId = scheduleId
-        // 날짜는 하루 단위로 정규화해서 키 일치 보장
-        self.dates = dates.map { Calendar.current.startOfDay(for: $0) }
-        self.repository = repository
-    }
-    
-    @MainActor
-    func load() async {
-        for day in dates {
-            let mine = await repository.fetchMyVotes(scheduleId: scheduleId, date: day)
-            if !mine.isEmpty {
-                self.didVote = true
-                return
-            }
-        }
-        self.didVote = false
-    }
-}
+import FirebaseFirestore
 
 struct ScheduleListView: View {
+    
     // 리스트 리프레시 트리거 (노티 수신 시 증가시켜 강제 리빌드)
     @State private var refreshTick: Int = 0
 
-    @State private var selectedTab : ScheduleCategory = .pending
+    // 리스트/탭 상태는 상위에서 주입한 ViewModel이 보유
+    @EnvironmentObject private var listVM: ScheduleListViewModel // 상위 루트에서 .environmentObject(listVM)로 주입 필요
+
     @Namespace private var tabNamespace
+    @State private var pendingListener: ListenerRegistration? = nil
     
-    // 문제 파트 소유의 문제인가?
-    @State private var pendingSchedules: [PendingSchedule] = []
+//    // 문제 파트 소유의 문제인가?
+//    @State private var pendingSchedules: [PendingSchedule] = []
     @State private var isShowingDetailView = false
     
     // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
@@ -67,14 +44,13 @@ struct ScheduleListView: View {
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
-                ScheduleSegmentedTabSelector(selection: $selectedTab)
-                //                    .padding(.top, 5)
+                ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)                //                    .padding(.top, 5)
                     .padding(.horizontal, 20)
                 
                 
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
                 List {
-                    let filtered = pendingSchedules.filter { $0.tab == selectedTab }
+                    let filtered = listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
                     ForEach(filtered) { schedule in
                         ScheduleRow(
                             schedule: schedule,
@@ -84,7 +60,7 @@ struct ScheduleListView: View {
                                 isShowingDetailView = true
                             },
                             onDelete: {
-                                pendingSchedules.removeAll { $0.id == schedule.id }
+                                // 삭제는 서버/레포지토리에서 처리해야 함. (여기서 로컬 배열만 건드리면 리스너에 의해 되돌아갈 수 있음)
                             }
                         )
                     }
@@ -119,11 +95,7 @@ struct ScheduleListView: View {
                     HStack {
                         Spacer()
                         // 문제 파트
-                        NavigationLink(destination:
-                                        PendingScheduleAddView(onAdd: { newSchedule in
-                            pendingSchedules.append(newSchedule)
-                        })
-                        ) {
+                        NavigationLink(destination: PendingScheduleAddView()) {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
@@ -134,7 +106,7 @@ struct ScheduleListView: View {
                                 .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         }
                         .padding(.trailing, 20)
-                        .padding(.bottom, 80) // 하단 네비게이션 위에 위치
+                        .padding(.bottom, 150) // 하단 네비게이션 위에 위치
                     }
                 }
             )
@@ -143,7 +115,25 @@ struct ScheduleListView: View {
                 // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
                 UITableView.appearance().separatorStyle = .none
                 UITableView.appearance().separatorColor = .clear
+                
+                // Firestore 실시간 리스너로 조율일정 자동 갱신
+                if pendingListener == nil {
+                    let col = Firestore.firestore().collection("pendingSchedules")
+                    // 필요 시 groupId로 필터: .whereField("groupId", isEqualTo: currentGroupId)
+                    pendingListener = col
+                        .order(by: "voteStartDate", descending: false)
+                        .addSnapshotListener { snapshot, error in
+                            guard let docs = snapshot?.documents else { return }
+                            let items = docs.compactMap { PendingSchedule.fromSnapshot($0) }
+                            listVM.pendingSchedules = items
+                        }
+                }
             }
+            .onDisappear {
+                pendingListener?.remove()
+                pendingListener = nil
+            }
+
         }
     }
     
@@ -191,46 +181,6 @@ struct ScheduleListView: View {
 }
 
 
-// 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
-private struct ScheduleRow: View {
-    let schedule: PendingSchedule
-    let refreshTick: Int
-    let onTap: () -> Void
-    let onDelete: () -> Void
-    
-    @StateObject private var rowVM: ScheduleRowVM
-    
-    init(schedule: PendingSchedule, refreshTick: Int, onTap: @escaping () -> Void, onDelete: @escaping () -> Void) {
-        self.schedule = schedule
-        self.refreshTick = refreshTick
-        self.onTap = onTap
-        self.onDelete = onDelete
-        // 날짜 배열 전체 전달(하루 단위 정규화는 VM에서 수행)
-        _rowVM = StateObject(wrappedValue: ScheduleRowVM(scheduleId: schedule.id, dates: schedule.expectedDates))
-    }
-    
-    var body: some View {
-        PendingScheduleListView(schedule: schedule, didVote: rowVM.didVote)
-            // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
-            .contentShape(Rectangle())
-            // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
-            .onTapGesture { onTap() }
-            // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button("삭제", role: .destructive) { onDelete() }
-            }
-            // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
-            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
-            // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
-            .listRowBackground(Color.clear)
-            // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
-            .listRowSeparator(.hidden)
-            // 노티 수신 시 각 셀도 강제로 재생성하여 내부 상태/표시를 갱신
-            .id("\(schedule.id)_\(refreshTick)")
-            // 보일 때 내 투표 여부 로드
-            .task { await rowVM.load() }
-    }
-}
 
 
 // 노티피케이션 이름 확장: 투표 집계 변경 시 사용
