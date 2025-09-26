@@ -34,8 +34,10 @@ struct MainTabView: View {
                     ScheduleListView() // 일정
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 4:
-                    ProfileSettingView() // 프로필
-                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    GroupSelectingMenuView {
+                        ProfileSettingView() // 프로필
+                    }
+                    .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 default:
                     AttendanceView()
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
