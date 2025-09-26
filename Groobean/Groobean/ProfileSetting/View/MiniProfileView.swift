@@ -40,7 +40,7 @@ struct MiniProfileView: View {
                                     Text(userData.name) // 이름
                                         .font(.subheadline)
                                         .foregroundColor(.gray)
-                                    Text(GroupManager.shared.currentGroupData?.members[userData.id] ?? "not found")
+                                    Text(GroupManager.shared.currentGroupData?.members[userData.id] ?? userData.name)
                                         .font(.title3)
                                         .fontWeight(.bold)
                                         .foregroundStyle(Constants.Colors.textColor)
