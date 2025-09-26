@@ -15,12 +15,10 @@ final class GroupSelectingMenuViewModel {
     var groupDataList: [GroupSelectingData] = []
     // 그룹 선택 메뉴 표시 여부
     var showMenu = false
-    // 그룹 생성 완료 토스트 메세지 표시 여부
-    var showToastForGroupCreation: Bool = false
-    // 그룹 변경 완료 토스트 메세지 표시 여부
-    var showToastForGroupChange: Bool = false
-    // 그룹 변경 완료 토스트 메세지 내용
-    var toastMessageStringForGroupChange: String = "Team Groobean"
+    // 토스트 메세지 표시 여부
+    var showToast: Bool = false
+    // 토스트 메세지 내용
+    var toastMessageString: String = "Team Groobean"
     
     // MARK: - 그룹 목록 표시 및 변경
     // 그룹 정보 배열 불러오기
@@ -64,17 +62,10 @@ final class GroupSelectingMenuViewModel {
     }
     
     // MARK: - 토스트 메세지 표시
-    // 그룹 생성 완료 토스트 메세지 띄우기
-    func showToastMessageForGroupCreation() {
+    // 토스트 메세지 띄우기
+    func showToastMessage() {
         withAnimation {
-            showToastForGroupCreation = true
-        }
-    }
-    
-    // 그룹 변경 완료 토스트 메세지 띄우기
-    func showToastMessageForGroupChange() {
-        withAnimation {
-            showToastForGroupChange = true
+            showToast = true
         }
     }
 }

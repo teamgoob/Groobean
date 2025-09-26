@@ -58,8 +58,8 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         // 현재 표시 중인 메뉴 닫기
                                         viewModel.showMenuOff()
                                         // 그룹 변경 완료 토스트 메세지 표시
-                                        viewModel.toastMessageStringForGroupChange = listData.name + " 그룹으로 변경되었습니다."
-                                        viewModel.showToastMessageForGroupChange()
+                                        viewModel.toastMessageString = listData.name + " 그룹으로 변경되었습니다."
+                                        viewModel.showToastMessage()
                                     }
                                 } label: {
                                     GroupSelectingCellView(cellData: listData, showMenu: $viewModel.showMenu)
@@ -71,8 +71,10 @@ struct GroupSelectingMenuView<Content: View>: View {
                                 // 그룹 생성 완료 시 클로저 수행
                                 GroupCreatingView {
                                     Task {
+                                        // 토스트 메세지 문자열 설정
+                                        viewModel.toastMessageString = "그룹 생성 완료"
                                         // 그룹 생성 완료 토스트 메세지 표시
-                                        viewModel.showToastMessageForGroupCreation()
+                                        viewModel.showToastMessage()
                                         
                                         // 그룹 목록 다시 불러오기
                                         await viewModel.loadGroupDataList()
@@ -110,10 +112,8 @@ struct GroupSelectingMenuView<Content: View>: View {
         .onDisappear {
             viewModel.showMenuOff()
         }
-        // 그룹 생성 완료 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToastForGroupCreation, message: .constant("그룹 생성 완료"))
-        // 그룹 변경 완료 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToastForGroupChange, message: $viewModel.toastMessageStringForGroupChange)
+        // 토스트 메세지 기능 추가
+        .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
     }
 }
 
