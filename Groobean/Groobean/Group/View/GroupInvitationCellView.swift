@@ -13,6 +13,7 @@ import Kingfisher
 struct GroupInvitationCellView: View {
     let invitationData: GroupInvitationCellData
     let refresh: () async -> Void
+    let showToastMessage: (String) -> Void
     
     var body: some View {
         VStack {
@@ -55,6 +56,8 @@ struct GroupInvitationCellView: View {
                     Task {
                         await GroupManager.shared.acceptGroupInvitation(for: invitationData.id)
                         await refresh()
+                        // 초대 수락 토스트 메세지 표시
+                        showToastMessage("\(invitationData.groupName) 초대 수락)")
                     }
                 } label: {
                     HStack {
@@ -78,6 +81,8 @@ struct GroupInvitationCellView: View {
                     Task {
                         await GroupManager.shared.rejectGroupInvitation(for: invitationData.id)
                         await refresh()
+                        // 초대 거절 토스트 메세지 표시
+                        showToastMessage("\(invitationData.groupName) 초대 거절")
                     }
                 } label: {
                     HStack {
@@ -105,5 +110,5 @@ struct GroupInvitationCellView: View {
 }
 
 #Preview {
-    GroupInvitationCellView(invitationData: GroupInvitationCellData(id: "TeamGroobean", groupName: "Groobean", inviterProfileImageUrl: nil, inviterName: "콩돌이", date: Date()), refresh: { })
+    GroupInvitationCellView(invitationData: GroupInvitationCellData(id: "TeamGroobean", groupName: "Groobean", inviterProfileImageUrl: nil, inviterName: "콩돌이", date: Date()), refresh: { }, showToastMessage: { _ in })
 }

@@ -27,7 +27,7 @@ struct GroupInvitationListView: View {
                 }
             } else {
                 ForEach(viewModel.invitations) { invitation in
-                    GroupInvitationCellView(invitationData: invitation, refresh: viewModel.loadGroupInvitations)
+                    GroupInvitationCellView(invitationData: invitation, refresh: viewModel.loadGroupInvitations, showToastMessage: viewModel.showToastMessage)
                 }
             }
         }
@@ -42,6 +42,8 @@ struct GroupInvitationListView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // 토스트 메세지 추가
+        .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
         // 뷰가 로드될 때 현재 사용자의 초대 목록 불러오기
