@@ -13,6 +13,41 @@ struct TimeSlot: Hashable, Sendable {
     let hour: Int        // 0~23
     let quarter: Int     // 0..<(VoteSlotConfig.segmentsPerHour)  // ← 0..1 (30분 기준)
 }
+extension TimeSlot {
+    // Dictionary → TimeSlot 변환
+    static func fromDictionary(_ dict: [String: Any]) -> TimeSlot? {
+        guard let hour = dict["hour"] as? Int,
+              let quarter = dict["quarter"] as? Int else {
+            return nil
+        }
+        return TimeSlot(hour: hour, quarter: quarter)
+    }
+
+    // TimeSlot → Dictionary 변환
+    func toDictionary() -> [String: Any] {
+        return [
+            "hour": hour,
+            "quarter": quarter
+        ]
+    }
+}
+
+extension Dictionary where Key == TimeSlot, Value == Int {
+    static func fromFirestore(data: [String: Any]) -> [TimeSlot: Int] {
+        var result: [TimeSlot: Int] = [:]
+        
+        for (_, value) in data {
+            // Firestore에 저장된 value는 ["hour": Int, "quarter": Int, "count": Int] 형태라고 가정
+            if let dict = value as? [String: Any],
+               let slot = TimeSlot.fromDictionary(dict),
+               let count = dict["count"] as? Int {
+                result[slot] = count
+            }
+        }
+        return result
+    }
+}
+
 
 // MARK: - Main View
 struct ScheduleVotingView: View {
