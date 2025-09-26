@@ -21,31 +21,51 @@ class ProfileViewModel {
     // 사용자가 이미지 선택 시, 데이터를 변환하는 함수
     var userData: Binding<UserData?> {
         didSet {
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                    print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
         }
     }
     var isMyProfile: isMyProfile
     
     var draftUserDataProfileImageUrl: String? {
         didSet {
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                    print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
         }
     }
     var newNickName: String {
         didSet {
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                    print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
         }
     }
     var newBio: String {
         didSet {
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                    print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
         }
     }
     
     // 프로필 이미지 관련 프로퍼티들
     var selectedItem: PhotosPickerItem?  {  // 사용자가 선택한 이미지 항목
         didSet {
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                    print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
         }
     }
     var profileImage: Image?              // SwiftUI에서 사용할 이미지
@@ -56,11 +76,10 @@ class ProfileViewModel {
     
     init(userData: Binding<UserData?>, isMyProfile: isMyProfile) {
         self.userData = userData
-        self.newNickName = userData.wrappedValue?.nickname ?? ""
         self.newBio = userData.wrappedValue?.bio ?? ""
         self.isMyProfile = isMyProfile
         self.draftUserDataProfileImageUrl = userData.wrappedValue?.profileImageUrl
-        
+        self.newNickName = GroupManager.shared.currentGroupData?.members[userData.wrappedValue?.id ?? ""] ?? ""
     }
     
     // 사용자가 이미지 선택 시, 데이터를 변환하는 함수
@@ -83,12 +102,15 @@ class ProfileViewModel {
     }
     
     // 변경사항 체크
-    func checkChangeData() -> Bool {
+    func checkChangeData() throws -> Bool {
+        guard let userID = userData.wrappedValue?.id else {
+            throw NSError(domain: "ProfileViewModel", code: 1001, userInfo: nil)
+        }
         if !newNickName.isBlank {
-            if userData.wrappedValue?.nickname != newNickName { return true }
+            if GroupManager.shared.currentGroupData?.members[userID] != newNickName { return true }
         }
         if newNickName.isBlank {
-            if userData.wrappedValue?.nickname != nil { return true }
+            if GroupManager.shared.currentGroupData?.members[userID] != "" { return true }
         }
         if !newBio.isBlank {
             if userData.wrappedValue?.bio != newBio { return true }
@@ -104,7 +126,11 @@ class ProfileViewModel {
     
     func updateUserDatawithFirebase() async {
         print("변경사항 체크")
-        guard checkChangeData() else { return }
+        do {
+            guard try checkChangeData() else { return }
+        } catch {
+            print("사용자 아이디 불러오기 실패로 함수 중단")
+        }
         print("변경사항 있음")
         print("유저 데이터 원본 가드렛바인딩 시작")
         guard let userData = userData.wrappedValue else { return }
@@ -114,12 +140,15 @@ class ProfileViewModel {
         var newUserData = UserData(
             id: userData.id,
             email: userData.email,
-            name: userData.name)
+            name: userData.name,
+            groupIds: AuthManager.shared.currentUserData?.groupIds ?? [],
+            selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId,
+        )
         
         if newNickName.isBlank {
-            newUserData.nickname = nil
+            GroupManager.shared.currentGroupData?.members[userData.id] = ""
         } else {
-            newUserData.nickname = newNickName
+            await nickNameChange()
         }
         if newBio.isBlank {
             newUserData.bio = nil
@@ -146,17 +175,19 @@ class ProfileViewModel {
                 deleteImageFromURL(urlString: oldImageURLString)
             }
             self.draftUserDataProfileImageUrl = newUserData.profileImageUrl
-            AuthManager.shared.currentUserData?.nickname = newUserData.nickname
             AuthManager.shared.currentUserData?.bio = newUserData.bio
             AuthManager.shared.currentUserData?.profileImageUrl = newUserData.profileImageUrl
-            
             
             self.userData.wrappedValue = newUserData
             self.selectedItem = nil
             self.profileImage = nil
             self.uiImage = nil
             print("끝")
-            self.checkChangeValue = checkChangeData()
+            do {
+                self.checkChangeValue = try checkChangeData()
+            } catch {
+                print("사용자 아이디 불러오기 실패로 함수 중단")
+            }
             updateComplete.toggle()
         } catch {
             // Firebase Firestore 사용자 정보 업로드 실패 시
@@ -165,7 +196,8 @@ class ProfileViewModel {
     }
     
     func cancel() {
-        self.newNickName = userData.wrappedValue?.nickname ?? ""
+        guard let id = self.userData.wrappedValue?.id else { return }
+        self.newNickName = GroupManager.shared.currentGroupData?.members[id] ?? ""
         self.newBio = userData.wrappedValue?.bio ?? ""
         self.selectedItem = nil
         self.profileImage = nil
@@ -184,6 +216,21 @@ class ProfileViewModel {
             } else {
                 print("삭제 성공")
             }
+        }
+    }
+    
+    
+    // MARK: - 사용자의 selectedGroup이 변경 되었을 때
+    func changeSelectedGroup() {
+        guard let id = self.userData.wrappedValue?.id else { return }
+        self.userData.wrappedValue?.selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId
+        self.newNickName = GroupManager.shared.currentGroupData?.members[id] ?? "다시 시도해주세요."
+    }
+    
+    func nickNameChange() async {
+        if let id = userData.wrappedValue?.id {
+            await GroupManager.shared.ChangeUserNickname(nickname: newNickName)
+            GroupManager.shared.currentGroupData?.members[id] = newNickName
         }
     }
 }

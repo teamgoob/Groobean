@@ -60,7 +60,7 @@ struct ProfileSettingView: View {
                 ZStack(alignment: .top) {
                     GeometryReader { geo in
                         Constants.Colors.primaryColor
-                            .frame(height: max(0, geo.frame(in: .global).minY + 225))
+                            .frame(height: max(0, geo.frame(in: .global).minY + 285))
                             .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                             .offset(y: -geo.frame(in: .global).minY)
                     }
@@ -72,6 +72,7 @@ struct ProfileSettingView: View {
                             .font(.title2)
                             .foregroundStyle(Constants.Colors.textColor)
                             .padding()
+                            .padding(.top, 60)
 
                         MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
                             .padding(.top, 5)
@@ -150,6 +151,10 @@ struct ProfileSettingView: View {
                 }
                 .padding(.bottom, 110)
             }
+            .ignoresSafeArea(edges: .top)
+//            .toolbarBackground(.blue, for: .navigationBar)
+            // 스크롤할 때도 항상 유지
+            .toolbarBackground(.hidden, for: .navigationBar)
         }
         .tint(.black)
     }

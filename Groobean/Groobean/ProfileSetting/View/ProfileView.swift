@@ -141,23 +141,6 @@ struct ProfileView: View {
                                             viewModel.newNickName = limited
                                         }
                                     }
-                                
-                                Button {
-                                    // MARK: TestCode - 중복 검사 코드 필요
-                                    // 중복 검사
-                                    viewModel.testChangeNickName()
-                                } label: {
-                                    if viewModel.checkisMyProfile() == true {
-                                        Text("변경")
-                                            .foregroundColor(.black)
-                                            .frame(minWidth:40)
-                                            .frame(height: 35)
-                                            .padding(5)
-                                            .padding(.horizontal, 10)
-                                            .background(Constants.Colors.primaryColor)
-                                            .cornerRadius(5)
-                                    }
-                                }
                             }
                         }
                         VStack(alignment: .leading, spacing: 5) {
@@ -202,13 +185,16 @@ struct ProfileView: View {
                 }
                 .padding(.bottom, 110)
                 .toastMessage(isPresented: $viewModel.updateComplete, message: "프로필 업데이트 완료")
+                .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
+                    viewModel.changeSelectedGroup()
+                }
             }
             .navigationBarBackButtonHidden()
             .toolbar {
                 if !showWaitingView {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button {
-                            if viewModel.checkChangeData() {
+                                if viewModel.checkChangeValue {
                                 showCancelAlert = true
                             } else {
                                 dismiss()
