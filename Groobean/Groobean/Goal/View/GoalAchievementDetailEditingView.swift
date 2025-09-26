@@ -11,6 +11,7 @@ struct GoalAchievementDetailEditingView: View {
     @Environment(\.dismiss) var dismiss
     @State var viewModel: GoalAchievementDetailEditingViewModel
     @State var showCancelAlert = false
+    var updateCompletion: (() -> Void)
     var body: some View {
         VStack {
             ScrollView {
@@ -48,7 +49,7 @@ struct GoalAchievementDetailEditingView: View {
                                     }
                                 } label: {
                                     Image(systemName: "trash")
-                                        .foregroundStyle(.red)
+                                        .foregroundStyle(Constants.Colors.redColor)
                                         .padding(5)
                                 }
                                 .background(Constants.Colors.backgroundColor)
@@ -75,7 +76,7 @@ struct GoalAchievementDetailEditingView: View {
                                                     viewModel.deleteGoalItem(sectionId: $section.wrappedValue.id, itemId: $item.wrappedValue.id)
                                                 } label: {
                                                     Image(systemName: "minus.circle")
-                                                        .foregroundStyle(.red)
+                                                        .foregroundStyle(Constants.Colors.redColor)
                                                         .padding(5)
                                                         .padding(.trailing, 5)
                                                         .background(.clear)
@@ -141,7 +142,7 @@ struct GoalAchievementDetailEditingView: View {
                                 .foregroundStyle(Constants.Colors.redColor)
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                                .background(.red.opacity(0.1))
+                                .background(Constants.Colors.redColor.opacity(0.1))
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
                                 .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.redColor, lineWidth: Constants.Sizes.borderLineWidth))
                         }
@@ -159,6 +160,7 @@ struct GoalAchievementDetailEditingView: View {
                         Button {
                             viewModel.updateGoal()
                             dismiss()
+                            updateCompletion()
                         } label: {
                             Text("수정 완료")
                                 .font(.headline)
@@ -173,7 +175,7 @@ struct GoalAchievementDetailEditingView: View {
                     .padding(.top, 30)
                 }
                 .padding(.horizontal)
-                .padding(.bottom)
+                .padding(.bottom, 110)
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -225,6 +227,6 @@ struct GoalAchievementDetailEditingView: View {
 
 
 #Preview {
-    //    GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: .constant(Goal.goalDummy1), updateGoalData: GoalListViewModel().afterGoalUpdate))
+    //    GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: .constant(Goal.goalDummy1))
 }
 

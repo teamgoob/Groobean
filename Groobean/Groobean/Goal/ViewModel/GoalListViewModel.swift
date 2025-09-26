@@ -47,12 +47,21 @@ class GoalListViewModel {
         }
     }
     
+    // MARK: - 새로고침 메서드
+    func refresh() {
+        Task {
+            await fetchGroupGoals()
+            await fetchUserProgressData()
+            await isUserDataCountMatchingGroupData()
+        }
+    }
+    
     // MARK: - 그룹이 가진 목표들을 가져오고, 실패시 에러메세지를 분기처리 후 화면에 띄울 메세지 저장하는 메서드
     func fetchGroupGoals() async {
             isLoading = true
             defer { isLoading = false }
             
-            let result = await GoalManager.shared.fetchGroupGoals(forGroupID: GoalManager.shared.testGroupID) // 매니저 호출
+        let result = await GoalManager.shared.fetchGroupGoals(forGroupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "") // 매니저 호출
             
             switch result {                       // Result로 분기 처리
             case .success(let goals):           // 성공 케이스
@@ -76,7 +85,8 @@ class GoalListViewModel {
     // MARK: - 그룹 목표의 진행목록을 저장한 사용자 데이터를 가져오는 메서드
     func fetchUserProgressData() async {
             guard let userID = AuthManager.shared.currentUser?.uid else { return }
-            if let results = await GoalManager.shared.fetchUserGoalInfo(groupID: GoalManager.shared.testGroupID, userID: userID) {
+            guard let selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId else { return }
+            if let results = await GoalManager.shared.fetchUserGoalInfo(groupID: selectedGroupId, userID: userID) {
                 self.userData = results
             } else {
                 print("❌ 유저 진행 데이터가 없습니다.")
@@ -86,7 +96,10 @@ class GoalListViewModel {
     // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 있으면 생성
     func isUserDataCountMatchingGroupData() async {
         print("그룹 목표 및 사용자 데이터 매칭 함수 시작")
+        guard let userID = AuthManager.shared.currentUser?.uid else { return }
+        guard let selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId else { return }
         defer {print("그룹 목표 및 사용자 데이터 매칭 함수 종료")}
+        
         var creatingCouont = 0
         for goal in goals {
             var matchCount = 0
@@ -96,14 +109,13 @@ class GoalListViewModel {
             }
             
             if matchCount == 0 {
-                    print("그룹 목표 없음, 생성 시작")
-                    guard let userID = AuthManager.shared.currentUser?.uid else { return }
-                    await GoalManager.shared.createUserProgressData(
-                        groupID: GoalManager.shared.testGroupID,
-                        userID: userID,
-                        goalID: goal.id,
-                        progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
-                    print("그룹 목표 생성 완료")
+                print("그룹 목표 없음, 생성 시작")
+                await GoalManager.shared.createUserProgressData(
+                    groupID: selectedGroupId,
+                    userID: userID,
+                    goalID: goal.id,
+                    progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
+                print("그룹 목표 생성 완료")
                 creatingCouont += 1
             }
         }

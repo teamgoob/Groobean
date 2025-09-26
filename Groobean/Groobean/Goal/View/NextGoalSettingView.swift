@@ -14,49 +14,53 @@ struct NextGoalSettingView: View {
     
     var body: some View {
         ScrollView {
-            ForEach(viewModel.goal.sectionItems) { section in
-                Text(section.title)
-                    .font(.caption)
-                    .foregroundColor(.gray)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(Constants.Colors.backgroundColor)
-                    .padding(.top, 20)
-                VStack(spacing: 14) {
-                    ForEach(section.items) { item in
-                        HStack(spacing:1) {
-                            Button {
-                                viewModel.ChangeGroupGoal(itemId: item.id)
-                            } label: {
-                                if viewModel.goal.groupGoal == item.id {
-                                    Image(systemName: "flag.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .foregroundStyle(Constants.Colors.primaryColor)
-                                        .padding(.horizontal, 5)
-                                } else {
-                                    Image(systemName: "flag")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .foregroundStyle(.green.opacity(0.6))
-                                        .padding(.horizontal, 5)
+            VStack {
+                ForEach(viewModel.goal.sectionItems) { section in
+                    Text(section.title)
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 10)
+                        .frame(maxWidth: .infinity)
+                        .background(Constants.Colors.backgroundColor)
+                        .padding(.top, 20)
+                    VStack(spacing: 14) {
+                        ForEach(section.items) { item in
+                            HStack(spacing:1) {
+                                Button {
+                                    viewModel.ChangeGroupGoal(itemId: item.id)
+                                } label: {
+                                    if viewModel.goal.groupGoal == item.id {
+                                        Image(systemName: "flag.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 20, height: 20)
+                                            .foregroundStyle(Constants.Colors.primaryColor)
+                                            .padding(.horizontal, 5)
+                                    } else {
+                                        Image(systemName: "flag")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 20, height: 20)
+                                            .foregroundStyle(.green.opacity(0.6))
+                                            .padding(.horizontal, 5)
+                                    }
+                                    Text(item.title)
+                                        .foregroundColor( Constants.Colors.textColor)
+                                    Spacer()
+                                    //
                                 }
-                                Text(item.title)
-                                    .foregroundColor( Constants.Colors.textColor)
-                                Spacer()
-//                                
                             }
+                            .padding(.vertical, 5)
                         }
-                        .padding(.vertical, 5)
                     }
+                    .padding()
+                    .overlay(RoundedRectangle(cornerRadius: 17).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
-                .padding()
-                .overlay(RoundedRectangle(cornerRadius: 17).stroke(Constants.Colors.primaryColor, lineWidth: 5))
             }
+            .toastMessage(isPresented: $viewModel.updateCompeleted, message: "다음 목표 수정 완료")
             .padding(.horizontal)
+            .padding(.bottom, 110)
         }
         .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
