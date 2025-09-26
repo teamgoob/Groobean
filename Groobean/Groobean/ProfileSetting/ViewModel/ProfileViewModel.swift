@@ -142,7 +142,7 @@ class ProfileViewModel {
             email: userData.email,
             name: userData.name,
             groupIds: AuthManager.shared.currentUserData?.groupIds ?? [],
-            selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId,
+            selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId
         )
         
         if newNickName.isBlank {
