@@ -15,6 +15,7 @@ struct LoginCheckingView: View {
         Constants.Images.mainImage
             .resizable()
             .logoImageStyle(margin: 64)
+            .background(Constants.Colors.backgroundColor)
     }
 }
 

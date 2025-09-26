@@ -16,10 +16,10 @@ struct ProfileSettingView: View {
     
     private var sections: [SettingSection] {[
         // 기본 설정 섹션
-        SettingSection(title: "기본 설정", items: [
-            SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
-            SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
-        ]),
+//        SettingSection(title: "기본 설정", items: [
+//            SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
+//            SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
+//        ]),
         
         // 앱 설정 섹션
         SettingSection(title: "앱 설정", items: [
@@ -68,11 +68,28 @@ struct ProfileSettingView: View {
                     
                     VStack(spacing: 10) {
                         // 커스텀 네비바
-                        Text("프로필")
-                            .font(.title2)
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .padding()
-                            .padding(.top, 60)
+                        HStack {
+                            Spacer()
+                            Text("프로필")
+                                .font(.title2)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .padding()
+                                .padding(.leading, 23)
+                            
+                            Spacer()
+                            // 그룹 초대 목록으로 이동하는 버튼
+                            NavigationLink {
+                                GroupInvitationListView()
+                            } label: {
+                                Image(systemName: "tray")
+                                    .resizable()
+                                    .tint(Constants.Colors.tintColor)
+                                    .scaledToFit()
+                                    .frame(width: 23)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 60)
 
                         MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
                             .padding(.top, 5)
@@ -151,10 +168,15 @@ struct ProfileSettingView: View {
                 }
                 .padding(.bottom, 110)
             }
+
             .ignoresSafeArea(edges: .top)
 //            .toolbarBackground(.blue, for: .navigationBar)
             // 스크롤할 때도 항상 유지
             .toolbarBackground(.hidden, for: .navigationBar)
+
+            // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
+//            .groupInvitationBox()
+
         }
         .tint(.black)
     }
@@ -165,10 +187,10 @@ struct ProfileSettingView: View {
         switch destination {
         case .profileChanging:
             ProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-        case .groupSetting:
-            GroupListView(userData: $viewModel.userData)
-        case .createGroup:
-            GroupCreatingView()
+//        case .groupSetting:
+//            GroupListView(userData: $viewModel.userData)
+//        case .createGroup:
+//            GroupCreatingView()
         case .notice:
             NoticeView()
         case .privacyPolicy:
@@ -189,8 +211,8 @@ struct ProfileSettingView: View {
 // 리스트에서 각 셀마다 넘어갈 뷰를 직접 가지지 않고 enum으로 처리
 private enum SettingDestination: String, Identifiable {
     case profileChanging
-    case groupSetting
-    case createGroup
+//    case groupSetting
+//    case createGroup
     case notice
     case appInfo
     case faqFeedback

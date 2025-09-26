@@ -29,10 +29,12 @@ struct NoGroupView: View {
                         .foregroundColor(Constants.Colors.textColor)
                         .background(Constants.Colors.backgroundColor)
                         .padding(10)
-                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.textColor, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField).stroke(Constants.Colors.textColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
             }
-            .groupInvitationBox()
+            .background(Constants.Colors.backgroundColor)
+            // 우측 상단에 프로필 설정 버튼 추가
+            .profileSettingButton()
         }
     }
 }

@@ -57,6 +57,9 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         await viewModel.changeSelectedGroupId(to: listData.id)
                                         // 현재 표시 중인 메뉴 닫기
                                         viewModel.showMenuOff()
+                                        // 그룹 변경 완료 토스트 메세지 표시
+                                        viewModel.toastMessageString = listData.name + " 그룹으로 변경되었습니다."
+                                        viewModel.showToastMessage()
                                     }
                                 } label: {
                                     GroupSelectingCellView(cellData: listData, showMenu: $viewModel.showMenu)
@@ -68,17 +71,20 @@ struct GroupSelectingMenuView<Content: View>: View {
                                 // 그룹 생성 완료 시 클로저 수행
                                 GroupCreatingView {
                                     Task {
-                                        // 그룹 생성 완료 토스트 메세지 띄우기
+                                        // 토스트 메세지 문자열 설정
+                                        viewModel.toastMessageString = "그룹 생성 완료"
+                                        // 그룹 생성 완료 토스트 메세지 표시
                                         viewModel.showToastMessage()
                                         
                                         // 그룹 목록 다시 불러오기
                                         await viewModel.loadGroupDataList()
                                     }
                                 }
+                                .hideFloatingTabBar(forNow: false, forNext: true)
                                 // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
-                                    .onAppear {
-                                        viewModel.showMenuOff()
-                                    }
+                                .onAppear {
+                                    viewModel.showMenuOff()
+                                }
                             } label: {
                                 Spacer()
                                 Text("+ 새 그룹 생성")
@@ -90,8 +96,11 @@ struct GroupSelectingMenuView<Content: View>: View {
                             }
                         }
                     }
-                    .frame(maxWidth: 250, alignment: .leading)
+                    .frame(maxWidth: UIScreen.main.bounds.width * 0.65, alignment: .leading)
+                    .padding(.top, 8)
                     .background(Constants.Colors.backgroundColor)
+                    // 사이드 메뉴의 네비게이션 바 숨기기
+                    .toolbarBackground(.hidden, for: .navigationBar)
                 }
             }
         }
@@ -103,8 +112,8 @@ struct GroupSelectingMenuView<Content: View>: View {
         .onDisappear {
             viewModel.showMenuOff()
         }
-        // 그룹 생성 완료 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToast, message: "그룹 생성 완료")
+        // 토스트 메세지 기능 추가
+        .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
     }
 }
 

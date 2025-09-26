@@ -1,15 +1,17 @@
 {
   "images" : [
     {
+      "filename" : "button_profile_inactive_kr.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "button_profile_inactive_kr.png",
+      "filename" : "button_profile_inactive_kr@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
+      "filename" : "button_profile_inactive_kr@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }
