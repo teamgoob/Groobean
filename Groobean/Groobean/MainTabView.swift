@@ -11,6 +11,8 @@ import SwiftUI
 struct MainTabView: View {
     @State private var selectedTab = 0
     @State private var hideFloatingTabBar = false
+    @StateObject private var listVM = ScheduleListViewModel()
+
 
     var body: some View {
         ZStack {
@@ -32,6 +34,7 @@ struct MainTabView: View {
                     }
                 case 3:
                     ScheduleListView() // 일정
+                        .environmentObject(listVM)
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 4:
                     GroupSelectingMenuView {
