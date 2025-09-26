@@ -217,19 +217,14 @@ struct BoardDetailView: View {
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-        .actionSheet(isPresented: $showingActionSheet) {
-            ActionSheet(
-                title: Text("게시글 관리"),
-                buttons: [
-                    .default(Text("수정하기")) {
-                        showingEditView = true
-                    },
-                    .destructive(Text("삭제하기")) {
-                        deletePost()
-                    },
-                    .cancel()
-                ]
-            )
+        .confirmationDialog("게시글 관리", isPresented: $showingActionSheet) {
+            Button("수정하기") {
+                showingEditView = true
+            }
+            Button("삭제하기", role: .destructive) {
+                deletePost()
+            }
+            Button("취소", role: .cancel) { }
         }
         .sheet(isPresented: $showingEditView) {
             BoardEditingView(
