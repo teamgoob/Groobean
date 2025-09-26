@@ -147,7 +147,7 @@ final class GroupManager {
         } catch {
             print("Debug: Failed to update nickname with error \(error.localizedDescription)")
         }
-        
+    }
 
     // MARK: - 그룹 초대
     // 현재 사용자가 받은 그룹 초대 목록 불러오기
@@ -232,6 +232,5 @@ final class GroupManager {
         } catch {
             print("DEBUG: Failed to reject group invitation with error \(error.localizedDescription)")
         }
-
     }
 }
