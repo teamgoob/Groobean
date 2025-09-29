@@ -67,13 +67,15 @@ struct GoalListView: View {
                                 .padding(.horizontal, 5)
                             }
                     }
+                    .padding(.bottom, 110)
                 }
                 .scrollIndicators(.hidden)
                 .padding()
+                .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
+                    viewModel.refresh()
+                }
                 .refreshable {
-                    await viewModel.fetchGroupGoals()
-                    await viewModel.fetchUserProgressData()
-                    await viewModel.isUserDataCountMatchingGroupData()
+                    viewModel.refresh()
                 }
                 .overlay(
                     VStack {

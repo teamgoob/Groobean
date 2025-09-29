@@ -9,7 +9,7 @@ import Foundation
 
 // MARK: - GroupData 구조체
 // 유저 상세 정보 저장
-struct GroupData: Codable, Identifiable {
+struct GroupData: Codable, Identifiable, Equatable {
     var id: String            // 그룹 고유 ID (Firebase의 documentID 등)
     var name: String          // 그룹 이름
     var ownerId: String       // 그룹을 만든 사용자 ID

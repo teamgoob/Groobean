@@ -20,7 +20,7 @@ class NextGoalSettingViewModel {
     var updateGoalData: () -> Void
     
     var isDataChangedValue = false
-    
+    var updateCompeleted: Bool = false
     init(goal: Binding<Goal>, updateGoalData: @escaping () -> Void) {
         self.goal = goal.wrappedValue
         self.sourceGoal = goal
@@ -51,6 +51,7 @@ class NextGoalSettingViewModel {
             Task {
                 print("뷰모델 Update 시작")
                 await GoalManager.shared.updateGoalData(groupId: sourceGoal.wrappedValue.groupId, draftGoal: goal, sourceGoal: sourceGoal.wrappedValue)
+                updateCompeleted.toggle()
                 print("뷰모델 Update 성공")
             }
             self.sourceGoal.wrappedValue = self.goal

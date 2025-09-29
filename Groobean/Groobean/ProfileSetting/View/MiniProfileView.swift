@@ -38,12 +38,9 @@ struct MiniProfileView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let userData {
                                     Text(userData.name) // 이름
-                                        .font(.subheadline)
-                                        .foregroundColor(.gray)
-                                    Text(userData.nickname == nil ? userData.name : (userData.nickname! == "" ? userData.name : userData.nickname!))
-                                        .font(.title3)
-                                        .fontWeight(.bold)
-                                        .foregroundStyle(Constants.Colors.textColor)
+                                            .font(.title3)
+                                            .fontWeight(.bold)
+                                            .foregroundStyle(Constants.Colors.textColor)
                                 } else {
                                     Text("사용자 정보를 불러올 수 없습니다.")
                                         .font(.subheadline)
@@ -53,7 +50,7 @@ struct MiniProfileView: View {
                                 
                                 
                             }
-                            .padding(.bottom)
+//                            .padding(.bottom)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         
@@ -86,9 +83,8 @@ struct MiniProfileView: View {
                     }
                 }
                 .padding()
-                .background(Color.white)
+                .background(Constants.Colors.backgroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .background(RoundedRectangle(cornerRadius: 12).stroke(Constants.Colors.primaryColor, lineWidth: 3))
                 .padding(.horizontal)
             }
         }

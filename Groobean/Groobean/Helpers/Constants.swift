@@ -44,7 +44,7 @@ public struct Constants {
     // MARK: - 크기
     struct Sizes {
         // 외곽선 두께
-        static let borderLineWidth: CGFloat = 2
+        static let borderLineWidth: CGFloat = 1
         
         private init() {}
     }
@@ -86,6 +86,9 @@ public struct Constants {
         
         static let profileActive = Image("button_profile_active_kr")
         static let profileInactive = Image("button_profile_inactive_kr")
+        
+        // 출석 탭 출석하기 버튼
+        static let checkAttendanceButton = Image(systemName: "checkmark.circle.fill")
         
         private init() {}
     }

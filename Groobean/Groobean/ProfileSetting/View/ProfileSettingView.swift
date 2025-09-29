@@ -16,14 +16,14 @@ struct ProfileSettingView: View {
     
     private var sections: [SettingSection] {[
         // 기본 설정 섹션
-        SettingSection(title: "기본 설정", items: [
-            SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
-            SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
-        ]),
+//        SettingSection(title: "기본 설정", items: [
+//            SettingItem(title: "그룹별 설정 변경", destination: .groupSetting),
+//            SettingItem(title: "새로운 그룹 생성", destination: .createGroup)
+//        ]),
         
         // 앱 설정 섹션
         SettingSection(title: "앱 설정", items: [
-            //            SettingItem(title: "알림 설정", destination: AnyView(ProgressView())),
+            SettingItem(title: "알림 설정", destination: .notificationSetting),
             SettingItem(title: "서비스 공지사항", destination: .notice),
             SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy),
             SettingItem(title: "앱 정보", destination: .appInfo),
@@ -55,31 +55,14 @@ struct ProfileSettingView: View {
     }
     var body: some View {
         NavigationStack {
-            ScrollView {
-                // 고무줄 네비게이션바
-                ZStack(alignment: .top) {
-                    GeometryReader { geo in
-                        Constants.Colors.primaryColor
-                            .frame(height: max(0, geo.frame(in: .global).minY + 225))
-                            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                            .offset(y: -geo.frame(in: .global).minY)
-                    }
-                    .frame(height: 0)
-                    
                     VStack(spacing: 10) {
-                        // 커스텀 네비바
-                        Text("프로필")
-                            .font(.title2)
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .padding()
-
                         MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-                            .padding(.top, 5)
+                            .padding(.top, 20)
                             .padding(.bottom, 20)
                     }
-                }
-                .padding(.bottom,20)
-                
+                    .background(Constants.Colors.primaryColor)
+                    .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+            ScrollView {
                 // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
                 VStack(spacing: 8) {
                     ForEach(sections) { section in
@@ -148,8 +131,19 @@ struct ProfileSettingView: View {
                         .padding(.bottom, 20)
                     }
                 }
-                .padding(.bottom, 100)
+                .padding(.bottom, 110)
+                .padding(.top ,20)
             }
+            .ignoresSafeArea(edges: .top)
+            .navigationTitle(Text("프로필"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Constants.Colors.primaryColor, for: .navigationBar)
+            // 스크롤할 때도 항상 유지
+            .toolbarBackground(.visible, for: .navigationBar)
+
+            // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
+//            .groupInvitationBox()
+
         }
         .tint(.black)
     }
@@ -160,10 +154,12 @@ struct ProfileSettingView: View {
         switch destination {
         case .profileChanging:
             ProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-        case .groupSetting:
-            GroupListView(userData: $viewModel.userData)
-        case .createGroup:
-            GroupCreatingView()
+        //case .groupSetting:
+            //GroupListView(userData: $viewModel.userData)
+        //case .createGroup:
+            //GroupCreatingView()
+        case .notificationSetting:
+            NoticeSettingView()
         case .notice:
             NoticeView()
         case .privacyPolicy:
@@ -184,8 +180,9 @@ struct ProfileSettingView: View {
 // 리스트에서 각 셀마다 넘어갈 뷰를 직접 가지지 않고 enum으로 처리
 private enum SettingDestination: String, Identifiable {
     case profileChanging
-    case groupSetting
-    case createGroup
+    //case groupSetting
+    //case createGroup
+    case notificationSetting
     case notice
     case appInfo
     case faqFeedback

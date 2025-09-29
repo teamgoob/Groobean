@@ -17,6 +17,7 @@ class GoalAchievementDetailEditingViewModel {
     var source: Binding<Goal>   // 원본
     
     var updateGoalData: () -> Void
+    var updateComplete: Bool = false
     init(goal: Binding<Goal>, updateGoalData: @escaping () -> Void) {
         self.draft = goal.wrappedValue
         self.source = goal
@@ -74,6 +75,7 @@ class GoalAchievementDetailEditingViewModel {
                 print("뷰모델 Update 시작")
                 await GoalManager.shared.updateGoalData(groupId: source.wrappedValue.groupId, draftGoal: draft, sourceGoal: source.wrappedValue)
                 print("뷰모델 Update 성공")
+                updateComplete.toggle()
             }
             self.source.wrappedValue = self.draft
             updateGoalData()

@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import SwiftUICore
 
 // MARK: - 날짜 칩 (요일 + 월.일)
 struct DateChip: View {
