@@ -49,7 +49,7 @@ final class AuthManager {
     }
     
     // 사용자 로그인 정보를 이용하여 현재 사용자 세부 정보 불러오기
-    private func loadCurrentUserData() async {
+    func loadCurrentUserData() async {
         // 현재 로그인된 사용자의 id 획득
         guard let userId = self.currentUser?.uid else { return }
         do {

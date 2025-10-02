@@ -233,4 +233,66 @@ final class GroupManager {
             print("DEBUG: Failed to reject group invitation with error \(error.localizedDescription)")
         }
     }
+    
+    // MARK: - 그룹 삭제
+    func deleteGroup(with groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 그룹 하위 컬렉션 삭제 - 출석, 게시글, 목표, 일정 정보 삭제
+            let snapshot = try await db.collection("groups")
+                .document(groupId)
+                .collection("attendance")
+                .getDocuments()
+            snapshot.documents.forEach { $0.reference.delete() }
+            
+            // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
+            guard let groupData = await loadGroupData(for: groupId) else { return }
+            let members = Array(groupData.members.keys)
+            members.forEach {
+                let docRef = db.collection("users").document($0)
+                docRef.updateData([
+                    "groupIds": FieldValue.arrayRemove([groupId])
+                ])
+            }
+            // 3. 그룹 정보 삭제
+            try await db.collection("groups").document(groupId).delete()
+            
+            // 4. 로컬 사용자 정보 업데이트
+            await AuthManager.shared.loadCurrentUserData()
+            
+            // 5. 남은 그룹이 있다면 남은 그룹 중 첫 번째 그룹으로 선택 그룹 변경
+            guard let currentUserData = AuthManager.shared.currentUserData else { return }
+            if !currentUserData.groupIds.isEmpty {
+                await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            }
+        } catch {
+            print("DEBUG: Failed to delete group with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 탈퇴
+    func leaveGroup(with groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 그룹 정보에서 사용자 정보 삭제
+            guard let userData = AuthManager.shared.currentUserData else { return }
+            try await db.collection("groups").document(groupId).updateData(["members.\(userData.id)": FieldValue.delete()])
+            
+            // 2. 사용자 정보에서 그룹 정보 삭제
+            try await db.collection("users").document(userData.id).updateData([
+                "groupIds": FieldValue.arrayRemove([groupId])
+            ])
+            
+            // 3. 로컬 사용자 정보 업데이트
+            await AuthManager.shared.loadCurrentUserData()
+            
+            // 4. 남은 그룹이 있다면 남은 그룹 중 첫 번째 그룹으로 선택 그룹 변경
+            guard let currentUserData = AuthManager.shared.currentUserData else { return }
+            if !currentUserData.groupIds.isEmpty {
+                await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            }
+        } catch {
+            print("DEBUG: Failed to leave group with error \(error.localizedDescription)")
+        }
+    }
 }

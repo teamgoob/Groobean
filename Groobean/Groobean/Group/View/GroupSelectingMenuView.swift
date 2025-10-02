@@ -75,9 +75,6 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         viewModel.toastMessageString = "그룹 생성 완료"
                                         // 그룹 생성 완료 토스트 메세지 표시
                                         viewModel.showToastMessage()
-                                        
-                                        // 그룹 목록 다시 불러오기
-                                        await viewModel.loadGroupDataList()
                                     }
                                 }
                                 .hideFloatingTabBar(forNow: false, forNext: true)
@@ -112,6 +109,12 @@ struct GroupSelectingMenuView<Content: View>: View {
         // 다른 탭으로 전환하여 뷰가 사라질 때 사이드 메뉴 닫기
         .onDisappear {
             viewModel.showMenuOff()
+        }
+        // 그룹 생성, 삭제 등으로 인해 그룹의 수가 변경되었을 때 그룹 목록 불러오기
+        .onChange(of: AuthManager.shared.currentUserData?.groupIds.count) {
+            Task {
+                await viewModel.loadGroupDataList()
+            }
         }
         // 토스트 메세지 기능 추가
         .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)

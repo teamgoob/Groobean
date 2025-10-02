@@ -10,9 +10,15 @@ import SwiftUI
 // MARK: - 그룹별 설정 뷰
 // 특정 그룹에 대한 설정 목록
 struct GroupSettingView: View {
+    // 뒤로 가기 기능
+    @Environment(\.dismiss) var dismiss
     // 그룹 설정에 필요한 정보
     // 그룹 ID, 그룹 이름, 그룹장 여부 포함
     let groupSettingData: GroupSelectingData
+    // 그룹 탈퇴 경고창 표시 여부
+    @State private var showGroupLeaveAlert: Bool = false
+    // 그룹 삭제 경고창 표시 여부
+    @State private var showGroupDeleteAlert: Bool = false
     
     var body: some View {
         ScrollView {
@@ -22,7 +28,7 @@ struct GroupSettingView: View {
                 VStack(spacing: 1) {
                     // 사용자가 해당 그룹의 그룹장인 경우
                     if groupSettingData.isOwner {
-                        // 그룹 정보 변경
+                        // MARK: - 그룹 정보 변경
                         Button {
                             // 그룹 정보 변경 기능 구현
                         } label: {
@@ -36,7 +42,7 @@ struct GroupSettingView: View {
                             .padding()
                             .background(Constants.Colors.backgroundColor)
                         }
-                        // 그룹 내 별명 설정
+                        // MARK: - 그룹 내 별명 설정
                         Button {
                             // 그룹 내 별명 설정 기능 구현
                         } label: {
@@ -50,7 +56,7 @@ struct GroupSettingView: View {
                             .padding()
                             .background(Constants.Colors.backgroundColor)
                         }
-                        // 멤버 초대
+                        // MARK: - 멤버 초대
                         Button {
                             // 멤버 초대 기능 구현
                         } label: {
@@ -64,7 +70,7 @@ struct GroupSettingView: View {
                             .padding()
                             .background(Constants.Colors.backgroundColor)
                         }
-                        // 멤버 관리
+                        // MARK: - 멤버 관리
                         Button {
                             // 멤버 관리 기능 구현
                         } label: {
@@ -80,7 +86,7 @@ struct GroupSettingView: View {
                         }
                     // 사용자가 해당 그룹의 멤버인 경우
                     } else {
-                        // 그룹 내 별명 설정
+                        // MARK: - 그룹 내 별명 설정
                         Button {
                             // 그룹 내 별명 설정 기능 구현
                         } label: {
@@ -101,9 +107,9 @@ struct GroupSettingView: View {
                 VStack(spacing: 1) {
                     // 사용자가 해당 그룹의 그룹장인 경우
                     if groupSettingData.isOwner {
-                        // 그룹 삭제
+                        // MARK: - 그룹 삭제
                         Button {
-                            // 그룹 삭제 기능 구현
+                            showGroupDeleteAlert = true
                         } label: {
                             HStack {
                                 Text("그룹 삭제")
@@ -115,11 +121,24 @@ struct GroupSettingView: View {
                             .padding()
                             .background(Constants.Colors.backgroundColor)
                         }
+                        .alert("정말로 \(groupSettingData.name) 그룹을 삭제하시겠습니까?", isPresented: $showGroupDeleteAlert) {
+                            Button("취소", role: .cancel) { }
+                            Button("삭제", role: .destructive) {
+                                // 그룹 삭제 메서드 호출
+                                Task {
+                                    await GroupManager.shared.deleteGroup(with: groupSettingData.id)
+                                    // 뒤로 가기
+                                    dismiss()
+                                }
+                            }
+                        } message: {
+                            Text("그룹의 모든 정보가 사라집니다.")
+                        }
                     // 사용자가 해당 그룹의 멤버인 경우
                     } else {
-                        // 그룹 탈퇴
+                        // MARK: - 그룹 탈퇴
                         Button {
-                            // 그룹 탈퇴 기능 구현
+                            showGroupLeaveAlert = true
                         } label: {
                             HStack {
                                 Text("그룹 탈퇴")
@@ -130,6 +149,19 @@ struct GroupSettingView: View {
                             }
                             .padding()
                             .background(Constants.Colors.backgroundColor)
+                        }
+                        .alert("정말로 \(groupSettingData.name) 그룹에서 탈퇴하시겠습니까?", isPresented: $showGroupLeaveAlert) {
+                            Button("취소", role: .cancel) { }
+                            Button("탈퇴", role: .destructive) {
+                                // 그룹 탈퇴 메서드 호출
+                                Task {
+                                    await GroupManager.shared.leaveGroup(with: groupSettingData.id)
+                                    // 뒤로 가기
+                                    dismiss()
+                                }
+                            }
+                        } message: {
+                            Text("그룹 내 활동 내역은 삭제되지 않습니다.")
                         }
                     }
                 }
