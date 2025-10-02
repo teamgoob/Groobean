@@ -104,7 +104,9 @@ struct PendingScheduleAddView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .hideKeyboardOnTap()
-        .hideFloatingTabBar(forNow: false , forNext: true)
+//        .hideFloatingTabBar(forNow: false , forNext: true)
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
     }

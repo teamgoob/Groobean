@@ -26,10 +26,10 @@ struct PendingScheduleListView: View {
             HStack {
                 Image(systemName: "clock")
                     .font(.caption2)
-                    .foregroundColor(.black)
+                    .foregroundColor(Color(Constants.Colors.textColor))
                 Text("오늘 마감")
                     .font(.caption)
-                    .foregroundColor(Color("#FF6666"))
+                    .foregroundColor(Color(Constants.Colors.redColor))
             }
         } else {
             HStack {

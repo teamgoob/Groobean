@@ -117,7 +117,7 @@ struct PendingScheduleDetailView: View {
                 ) { finalDate, memo in
                     // 확정 버튼 탭 시: 조율 → 확정 이동을 상위(리스트)에서 처리할 수 있도록 알림 전송
                     let payload = ConfirmedSchedulePayload(
-                        pendingID: viewModel.schedule.id ?? "",   // 조율일정 식별자 (UUID → String 변환)
+                        pendingID: viewModel.schedule.id,   // 조율일정 식별자 (UUID → String 변환)
                         title: viewModel.schedule.title,                  // 제목
                         finalDate: finalDate,                             // 확정된 날짜+시간
                         content: memo,                                    // 확정된 내용(메모)
@@ -273,7 +273,9 @@ struct PendingScheduleDetailView: View {
         .customBackButton()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
-        .hideFloatingTabBar(forNow: false , forNext: true)
+//        .hideFloatingTabBar(forNow: false , forNext: true)
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
 
     }
     

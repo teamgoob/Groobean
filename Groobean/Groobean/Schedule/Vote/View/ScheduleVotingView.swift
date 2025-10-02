@@ -140,7 +140,9 @@ struct ScheduleVotingView: View {
                 }
             }
         }
-        .hideFloatingTabBar(forNow: false , forNext: true)
+//        .hideFloatingTabBar(forNow: false , forNext: true)
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
 
     }
     

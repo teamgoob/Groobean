@@ -50,14 +50,6 @@ struct ScheduleListView: View {
                 deletePendingSchedule(schedule)
             }
         )
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) {
-                // 주석: 스와이프 삭제 버튼 탭 시 서버 삭제 실행
-                deletePendingSchedule(schedule)
-            } label: {
-                Label("삭제", systemImage: "trash")
-            }
-        }
     }
     
     var body: some View {
@@ -84,6 +76,14 @@ struct ScheduleListView: View {
                 List {
                     ForEach(filteredSchedules, id: \.documentId) { schedule in
                         scheduleRowView(for: schedule)
+                    }
+                    .onDelete { indexSet in
+                        // 리스트 기본 삭제 제스처: 선택된 인덱스에 해당하는 문서를 Firestore에서 삭제
+                        for index in indexSet {
+                            let schedule = filteredSchedules[index]
+                            // 주석: 서버(Firestore) 문서만 삭제. 로컬 배열은 스냅샷 리스너로 반영
+                            deletePendingSchedule(schedule)
+                        }
                     }
                 }
                 // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
@@ -255,6 +255,8 @@ struct ScheduleListView: View {
         }
         Task {
             do {
+                
+                
                 // 이 리스트는 현재 선택된 그룹(currentGroupId) 컨텍스트에서만 렌더링되므로,
                 // 모델에 groupId 필드가 없어도 현재 뷰의 groupId를 사용해 정확한 경로로 삭제한다.
                 guard !currentGroupId.isEmpty else {

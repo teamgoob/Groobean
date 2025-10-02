@@ -134,7 +134,9 @@ struct ScheduleVotingResultView: View {
                 Color(Constants.Colors.tintColor)
             )
             .toolbarBackground(.visible, for: .navigationBar)
-            .hideFloatingTabBar(forNow: false , forNext: true)
+//            .hideFloatingTabBar(forNow: false , forNext: true)
+            //탭바 숨김 
+            .hideFloatingTabBarStacked()
 
         }
     }
