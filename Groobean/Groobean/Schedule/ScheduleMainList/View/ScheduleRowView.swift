@@ -22,7 +22,7 @@ struct ScheduleRow: View {
         self.onTap = onTap
         self.onDelete = onDelete
         // 날짜 배열 전체 전달(하루 단위 정규화는 VM에서 수행)
-        _rowVM = StateObject(wrappedValue: ScheduleRowViewModel(scheduleId: schedule.id ?? "", dates: schedule.expectedDates))
+        _rowVM = StateObject(wrappedValue: ScheduleRowViewModel(scheduleId: schedule.id, dates: schedule.expectedDates))
     }
     
     var body: some View {
@@ -43,7 +43,7 @@ struct ScheduleRow: View {
             // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
             .listRowSeparator(.hidden)
             // 노티 수신 시 각 셀도 강제로 재생성하여 내부 상태/표시를 갱신
-            .id("\(schedule.id ?? "nil")_\(refreshTick)")
+            .id("\(schedule.id)_\(refreshTick)")
             // 보일 때 내 투표 여부 로드
             .task { await rowVM.load() }
     }

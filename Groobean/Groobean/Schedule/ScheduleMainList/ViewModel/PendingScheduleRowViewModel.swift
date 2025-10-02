@@ -76,7 +76,8 @@ final class PendingScheduleRowViewModel: ObservableObject {
         for day in schedule.expectedDates {
             // 같은 날 비교를 안전하게 위해 자정 기준으로 정규화
             let key = Calendar.current.startOfDay(for: day)
-            guard let idString = schedule.id else { continue }
+            // 문서 ID는 비옵셔널이므로 옵셔널 바인딩이 불필요
+            let idString = schedule.documentId
             let mine = await repository.fetchMyVotes(scheduleId: idString, date: key)
             if mine.isEmpty == false { any = true; break }
         }

@@ -140,7 +140,8 @@ struct ScheduleVotingView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .hideFloatingTabBar(forNow: false , forNext: true)
+
     }
     
     

@@ -7,6 +7,11 @@
 
 import SwiftUI
 
+extension Notification.Name {
+    // 투표 저장/변경이 완료되었음을 알리는 노티피케이션 (다른 화면에서 투표 후 리스트로 돌아왔을 때 갱신용)
+    static let didSubmitVotes = Notification.Name("didSubmitVotes")
+}
+
 // 조율일정 리스트 관련
 
 struct PendingScheduleListView: View {
@@ -81,6 +86,9 @@ struct PendingScheduleListView: View {
         .task {
             // 뷰가 등장하면 한 번 didVote 상태를 계산/조회하여 아이콘을 보정
             await viewModel.refreshDidVote()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .didSubmitVotes)) { _ in
+            Task { await viewModel.refreshDidVote() }
         }
     }
 }

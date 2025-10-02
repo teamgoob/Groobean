@@ -18,18 +18,50 @@ struct ScheduleListView: View {
     // 리스트/탭 상태는 상위에서 주입한 ViewModel이 보유
     @EnvironmentObject private var listVM: ScheduleListViewModel // 상위 루트에서 .environmentObject(listVM)로 주입 필요
 
+    // 현재 로그인 사용자의 선택된 그룹 ID (AuthManager의 currentUserData를 미러링)
+    @State private var currentGroupId: String = ""
+    
     @Namespace private var tabNamespace
     @State private var pendingListener: ListenerRegistration? = nil
     
-//    // 문제 파트 소유의 문제인가?
-//    @State private var pendingSchedules: [PendingSchedule] = []
     @State private var isShowingDetailView = false
     
     // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
     @State private var selectedScheduleForPush: PendingSchedule? = nil
+
+    // 탭 선택값에 따른 필터링 결과를 미리 계산하여 타입체커 부담을 줄임
+    private var filteredSchedules: [PendingSchedule] {
+        listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
+    }
+
+    // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
+    @ViewBuilder
+    private func scheduleRowView(for schedule: PendingSchedule) -> some View {
+        ScheduleRow(
+            schedule: schedule,
+            refreshTick: refreshTick,
+            onTap: {
+                selectedScheduleForPush = schedule
+                isShowingDetailView = true
+            },
+            onDelete: {
+                // 서버(Firestore) 문서 삭제를 수행. 로컬 배열 수정은 하지 않음 (리스너가 반영분을 내려줌)
+                // 삭제 시 스냅샷 리스너가 내려주는 변경에만 의존하여 로컬 배열을 수정하지 않는 이유: 이중 삭제/레이스 방지
+                deletePendingSchedule(schedule)
+            }
+        )
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                // 주석: 스와이프 삭제 버튼 탭 시 서버 삭제 실행
+                deletePendingSchedule(schedule)
+            } label: {
+                Label("삭제", systemImage: "trash")
+            }
+        }
+    }
     
     var body: some View {
-        NavigationStack {
+        GroupSelectingMenuView {
             VStack {
                 VStack(spacing: 16) {
                     // 상단 헤더 "일정"
@@ -50,19 +82,8 @@ struct ScheduleListView: View {
                 
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
                 List {
-                    let filtered = listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
-                    ForEach(filtered) { schedule in
-                        ScheduleRow(
-                            schedule: schedule,
-                            refreshTick: refreshTick,
-                            onTap: {
-                                selectedScheduleForPush = schedule
-                                isShowingDetailView = true
-                            },
-                            onDelete: {
-                                // 삭제는 서버/레포지토리에서 처리해야 함. (여기서 로컬 배열만 건드리면 리스너에 의해 되돌아갈 수 있음)
-                            }
-                        )
+                    ForEach(filteredSchedules, id: \.documentId) { schedule in
+                        scheduleRowView(for: schedule)
                     }
                 }
                 // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
@@ -94,8 +115,8 @@ struct ScheduleListView: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        // 문제 파트
-                        NavigationLink(destination: PendingScheduleAddView()) {
+                        
+                        NavigationLink(destination: PendingScheduleAddView(groupId: currentGroupId)) {
                             Image(systemName: "plus")
                                 .font(.title2)
                                 .fontWeight(.semibold)
@@ -116,17 +137,33 @@ struct ScheduleListView: View {
                 UITableView.appearance().separatorStyle = .none
                 UITableView.appearance().separatorColor = .clear
                 
-                // Firestore 실시간 리스너로 조율일정 자동 갱신
+                let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
+                currentGroupId = seeded
+                
+                // 한국어: 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
+                Task {
+                    await GroupManager.shared.loadCurrentGroupData()
+                }
+                
+                //화면 진입 시, 선택된 그룹 하위 컬렉션을 실시간 구독
                 if pendingListener == nil {
-                    let col = Firestore.firestore().collection("pendingSchedules")
-                    // 필요 시 groupId로 필터: .whereField("groupId", isEqualTo: currentGroupId)
-                    pendingListener = col
-                        .order(by: "voteStartDate", descending: false)
-                        .addSnapshotListener { snapshot, error in
-                            guard let docs = snapshot?.documents else { return }
+                    if currentGroupId.isEmpty {
+                        listVM.pendingSchedules = []
+                    } else {
+                        let query = Firestore.firestore()
+                            .collection("groups").document(currentGroupId)
+                            .collection("pendingSchedules")
+                            .order(by: "voteStartDate", descending: false)
+
+                        pendingListener = query.addSnapshotListener { snapshot, error in
+                            guard let docs = snapshot?.documents else {
+                                DispatchQueue.main.async { listVM.pendingSchedules = [] }
+                                return
+                            }
                             let items = docs.compactMap { PendingSchedule.fromSnapshot($0) }
-                            listVM.pendingSchedules = items
+                            DispatchQueue.main.async { listVM.pendingSchedules = items }
                         }
+                    }
                 }
             }
             .onDisappear {
@@ -134,6 +171,36 @@ struct ScheduleListView: View {
                 pendingListener = nil
             }
 
+            .onChange(of: (AuthManager.shared.currentUserData?.selectedGroupId ?? ""), initial: true) { oldId, newId in
+                // 최신 값 보관
+                currentGroupId = newId
+
+                // 기존 리스너 해제
+                pendingListener?.remove()
+                pendingListener = nil
+
+                guard !newId.isEmpty else {
+                    DispatchQueue.main.async { listVM.pendingSchedules = [] }
+                    return
+                }
+
+                // 새 그룹 경로로 실시간 리스너 재구성
+                let query = Firestore.firestore()
+                    .collection("groups").document(newId)
+                    .collection("pendingSchedules")
+                    .order(by: "voteStartDate", descending: false)
+
+                pendingListener = query.addSnapshotListener { snapshot, error in
+                    guard let docs = snapshot?.documents else {
+                        DispatchQueue.main.async { listVM.pendingSchedules = [] }
+                        return
+                    }
+                    let items = docs.compactMap { PendingSchedule.fromSnapshot($0) }
+                    DispatchQueue.main.async { listVM.pendingSchedules = items }
+                }
+            }
+            
+            
         }
     }
     
@@ -178,6 +245,34 @@ struct ScheduleListView: View {
         .padding(.bottom,35)
     }
     
+    // MARK: - Firestore 삭제 헬퍼
+    private func deletePendingSchedule(_ schedule: PendingSchedule) {
+        // 문서 ID는 Firestore의 documentId를 그대로 사용
+        let documentId = schedule.documentId
+        guard !documentId.isEmpty else {
+            print("[삭제 실패] 문서 ID가 비어 있습니다: \(schedule)")
+            return
+        }
+        Task {
+            do {
+                // 이 리스트는 현재 선택된 그룹(currentGroupId) 컨텍스트에서만 렌더링되므로,
+                // 모델에 groupId 필드가 없어도 현재 뷰의 groupId를 사용해 정확한 경로로 삭제한다.
+                guard !currentGroupId.isEmpty else {
+                    print("[삭제 실패] currentGroupId가 비어 있습니다.")
+                    return
+                }
+                try await Firestore.firestore()
+                    .collection("groups").document(currentGroupId)
+                    .collection("pendingSchedules")
+                    .document(documentId)
+                    .delete()
+                // 주석: 삭제 성공 시 별도 로컬 조작은 불필요. 리스너가 최신 목록을 내려줌
+            } catch {
+                // 주석: 실패 시 개발용 로그. 필요 시 사용자 토스트로 안내 가능
+                print("[삭제 실패] id=\(documentId), error=\(error)")
+            }
+        }
+    }
 }
 
 

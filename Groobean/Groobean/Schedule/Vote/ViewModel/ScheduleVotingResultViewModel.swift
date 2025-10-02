@@ -34,11 +34,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     func loadAggregates(for schedule: PendingSchedule) async {
         var tmp: [Date: SlotCountMap] = [:]
         let cal = Calendar.current
-        guard let scheduleId = schedule.id else {
-            // 문서 ID가 없으면 집계를 계산할 수 없음
-            await MainActor.run { self.voteCountsByDate = [:] }
-            return
-        }
+        let scheduleId = schedule.documentId
 
         for day in dates {
             let dayKey = cal.startOfDay(for: day)
@@ -85,7 +81,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 사용자의 투표 저장 + 로컬 상태 반영 (Firestore 직접 접근)
     func saveMyVotes(for schedule: PendingSchedule, date: Date, slots: Set<TimeSlot>) async {
         let dayKey = Calendar.current.startOfDay(for: date)
-        guard let scheduleId = schedule.id else { return }
+        let scheduleId = schedule.documentId
 
         // Firestore에 저장 (간단 버전: addDocument, 사용자 식별자/중복 방지 키는 차후 보강)
         let data: [String: Any] = [

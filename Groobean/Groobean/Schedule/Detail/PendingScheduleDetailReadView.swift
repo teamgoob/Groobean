@@ -273,6 +273,8 @@ struct PendingScheduleDetailView: View {
         .customBackButton()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
+        .hideFloatingTabBar(forNow: false , forNext: true)
+
     }
     
 }

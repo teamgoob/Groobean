@@ -17,6 +17,7 @@ struct ScheduleVotingResultView: View {
     @State private var selected: Date?
     // 한국어: 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
+    
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingSchedule) {
         self.schedule = schedule
@@ -126,7 +127,6 @@ struct ScheduleVotingResultView: View {
                 .presentationDragIndicator(.visible) // 드래그 인디케이터 노출
             }
             .toolbar(.hidden, for: .tabBar)
-            .hideFloatingTabBar(forNow: false , forNext: true)
             .customBackButton(title: "조율일정", color: Constants.Colors.primaryColor)
             //스와이프-뒤로 제스처 활성화
             .background(EnableSwipeBack())
@@ -134,6 +134,8 @@ struct ScheduleVotingResultView: View {
                 Color(Constants.Colors.tintColor)
             )
             .toolbarBackground(.visible, for: .navigationBar)
+            .hideFloatingTabBar(forNow: false , forNext: true)
+
         }
     }
 
