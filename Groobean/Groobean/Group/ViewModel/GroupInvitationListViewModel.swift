@@ -28,8 +28,10 @@ final class GroupInvitationListViewModel {
     func showToastMessage(_ message: String) {
         withAnimation {
             self.showToast = false
-            self.toastMessageString = message
-            self.showToast = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                self.toastMessageString = message
+                self.showToast = true
+            }
         }
     }
 }

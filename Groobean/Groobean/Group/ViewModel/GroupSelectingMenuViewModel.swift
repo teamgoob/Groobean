@@ -66,7 +66,9 @@ final class GroupSelectingMenuViewModel {
     func showToastMessage() {
         withAnimation {
             showToast = false
-            showToast = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                self.showToast = true
+            }
         }
     }
 }
