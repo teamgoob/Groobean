@@ -61,8 +61,8 @@ struct GroupSettingView: View {
                         }
                         // MARK: - 멤버 초대
                         NavigationLink {
-                            // 멤버 초대 기능 구현
-                            GroupSendInvitationView()
+                            // 멤버 초대 페이지로 이동
+                            GroupSendInvitationView(viewModel: GroupSendInvitationViewModel(groupSettingData: groupSettingData))
                         } label: {
                             HStack {
                                 Text("멤버 초대")

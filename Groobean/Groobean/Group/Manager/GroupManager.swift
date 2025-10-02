@@ -234,6 +234,75 @@ final class GroupManager {
         }
     }
     
+    // 해당 이메일을 사용하는 사용자가 존재하는지 확인하는 메서드
+    func checkUserExist(with email: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let querySnapshot = try await db.collection("users").whereField("email", isEqualTo: email).getDocuments()
+            return !querySnapshot.isEmpty
+        } catch {
+            print("DEBUG: Failed to check email existence with error \(error.localizedDescription)")
+            return false
+        }
+    }
+    
+    // 해당 이메일을 사용하는 사용자 정보를 반환하는 메서드
+    func getUserData(with email: String) async -> UserData? {
+        let db = Firestore.firestore()
+        do {
+            let querySnapshot = try await db.collection("users").whereField("email", isEqualTo: email).getDocuments()
+            guard let userDataDocument = querySnapshot.documents.first else { return nil }
+            let userData = try userDataDocument.data(as: UserData.self)
+            return userData
+        } catch {
+            print("DEBUG: Failed to get user data from email with error \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    // 특정 사용자가 그룹에 속해 있는지 확인하는 메서드
+    func isUserInGroup(_ userId: String, in groupId: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let groupDocument = try await db.collection("groups").document(groupId).getDocument()
+            let groupData = try groupDocument.data(as: GroupData.self)
+            return groupData.members.keys.contains(userId)
+        } catch {
+            print("DEBUG: Failed to check user in group with error \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    // 특정 사용자에게 보낸 초대가 존재하는지 확인하는 메서드
+    func isInvitationSent(to userId: String, from groupId: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let snapshot = try await db.collection("group-invitations")
+                .whereField("inviteeId", isEqualTo: userId)
+                .whereField("groupId", isEqualTo: groupId)
+                .getDocuments()
+            return !snapshot.isEmpty
+        } catch {
+            print("DEBUG: Failed to check invitation existence with error \(error.localizedDescription)")
+            return false
+        }
+    }
+    
+    // 특정 사용자를 그룹에 초대하는 메서드
+    func sendInvitation(to userId: String, from groupId: String) async {
+        let db = Firestore.firestore()
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        do {
+            let docRef = db.collection("group-invitations").document()
+            // 입력 받은 데이터를 이용하여 그룹 데이터 생성
+            let invitationData = GroupInvitationData(groupId: groupId, inviterId: currentUserData.id, inviteeId: userId, date: Date())
+            // 파이어베이스에 초대 정보 저장
+            try docRef.setData(from: invitationData)
+        } catch {
+            print("DEBUG: Failed to send invitation with error \(error.localizedDescription)")
+        }
+    }
+    
     // MARK: - 그룹 삭제
     func deleteGroup(with groupId: String) async {
         let db = Firestore.firestore()

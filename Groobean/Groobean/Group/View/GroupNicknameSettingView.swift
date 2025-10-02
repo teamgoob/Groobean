@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+// MARK: - 그룹 내 별명 설정 뷰
+// 사용자가 해당 그룹에서 사용할 별명을 설정하는 뷰
 struct GroupNicknameSettingView: View {
     // 뒤로 가기 기능
     @Environment(\.dismiss) var dismiss
