@@ -46,6 +46,7 @@ struct GroupSettingView: View {
                         NavigationLink {
                             // 그룹 내 별명 설정 페이지로 이동
                             GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
+                                .hideFloatingTabBar(forNow: true, forNext: true)
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")
@@ -91,6 +92,7 @@ struct GroupSettingView: View {
                         NavigationLink {
                             // 그룹 내 별명 설정 페이지로 이동
                             GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
+                                .hideFloatingTabBar(forNow: true, forNext: true)
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")

@@ -15,25 +15,27 @@ struct GroupNicknameSettingView: View {
     var body: some View {
         // 별명 입력 텍스트필드
         // LargeTextFieldModifier 적용
-        VStack(alignment: .leading, spacing: 8) {
-            Text("별명")
-                .foregroundStyle(Constants.Colors.textColor)
-                .fontWeight(.bold)
-                .padding(.horizontal, 20)
-            Text("현재 별명: \(viewModel.currentNickname)")
-                .foregroundStyle(Constants.Colors.textColor)
-                .font(.caption)
-                .padding(.horizontal, 20)
-            TextField("변경할 별명을 입력하세요.", text: $viewModel.newNickname)
-                .largeTextFieldStyle()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("별명")
+                    .foregroundStyle(Constants.Colors.textColor)
+                    .fontWeight(.bold)
+                    .padding(.horizontal, 20)
+                Text("현재 별명: \(viewModel.currentNickname)")
+                    .foregroundStyle(Constants.Colors.textColor)
+                    .font(.caption)
+                    .padding(.horizontal, 20)
+                TextField("변경할 별명을 입력하세요.", text: $viewModel.newNickname)
+                    .largeTextFieldStyle()
                 // 별명 글자 수가 설정한 제한을 넘지 않도록 구현
                 // 제한을 넘을 경우 추가로 입력되는 내용 자르기
-                .onChange(of: viewModel.newNickname) { oldValue, newValue in
-                    if newValue.count > viewModel.nicknameLengthLimit {
-                        viewModel.newNickname = String(newValue.prefix(viewModel.nicknameLengthLimit))
+                    .onChange(of: viewModel.newNickname) { oldValue, newValue in
+                        if newValue.count > viewModel.nicknameLengthLimit {
+                            viewModel.newNickname = String(newValue.prefix(viewModel.nicknameLengthLimit))
+                        }
                     }
-                }
-            Spacer()
+                Spacer()
+            }
         }
         .padding(.top, 20)
         // 페이지 제목 설정
@@ -61,6 +63,8 @@ struct GroupNicknameSettingView: View {
                 .disabled(viewModel.newNickname.isEmpty || viewModel.newNickname == viewModel.currentNickname)
             }
         }
+        // 화면 빈 공간 터치 시 입력 키보드 내리기
+        .hideKeyboardOnTap()
     }
 }
 
