@@ -13,18 +13,79 @@ struct GroupSettingView: View {
     // 그룹 설정에 필요한 정보
     // 그룹 ID, 그룹 이름, 그룹장 여부 포함
     let groupSettingData: GroupSelectingData
-    let ownerSettingList = ["그룹 정보 변경", "그룹 내 별명 설정", "멤버 초대", "멤버 관리", "그룹 삭제"]
     
     var body: some View {
         ScrollView {
-            if groupSettingData.isOwner {
+            // 중요 설정 항목 구분을 위한 VStack
+            VStack(spacing: 28) {
+                // MARK: - 일반 설정 목록
                 VStack(spacing: 1) {
-                    ForEach(ownerSettingList, id: \.self) { setting in
+                    // 사용자가 해당 그룹의 그룹장인 경우
+                    if groupSettingData.isOwner {
+                        // 그룹 정보 변경
                         Button {
-                            // 설정 기능 구현
+                            // 그룹 정보 변경 기능 구현
                         } label: {
                             HStack {
-                                Text(setting)
+                                Text("그룹 정보 변경")
+                                    .foregroundColor(Constants.Colors.textColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                        // 그룹 내 별명 설정
+                        Button {
+                            // 그룹 내 별명 설정 기능 구현
+                        } label: {
+                            HStack {
+                                Text("그룹 내 별명 설정")
+                                    .foregroundColor(Constants.Colors.textColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                        // 멤버 초대
+                        Button {
+                            // 멤버 초대 기능 구현
+                        } label: {
+                            HStack {
+                                Text("멤버 초대")
+                                    .foregroundColor(Constants.Colors.textColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                        // 멤버 관리
+                        Button {
+                            // 멤버 관리 기능 구현
+                        } label: {
+                            HStack {
+                                Text("멤버 관리")
+                                    .foregroundColor(Constants.Colors.textColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                    // 사용자가 해당 그룹의 멤버인 경우
+                    } else {
+                        // 그룹 내 별명 설정
+                        Button {
+                            // 그룹 내 별명 설정 기능 구현
+                        } label: {
+                            HStack {
+                                Text("그룹 내 별명 설정")
                                     .foregroundColor(Constants.Colors.textColor)
                                 Spacer()
                                 Image(systemName: "chevron.right")
@@ -35,22 +96,52 @@ struct GroupSettingView: View {
                         }
                     }
                 }
-                .background(Color(UIColor.systemGray5))
-                .cornerRadius(10)
-                .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
-                .padding(.horizontal)
-                .padding(.bottom, 20)
-            } else {
-                
+                .settingListStyle()
+                // MARK: - 중요 설정 목록
+                VStack(spacing: 1) {
+                    // 사용자가 해당 그룹의 그룹장인 경우
+                    if groupSettingData.isOwner {
+                        // 그룹 삭제
+                        Button {
+                            // 그룹 삭제 기능 구현
+                        } label: {
+                            HStack {
+                                Text("그룹 삭제")
+                                    .foregroundColor(Constants.Colors.redColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                    // 사용자가 해당 그룹의 멤버인 경우
+                    } else {
+                        // 그룹 탈퇴
+                        Button {
+                            // 그룹 탈퇴 기능 구현
+                        } label: {
+                            HStack {
+                                Text("그룹 탈퇴")
+                                    .foregroundColor(Constants.Colors.redColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                    }
+                }
+                .settingListStyle()
             }
+            .padding(.top, 20)
         }
         // 뷰 제목 설정
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("\(groupSettingData.name) 설정")
                     .font(.title2)
-                    .fontWeight(.bold)
                     .foregroundStyle(Constants.Colors.textColor)
             }
         }
