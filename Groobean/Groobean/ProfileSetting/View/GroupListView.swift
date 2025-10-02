@@ -12,6 +12,19 @@ struct GroupListView: View {
     
     var body: some View {
         ScrollView {
+            Button {
+                if let userData = userData {
+                    userData.groupIds.forEach { print($0) }
+                }
+            } label: {
+                Text("그룹 아이디 확인 하기 버튼, 클릭시 print() 실행")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .foregroundColor(.red)
+                    .padding()
+                
+            }
+
             Text("그룹 목록")
             Divider()
                 .background(Color.gray)
@@ -21,7 +34,7 @@ struct GroupListView: View {
             if let userData = userData {
                 ForEach(userData.groupIds, id: \.self) { groupId in
                     Button {
-                        
+                        print("groupId: \(groupId)")
                     } label: {
                         HStack {
                             if let groupInfo = GroupData.dummys[groupId] {
@@ -44,7 +57,7 @@ struct GroupListView: View {
                 }
             }
             .padding(20)
-            .padding(.bottom, 100)
+            .padding(.bottom, 110)
             
             Spacer()
                 

@@ -319,13 +319,12 @@ struct FullScreenImageViewer: View, Identifiable {
                                 showSaveMessage()
                             } else {
                                 // 저장 실패 처리
-                                print("이미지 저장 실패: \(error?.localizedDescription ?? "Unknown error")")
                             }
                         }
                     }
                 case .denied, .restricted:
                     // 권한이 거부된 경우 - 설정으로 안내하거나 에러 메시지 표시
-                    print("Photos 라이브러리 접근 권한이 거부되었습니다.")
+                    break
                 case .notDetermined:
                     // 권한 상태가 결정되지 않은 경우
                     break

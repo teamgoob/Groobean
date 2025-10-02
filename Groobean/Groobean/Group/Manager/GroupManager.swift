@@ -18,6 +18,8 @@ final class GroupManager {
     // 사용자가 선택한 그룹 ID를 통해 불러온 그룹 정보
     var currentGroupData: GroupData?
     
+    // 오너 확인
+    var isOwner: Bool = false
     // 싱글톤 구현을 위한 private initializer
     private init() {}
     
@@ -54,6 +56,9 @@ final class GroupManager {
                 .document(groupId)
                 .getDocument()
             currentGroupData = try document.data(as: GroupData.self)
+            
+            // MARK: TestCode - 테스트코드입니다.
+            isOwner = currentUserData.id == currentGroupData!.ownerId
         } catch {
             print("DEBUG: Failed to load current group data with error \(error.localizedDescription)")
         }
@@ -125,6 +130,25 @@ final class GroupManager {
         }
     }
     
+    // MARK: - Firestore 그룹 데이터 
+    func ChangeUserNickname(nickname: String) async {
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        guard let selectedGroupId = currentUserData.selectedGroupId else { return }
+        let db = Firestore.firestore()
+        let doc = db.collection("groups").document(selectedGroupId)
+        
+        do {
+            // 예: members[userId] = true 로 설정
+            // 파이어스토어에서 그룹내 사용자 닉네임 업데이트
+            try await doc.updateData(["members.\(currentUserData.id)": nickname])
+            
+            // 로컬에 받은 그룹 데이터 수정
+            GroupManager.shared.currentGroupData?.members[currentUserData.id] = nickname
+        } catch {
+            print("Debug: Failed to update nickname with error \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - 그룹 초대
     // 현재 사용자가 받은 그룹 초대 목록 불러오기
     func fetchGroupInvitations() async -> [GroupInvitationCellData] {

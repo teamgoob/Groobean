@@ -15,59 +15,65 @@ struct GoalAchievementDetailView: View {
     var updateGoalData: () -> Void
     
     var body: some View {
+//        VStack {
         ScrollView {
-            ForEach(viewModel.goal.sectionItems) { section in
-                Text(section.title)
-                    .font(.caption)
-                    .foregroundColor(.gray)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(Constants.Colors.backgroundColor)
-                    .padding(.top, 20)
-                VStack(spacing: 14) {
-                    ForEach(section.items) { item in
-                        HStack(spacing:1) {
-                            Button {
-                                viewModel.toggleItemCompletion(itemId: item.id)
-                            } label: {
-                                if viewModel.userProgressData.completedItems.contains(item.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .foregroundStyle(Constants.Colors.primaryColor)
-                                } else {
-                                    Image(systemName: "circle")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .foregroundStyle(.green.opacity(0.6))
-                                }
-                                Text(item.title)
-                                    .foregroundColor(viewModel.userProgressData.completedItems.contains(item.id) ? Color(.gray) : Constants.Colors.textColor)
-                                Spacer()
-                                if item.id == viewModel.goal.groupGoal {
-                                    Image(systemName: "flag.fill")
-                                        .foregroundStyle(.red)
+            LazyVStack {
+                ForEach(viewModel.goal.sectionItems) { section in
+                    Text(section.title)
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 10)
+                        .background(Constants.Colors.backgroundColor)
+                        .padding(.top, 20)
+                    VStack(spacing: 14) {
+                        ForEach(section.items) { item in
+                            HStack(spacing:1) {
+                                Button {
+                                    viewModel.toggleItemCompletion(itemId: item.id)
+                                } label: {
+//                                    HStack(spacing:1) {
+                                    if viewModel.userProgressData.completedItems.contains(item.id) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 20, height: 20)
+                                            .foregroundStyle(Constants.Colors.primaryColor)
+                                    } else {
+                                        Image(systemName: "circle")
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 20, height: 20)
+                                            .foregroundStyle(.green.opacity(0.6))
+                                    }
+                                    Text(item.title)
+                                        .foregroundColor(viewModel.userProgressData.completedItems.contains(item.id) ? Color(.gray) : Constants.Colors.textColor)
+                                    Spacer()
+                                    if item.id == viewModel.goal.groupGoal {
+                                        Image(systemName: "flag.fill")
+                                            .foregroundStyle(.red)
+                                    }
+//                                    }
+//                                    .padding(.vertical, 5)
                                 }
                             }
-                        }
-                        .padding(.vertical, 5)
-                        
-                        if section.items.last?.id != item.id {
-                            Divider()
-                                .padding(.horizontal)
+                            .padding(.vertical, 5)
+                            
+                            if section.items.last?.id != item.id {
+                                Divider()
+                                    .padding(.horizontal)
+                            }
                         }
                     }
+                    .padding()
+                    .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
-                .padding()
-                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 110)
+        .padding(.bottom, 110)
+        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
         }
-        .background(EnableSwipeBack())  
+        .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
@@ -129,87 +135,88 @@ struct GoalAchievementDetailView: View {
             }
             
             // MARK: - 오른쪽: 메뉴 버튼 (여러 액션을 그 자리에서 펼치기)
-            if 1 == 1 { // 그룹장에게만 보이는 버튼
-                ToolbarItem(placement: .topBarTrailing) {
-                    // SwiftUI Menu 컴포넌트 사용
-                    Menu {
-                        NavigationLink {
-                            NextGoalSettingView(viewModel: NextGoalSettingViewModel(goal: $viewModel.goal, updateGoalData: updateGoalData))
-                        } label: {
-                            HStack {
-                                Text("다음 목표 설정")
-                                    .font(.caption)
-                                    .padding(.leading, 8)
-                                Image(systemName: "flag.fill")
-                                    .resizable()
-                                    .frame(width: 10, height: 10)
-                                    .foregroundStyle(Color.red)
+            if viewModel.isOwner() { // 그룹장에게만 보이는 버튼
+                    ToolbarItem(placement: .topBarTrailing) {
+                        // SwiftUI Menu 컴포넌트 사용
+                        Menu {
+                            NavigationLink {
+                                NextGoalSettingView(viewModel: NextGoalSettingViewModel(goal: $viewModel.goal, updateGoalData: updateGoalData))
+                            } label: {
+                                HStack {
+                                    Text("다음 목표 설정")
+                                        .font(.caption)
+                                        .padding(.leading, 8)
+                                    Image(systemName: "flag.fill")
+                                        .resizable()
+                                        .frame(width: 10, height: 10)
+                                        .foregroundStyle(Color.red)
+                                }
+                                .background(Constants.Colors.backgroundColor)
+                                
                             }
-                            .background(Constants.Colors.backgroundColor)
                             
+                            NavigationLink {
+                                GoalAchievementDetailEditingView( viewModel: GoalAchievementDetailEditingViewModel(goal: $viewModel.goal,updateGoalData: updateGoalData)) {
+                                    self.viewModel.updateComplete.toggle()
+                                }
+                            } label: {
+                                HStack {
+                                    Text("수정하기")
+                                        .font(.caption)
+                                        .padding(.leading, 8)
+                                    Image(systemName: "pencil.slash")
+                                        .resizable()
+                                        .frame(width: 10, height: 10)
+                                        .foregroundStyle(Color.red)
+                                }
+                                .background(Constants.Colors.backgroundColor)
+                                
+                            }
+                            
+                            Button(role: .destructive) {
+                                // 삭제 동작
+                                viewModel.showDeleteAlert = true
+                            } label: {
+                                HStack {
+                                    Text("삭제")
+                                        .font(.caption)
+                                        .padding(.leading, 8)
+                                    Image(systemName: "trash")
+                                        .resizable()
+                                        .frame(width: 10, height: 10)
+                                        .foregroundStyle(Color.red)
+                                }
+                                .background(Constants.Colors.backgroundColor)
+                                
+                            }
+                        } label: {
+                            // 점 3개 아이콘(세로) 모양 (ellipsis를 90도 회전)
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(Color(.black))
+                                .rotationEffect(.degrees(90))
+                                .font(.system(size: 14))
+                                .frame(width: 36, height: 36)          // 터치 영역
+                                .contentShape(Rectangle())
+                                .accessibilityLabel("메뉴")             // 접근성 라벨
+                        }
+                        .alert("목표 삭제", isPresented: $viewModel.showDeleteAlert) {
+                            Button("목표 삭제", role: .destructive) {
+                                print("목표 삭제 시작")
+                                viewModel.deleteGoal()
+                                print("목표 삭제 완료")
+                                dismiss()
+                                updateGoalData()
+                            }
+                            Button("취소", role: .cancel) {
+                                print("취소 선택됨")
+                            }
+                        } message: {
+                            Text("\(viewModel.goal.title)을 삭제하시겠습니까?")
                         }
                         
-                        NavigationLink {
-                            GoalAchievementDetailEditingView(viewModel: GoalAchievementDetailEditingViewModel(goal: $viewModel.goal,updateGoalData: updateGoalData))
-                        } label: {
-                            HStack {
-                                Text("수정하기")
-                                    .font(.caption)
-                                    .padding(.leading, 8)
-                                Image(systemName: "pencil.slash")
-                                    .resizable()
-                                    .frame(width: 10, height: 10)
-                                    .foregroundStyle(Color.red)
-                            }
-                            .background(Constants.Colors.backgroundColor)
-                            
-                        }
-                        
-                        Button(role: .destructive) {
-                            // 삭제 동작
-                            viewModel.showDeleteAlert = true
-                        } label: {
-                            HStack {
-                                Text("삭제")
-                                    .font(.caption)
-                                    .padding(.leading, 8)
-                                Image(systemName: "trash")
-                                    .resizable()
-                                    .frame(width: 10, height: 10)
-                                    .foregroundStyle(Color.red)
-                            }
-                            .background(Constants.Colors.backgroundColor)
-                            
-                        }
-                    } label: {
-                        // 점 3개 아이콘(세로) 모양 (ellipsis를 90도 회전)
-                        Image(systemName: "ellipsis")
-                            .foregroundStyle(Color(.black))
-                            .rotationEffect(.degrees(90))
-                            .font(.system(size: 14))
-                            .frame(width: 36, height: 36)          // 터치 영역
-                            .contentShape(Rectangle())
-                            .accessibilityLabel("메뉴")             // 접근성 라벨
                     }
-                    .alert("목표 삭제", isPresented: $viewModel.showDeleteAlert) {
-                        Button("목표 삭제", role: .destructive) {
-                            print("목표 삭제 시작")
-                            viewModel.deleteGoal()
-                            print("목표 삭제 완료")
-                            dismiss()
-                            updateGoalData()
-                        }
-                        Button("취소", role: .cancel) {
-                            print("취소 선택됨")
-                        }
-                    } message: {
-                        Text("\(viewModel.goal.title)을 삭제하시겠습니까?")
-                    }
-                    
-                }
             }
         }
-        
         
     }
 }

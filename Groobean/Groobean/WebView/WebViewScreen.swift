@@ -10,6 +10,7 @@ import SwiftUI
 // MARK: - 커스텀 네비게이션, WebView
 struct WebViewScreen: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     @State private var canGoBack = false
     let url: URL
     let title: String
@@ -24,6 +25,7 @@ struct WebViewScreen: View {
     
     var body: some View {
             webView
+                .background(EnableSwipeBack())
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden(true)
@@ -32,12 +34,20 @@ struct WebViewScreen: View {
                         Button(action: {
                             if !webView.goBackIfNeeded() {
                                 dismiss()
+                                hideFloatingTabBar.wrappedValue = false
                             }
                         }) {
                             Image(systemName: "chevron.left")
                         }
                     }
                 }
+                .onAppear {
+                    hideFloatingTabBar.wrappedValue = true
+                }
+                .onDisappear {
+                    hideFloatingTabBar.wrappedValue = false
+                }
+                
         }
 
 }

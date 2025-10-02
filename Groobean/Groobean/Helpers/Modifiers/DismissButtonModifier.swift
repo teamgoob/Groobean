@@ -34,3 +34,39 @@ extension View {
         self.modifier(DismissButtonModifier())
     }
 }
+
+// MARK: - 확장 버전 (색상/텍스트 지정 가능)
+struct CustomBackButtonModifier: ViewModifier {
+    @Environment(\.dismiss) var dismiss
+
+    let title: String?       // 버튼 옆에 표시할 텍스트
+    let color: Color         // 아이콘/텍스트 색상
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "chevron.left")
+                            if let title {
+                                Text(title)
+                                    .font(.body)
+                            }
+                        }
+                        .foregroundColor(color)
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    /// 확장 버전: 색상과 텍스트를 지정할 수 있는 커스텀 뒤로가기 버튼
+    func customBackButton(title: String? = nil, color: Color = Constants.Colors.tintColor) -> some View {
+        self.modifier(CustomBackButtonModifier(title: title, color: color))
+    }
+}

@@ -51,7 +51,7 @@ struct CreatingGoalView: View {
                                         }
                                     } label: {
                                         Image(systemName: "trash")
-                                            .foregroundStyle(.red)
+                                            .foregroundStyle(Constants.Colors.redColor)
                                             .padding(5)
                                     }
                                     .background(Constants.Colors.backgroundColor)
@@ -79,7 +79,7 @@ struct CreatingGoalView: View {
                                                             viewModel.deleteGoalItem(sectionId: section.id, itemId: item.id)
                                                         } label: {
                                                             Image(systemName: "minus.circle")
-                                                                .foregroundStyle(.red)
+                                                                .foregroundStyle(Constants.Colors.redColor)
                                                                 .padding(5)
                                                                 .padding(.trailing, 5)
                                                                 .background(.clear)
@@ -150,9 +150,11 @@ struct CreatingGoalView: View {
                         .padding(.top,30)
                     }
                     .padding(.horizontal)
+                    .padding(.bottom, 110)
                 }
             } else {
                 MarkUpCreatingGoalView(viewModel: $viewModel.markupViewModel)
+                    .padding(.bottom, 110)
             }
         }
         .scrollDismissesKeyboard(.interactively)

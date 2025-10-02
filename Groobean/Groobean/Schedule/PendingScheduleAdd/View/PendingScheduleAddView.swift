@@ -11,13 +11,12 @@ import Combine
 
 struct PendingScheduleAddView: View {
     
-    //상위에 전달하는 클로저
-    var onAdd: (PendingSchedule) -> Void
+    // 상위 전파 클로저(레거시). 현재는 Firestore 업로드를 우선 사용하므로 미사용.
+//    var onAdd: (PendingSchedule) -> Void
+    @Environment(\.dismiss) var dismiss
     
     @ObservedObject var formData = PendingScheduleFormViewModel()
     @State private var isEditing = false
-    
-    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         NavigationStack {
@@ -43,32 +42,19 @@ struct PendingScheduleAddView: View {
                     VStack {
                         Spacer()
                         Button(action: {
-                            let newSchedule = PendingSchedule(
-                                id: UUID(), //모델이 UUID 기반 id를 요구하므로 신규 생성 시 UUID 할당
-                                icon: "calendar",
-                                title: formData.title,
-//                                subtitle: nil,
-                                tab: .pending,
-                                style: .votePending,
-                                expectedDates: formData.expectedDates,
-                                voteStartDate: formData.voteStartDate,
-                                voteEndDate: formData.voteEndDate,
-                                description: formData.description
-                            )
-                            onAdd(newSchedule)
+                            // Firestore에 즉시 업로드 (FormViewModel 내부에서 setData 수행)
+                            formData.addPendingSchedule()
+                            
+                            // 서버 업로드 트리거 후 화면 닫기
                             dismiss()
-                        }) {
+                        })
+                        {
                             Text("조율 일정 추가 하기")
-                                .foregroundColor(Constants.Colors.primaryColor)
-                                .padding()
-                                .frame(maxWidth: .infinity)
-                                .background(Constants.Colors.tintColor)
-                                .cornerRadius(16)
-                                .padding(.horizontal, 20)
-                                .shadow(radius: 3)
                         }
-                        .padding(.bottom, 30)
-                        .frame(height: 50)
+                        .floatingCapsuleStyle()
+                        .padding()
+                        .accessibilityLabel("조율 일정 추가 하기")
+                        .accessibilityAddTraits(.isButton)
                     }
                 )
             }
@@ -84,12 +70,18 @@ struct PendingScheduleAddView: View {
             .navigationTitle("일정 추가하기")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
-            .modifier(DismissButtonModifier())
+            // 커스텀 뒤로가기 버튼 적용
+            .customBackButton()
             .toolbar(.hidden, for: .bottomBar)
             .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
+            
         }
         .toolbar(.hidden, for: .tabBar)
+        .hideKeyboardOnTap()
+        .hideFloatingTabBar(forNow: false , forNext: true)
+        //스와이프-뒤로 제스처 활성화
+        .background(EnableSwipeBack())
     }
     
 }
