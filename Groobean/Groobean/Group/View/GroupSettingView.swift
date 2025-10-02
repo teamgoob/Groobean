@@ -10,6 +10,8 @@ import SwiftUI
 // MARK: - 그룹별 설정 뷰
 // 특정 그룹에 대한 설정 목록
 struct GroupSettingView: View {
+    // 플로팅 탭 바 숨기기 플래그
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     // 뒤로 가기 기능
     @Environment(\.dismiss) var dismiss
     // 그룹 설정에 필요한 정보
@@ -46,7 +48,6 @@ struct GroupSettingView: View {
                         NavigationLink {
                             // 그룹 내 별명 설정 페이지로 이동
                             GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
-                                .hideFloatingTabBar(forNow: true, forNext: true)
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")
@@ -59,8 +60,9 @@ struct GroupSettingView: View {
                             .background(Constants.Colors.backgroundColor)
                         }
                         // MARK: - 멤버 초대
-                        Button {
+                        NavigationLink {
                             // 멤버 초대 기능 구현
+                            GroupSendInvitationView()
                         } label: {
                             HStack {
                                 Text("멤버 초대")
@@ -92,7 +94,6 @@ struct GroupSettingView: View {
                         NavigationLink {
                             // 그룹 내 별명 설정 페이지로 이동
                             GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
-                                .hideFloatingTabBar(forNow: true, forNext: true)
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")
@@ -131,6 +132,8 @@ struct GroupSettingView: View {
                                 // 그룹 삭제 메서드 호출
                                 Task {
                                     await GroupManager.shared.deleteGroup(with: groupSettingData.id)
+                                    // 플로팅 탭 바 표시
+                                    hideFloatingTabBar.wrappedValue = false
                                     // 뒤로 가기
                                     dismiss()
                                 }
@@ -160,6 +163,8 @@ struct GroupSettingView: View {
                                 // 그룹 탈퇴 메서드 호출
                                 Task {
                                     await GroupManager.shared.leaveGroup(with: groupSettingData.id)
+                                    // 플로팅 탭 바 표시
+                                    hideFloatingTabBar.wrappedValue = false
                                     // 뒤로 가기
                                     dismiss()
                                 }
@@ -182,8 +187,6 @@ struct GroupSettingView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        //  커스텀 뒤로 가기 버튼
-        .customBackButton()
     }
 }
 

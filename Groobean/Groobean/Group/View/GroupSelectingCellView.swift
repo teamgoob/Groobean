@@ -10,6 +10,8 @@ import SwiftUI
 // MARK: - 그룹 목록 셀 뷰
 // 사용자가 속한 그룹 정보 표시
 struct GroupSelectingCellView: View {
+    // 플로팅 탭 바 숨기기 플래그
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     let cellData: GroupSelectingData
     @Binding var showMenu: Bool
     
@@ -28,13 +30,16 @@ struct GroupSelectingCellView: View {
             // 그룹별 설정으로 이동하는 버튼
             NavigationLink {
                 GroupSettingView(groupSettingData: cellData)
-                    .hideFloatingTabBar(forNow: false, forNext: true)
-                // 그룹별 설정을 표시하면서 현재 표시 중인 메뉴는 닫기
                     .onAppear {
+                        // 그룹별 설정을 표시하면서 플로팅 탭 바 숨기기
+                        hideFloatingTabBar.wrappedValue = true
+                        // 그룹별 설정을 표시하면서 현재 표시 중인 메뉴는 닫기
                         withAnimation {
                             showMenu = false
                         }
                     }
+                    // 커스텀 뒤로 가기 버튼 - 플로팅 탭 바 표시
+                    .customBackButton(hideTabBar: false)
             } label: {
                 Image(systemName: "gearshape.fill")
                     .frame(width: 20, height: 20)

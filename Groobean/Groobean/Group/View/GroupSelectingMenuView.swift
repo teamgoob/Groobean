@@ -10,6 +10,8 @@ import SwiftUI
 // MARK: - 그룹 선택 메뉴 뷰 빌더
 // 원하는 뷰에 그룹 선택 메뉴 버튼을 추가하고, 버튼 선택 시 그룹 선택 메뉴 표시
 struct GroupSelectingMenuView<Content: View>: View {
+    // 플로팅 탭 바 숨기기 플래그
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     @State var viewModel = GroupSelectingMenuViewModel()
     let content: Content
     
@@ -77,10 +79,15 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         viewModel.showToastMessage()
                                     }
                                 }
-                                .hideFloatingTabBar(forNow: false, forNext: true)
-                                // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                 .onAppear {
+                                    // 뷰를 표시할 때 플로팅 탭 바 숨기기
+                                    hideFloatingTabBar.wrappedValue = true
+                                    // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                     viewModel.showMenuOff()
+                                }
+                                .onDisappear {
+                                    // 뷰가 사라질 때 플로팅 탭 바 다시 표시하기
+                                    hideFloatingTabBar.wrappedValue = false
                                 }
                             } label: {
                                 Spacer()
