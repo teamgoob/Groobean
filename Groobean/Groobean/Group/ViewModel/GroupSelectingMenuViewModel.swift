@@ -65,6 +65,7 @@ final class GroupSelectingMenuViewModel {
     // 토스트 메세지 띄우기
     func showToastMessage() {
         withAnimation {
+            showToast = false
             showToast = true
         }
     }

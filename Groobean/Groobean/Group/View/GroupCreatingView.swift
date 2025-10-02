@@ -79,6 +79,9 @@ struct GroupCreatingView: View {
                     if viewModel.groupName.isEmpty {
                         // 그룹 이름 입력 토스트 메세지 출력
                         withAnimation {
+                            // 기존 메세지 제거
+                            viewModel.showToastDisabled = false
+                            // 토스트 메세지 표시
                             viewModel.showToastDisabled = true
                         }
                     } else {
