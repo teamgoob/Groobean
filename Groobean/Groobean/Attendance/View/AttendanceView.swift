@@ -13,57 +13,50 @@ struct AttendanceView: View {
     var body: some View {
         VStack {
             // MARK: - 상단 헤더 부분
-            VStack(spacing: 16) {
-                // 페이지 제목
-                Text("출석 체크")
-                    .font(.title2)
-                    .foregroundStyle(Constants.Colors.textColor)
-                    .padding()
-                // 이번 달 출석 현황 및 출석 버튼
-                HStack {
-                    // 이번 달 출석 현황
-                    VStack(alignment: .leading, spacing: 4) {
-                        // 제목
-                        Text("이번 달 출석률")
-                            .font(.subheadline)
-                            .bold()
-                            .foregroundStyle(Constants.Colors.textColor)
-                        Text(viewModel.isAttendedToday ? "오늘 출석 완료" : "오늘 출석 미완료")
-                            .font(.caption)
-                            .bold()
-                            .foregroundStyle(Constants.Colors.textColor)
-                        // 출석한 날짜 수 및 비율 표시
-                        Text("\(viewModel.attendedDaysForCurrentMonth.count)일 / \(viewModel.totalDaysForCurrentMonth)일 (\(String(format: "%.2f", viewModel.attendanceRateForCurrentMonth))%)")
-                            .font(.caption)
-                            .bold()
-                            .foregroundStyle(Constants.Colors.textColor)
-                        // 출석 비율 그래프
-                        ProgressView(value: viewModel.attendanceRateForCurrentMonth / 100)
-                            .progressViewStyle(LinearProgressViewStyle(tint: Constants.Colors.primaryColor))
-                            .frame(maxWidth: 200)
-                    }
-                    Spacer()
-                    // 출석 버튼
-                    Button{
-                        // 출석하기 기능
-                        Task {
-                            await viewModel.uploadAttendanceToday()
-                        }
-                    } label: {
-                        // 출석 버튼 이미지
-                        Constants.Icons.checkAttendanceButton
-                            .resizable()
-                            .frame(width: 30, height: 30)
-                            .tint(viewModel.isAttendedToday ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
-                    }
+            // 이번 달 출석 현황 및 출석 버튼
+            HStack {
+                // 이번 달 출석 현황
+                VStack(alignment: .leading, spacing: 4) {
+                    // 제목
+                    Text("이번 달 출석률")
+                        .font(.subheadline)
+                        .bold()
+                        .foregroundStyle(Constants.Colors.textColor)
+                    Text(viewModel.isAttendedToday ? "오늘 출석 완료" : "오늘 출석 미완료")
+                        .font(.caption)
+                        .bold()
+                        .foregroundStyle(Constants.Colors.textColor)
+                    // 출석한 날짜 수 및 비율 표시
+                    Text("\(viewModel.attendedDaysForCurrentMonth.count)일 / \(viewModel.totalDaysForCurrentMonth)일 (\(String(format: "%.2f", viewModel.attendanceRateForCurrentMonth))%)")
+                        .font(.caption)
+                        .bold()
+                        .foregroundStyle(Constants.Colors.textColor)
+                    // 출석 비율 그래프
+                    ProgressView(value: viewModel.attendanceRateForCurrentMonth / 100)
+                        .progressViewStyle(LinearProgressViewStyle(tint: Constants.Colors.primaryColor))
+                        .frame(maxWidth: 200)
                 }
-                .padding()
-                .padding(.horizontal, 8)
-                .background(Constants.Colors.backgroundColor)
-                .cornerRadius(Constants.CornerRadius.block)
-                .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
+                Spacer()
+                // 출석 버튼
+                Button{
+                    // 출석하기 기능
+                    Task {
+                        await viewModel.uploadAttendanceToday()
+                    }
+                } label: {
+                    // 출석 버튼 이미지
+                    Constants.Icons.checkAttendanceButton
+                        .resizable()
+                        .frame(width: 30, height: 30)
+                        .tint(viewModel.isAttendedToday ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
+                }
             }
-            .padding(.top, 60)
+            .padding()
+            .padding(.horizontal, 8)
+            .background(Constants.Colors.backgroundColor)
+            .cornerRadius(Constants.CornerRadius.block)
+            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
+            .padding(.top, 120)
             .padding(.bottom, 36)
             .padding(.horizontal, 32)
             .background(Constants.Colors.primaryColor)
@@ -98,6 +91,15 @@ struct AttendanceView: View {
         }
         .padding(.bottom, 80)
         .ignoresSafeArea(edges: .top)
+        // 페이지 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("출석 체크")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         // 뷰가 화면에 나타날 때마다 출석 데이터 업데이트
         .onAppear {
             Task {

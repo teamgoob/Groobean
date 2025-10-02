@@ -37,7 +37,6 @@ struct GroupInvitationListView: View {
             ToolbarItem(placement: .principal) {
                 Text("그룹 초대 목록")
                     .font(.title2)
-                    .fontWeight(.bold)
                     .foregroundStyle(Constants.Colors.textColor)
             }
         }

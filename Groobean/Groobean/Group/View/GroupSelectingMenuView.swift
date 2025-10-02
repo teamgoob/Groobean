@@ -99,8 +99,9 @@ struct GroupSelectingMenuView<Content: View>: View {
                     .frame(maxWidth: UIScreen.main.bounds.width * 0.65, alignment: .leading)
                     .padding(.top, 8)
                     .background(Constants.Colors.backgroundColor)
-                    // 사이드 메뉴의 네비게이션 바 숨기기
-                    .toolbarBackground(.hidden, for: .navigationBar)
+                    // 사이드 메뉴의 네비게이션 바 색상 설정
+                    .toolbarBackground(Constants.Colors.primaryColor, for: .navigationBar)
+                    .toolbarBackground(.visible, for: .navigationBar)
                 }
             }
         }
