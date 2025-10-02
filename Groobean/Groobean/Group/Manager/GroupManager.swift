@@ -295,4 +295,20 @@ final class GroupManager {
             print("DEBUG: Failed to leave group with error \(error.localizedDescription)")
         }
     }
+    
+    // MARK: - 그룹 내 별명 설정
+    func setNickname(to nickname: String, in groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 파이어베이스 그룹 정보 내 별명 변경
+            guard let userData = AuthManager.shared.currentUserData else { return }
+            try await db.collection("groups").document(groupId).updateData(["members.\(userData.id)" : nickname])
+            // 2. 설정한 그룹이 현재 선택한 그룹일 경우 로컬의 그룹 정보 업데이트
+            if AuthManager.shared.currentUserData?.selectedGroupId == groupId {
+                await loadCurrentGroupData()
+            }
+        } catch {
+            print("DEBUG: Failed to set Nickname with error \(error.localizedDescription)")
+        }
+    }
 }

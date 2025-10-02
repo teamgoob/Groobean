@@ -32,7 +32,7 @@ struct GroupInvitationListView: View {
             }
         }
         .background(Constants.Colors.backgroundColor)
-        // 뷰 제목 설정
+        // 페이지 제목 설정
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("그룹 초대 목록")

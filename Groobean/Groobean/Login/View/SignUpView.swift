@@ -26,6 +26,7 @@ struct SignUpView: View {
                 // LargeTextFieldModifier 적용
                 VStack(alignment: .leading) {
                     Text("Email")
+                        .foregroundStyle(Constants.Colors.textColor)
                         .padding(.horizontal, 20)
                     TextField("이메일 입력", text: $signUpViewModel.email)
                         .largeTextFieldStyle()
@@ -34,6 +35,7 @@ struct SignUpView: View {
                 // LargeTextFieldModifier 적용
                 VStack(alignment: .leading) {
                     Text("Password")
+                        .foregroundStyle(Constants.Colors.textColor)
                         .padding(.horizontal, 20)
                     SecureField("비밀번호 입력", text: $signUpViewModel.password)
                         .largeTextFieldStyle()
@@ -42,6 +44,7 @@ struct SignUpView: View {
                 // LargeTextFieldModifier 적용
                 VStack(alignment: .leading) {
                     Text("Name")
+                        .foregroundStyle(Constants.Colors.textColor)
                         .padding(.horizontal, 20)
                     TextField("이름 입력", text: $signUpViewModel.name)
                         .largeTextFieldStyle()

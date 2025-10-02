@@ -1,0 +1,69 @@
+//
+//  GroupNicknameSettingView.swift
+//  Groobean
+//
+//  Created by 최명수 on 2025/10/3.
+//
+
+import SwiftUI
+
+struct GroupNicknameSettingView: View {
+    // 뒤로 가기 기능
+    @Environment(\.dismiss) var dismiss
+    @State var viewModel: GroupNicknameSettingViewModel
+    
+    var body: some View {
+        // 별명 입력 텍스트필드
+        // LargeTextFieldModifier 적용
+        VStack(alignment: .leading, spacing: 8) {
+            Text("별명")
+                .foregroundStyle(Constants.Colors.textColor)
+                .fontWeight(.bold)
+                .padding(.horizontal, 20)
+            Text("현재 별명: \(viewModel.currentNickname)")
+                .foregroundStyle(Constants.Colors.textColor)
+                .font(.caption)
+                .padding(.horizontal, 20)
+            TextField("변경할 별명을 입력하세요.", text: $viewModel.newNickname)
+                .largeTextFieldStyle()
+                // 별명 글자 수가 설정한 제한을 넘지 않도록 구현
+                // 제한을 넘을 경우 추가로 입력되는 내용 자르기
+                .onChange(of: viewModel.newNickname) { oldValue, newValue in
+                    if newValue.count > viewModel.nicknameLengthLimit {
+                        viewModel.newNickname = String(newValue.prefix(viewModel.nicknameLengthLimit))
+                    }
+                }
+            Spacer()
+        }
+        .padding(.top, 20)
+        // 페이지 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("\(viewModel.groupSettingData.name) 별명 설정")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        // 커스텀 뒤로 가기 버튼
+        .customBackButton()
+        // 저장 버튼
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("저장") {
+                    // 새로운 별명으로 변경
+                    Task {
+                        await viewModel.saveNickname()
+                        // 뒤로 가기
+                        dismiss()
+                    }
+                }
+                .disabled(viewModel.newNickname.isEmpty || viewModel.newNickname == viewModel.currentNickname)
+            }
+        }
+    }
+}
+
+#Preview {
+    GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: GroupSelectingData(id: "TeamGroobean", name: "그루빈", isOwner: true)))
+}

@@ -43,8 +43,9 @@ struct GroupSettingView: View {
                             .background(Constants.Colors.backgroundColor)
                         }
                         // MARK: - 그룹 내 별명 설정
-                        Button {
-                            // 그룹 내 별명 설정 기능 구현
+                        NavigationLink {
+                            // 그룹 내 별명 설정 페이지로 이동
+                            GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")
@@ -87,8 +88,9 @@ struct GroupSettingView: View {
                     // 사용자가 해당 그룹의 멤버인 경우
                     } else {
                         // MARK: - 그룹 내 별명 설정
-                        Button {
-                            // 그룹 내 별명 설정 기능 구현
+                        NavigationLink {
+                            // 그룹 내 별명 설정 페이지로 이동
+                            GroupNicknameSettingView(viewModel: GroupNicknameSettingViewModel(groupSettingData: groupSettingData))
                         } label: {
                             HStack {
                                 Text("그룹 내 별명 설정")
