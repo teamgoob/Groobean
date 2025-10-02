@@ -69,14 +69,14 @@ struct ScheduleVotingView: View {
     private let hourDividerHeight: CGFloat = 1 / UIScreen.main.scale
     
     // ✅ 외부에서 주입받아 사용할 데이터
-    let schedule: PendingSchedule
+    let schedule: PendingScheduleModel
     let selectedDate: Date?   // 선택 날짜를 넘기고 싶다면 사용, 아니면 삭제 가능
     
     // 선택 결과를 상위로 전달하기 위한 콜백
     let onConfirm: ((Set<TimeSlot>) -> Void)?
     
     // ✅ 명시적 이니셜라이저 (미사용 시 컴파일러가 "인자 없음"으로 간주)
-    init(schedule: PendingSchedule, selectedDate: Date? = nil, onConfirm: ((Set<TimeSlot>) -> Void)? = nil) {
+    init(schedule: PendingScheduleModel, selectedDate: Date? = nil, onConfirm: ((Set<TimeSlot>) -> Void)? = nil) {
         self.schedule = schedule
         self.selectedDate = selectedDate
         self.onConfirm = onConfirm

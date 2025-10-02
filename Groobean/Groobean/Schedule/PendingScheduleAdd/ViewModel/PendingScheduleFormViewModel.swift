@@ -22,14 +22,14 @@ class PendingScheduleFormViewModel: ObservableObject {
     @Published var voteStartDate: Date = Date()
     @Published var voteEndDate: Date = Date()
     @Published var description: String = ""
-    @Published var tab: ScheduleCategory = .pending
+    @Published var tab: ScheduleSegmentedCategory = .pending
     @Published var style: ScheduleStyle = .votePending
     // 저장 상태 표시용
     @Published var isSaving: Bool = false
     @Published var saveError: String? = nil
     
     // 조율일정 리스트
-    @Published var pendingSchedules: [PendingSchedule] = []
+    @Published var pendingSchedules: [PendingScheduleModel] = []
 
 
     // 생성자: 메뉴에서 선택된 그룹 ID를 주입

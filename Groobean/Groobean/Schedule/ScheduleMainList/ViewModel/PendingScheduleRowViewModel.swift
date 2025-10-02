@@ -11,11 +11,11 @@ import SwiftUI
 
 final class PendingScheduleRowViewModel: ObservableObject {
     // 뷰에서 표시할 원본 데이터
-    let schedule: PendingSchedule
+    let schedule: PendingScheduleModel
     private let repository: ScheduleVoteRepository
     @Published var didVote: Bool?
     
-    init(schedule: PendingSchedule,
+    init(schedule: PendingScheduleModel,
          didVote: Bool? = nil,
          repository: ScheduleVoteRepository) {
         self.schedule = schedule     // 선택된 일정 원본 보관

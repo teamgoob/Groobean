@@ -11,9 +11,9 @@ import SwiftUI
 // 이 화면은 "보기 전용"입니다. 외부에서 주입된 schedule을 화면 표시용 값으로만 가공
 final class PendingScheduleDetailViewModel: ObservableObject {
     // 프로젝트 내 도메인 모델 (예: CoreData/Struct). 외부에서 주입
-    let schedule: PendingSchedule
+    let schedule: PendingScheduleModel
     
-    init(schedule: PendingSchedule) {
+    init(schedule: PendingScheduleModel) {
         self.schedule = schedule
     }
     

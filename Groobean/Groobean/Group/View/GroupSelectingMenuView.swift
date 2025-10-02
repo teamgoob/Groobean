@@ -80,7 +80,9 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         await viewModel.loadGroupDataList()
                                     }
                                 }
-                                .hideFloatingTabBar(forNow: false, forNext: true)
+//                                .hideFloatingTabBar(forNow: false, forNext: true)
+                                //탭바 숨김
+                                .hideFloatingTabBarStacked()
                                 // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                 .onAppear {
                                     viewModel.showMenuOff()
@@ -101,6 +103,8 @@ struct GroupSelectingMenuView<Content: View>: View {
                     .background(Constants.Colors.backgroundColor)
                     // 사이드 메뉴의 네비게이션 바 숨기기
                     .toolbarBackground(.hidden, for: .navigationBar)
+                    //탭바 숨김
+                    .hideFloatingTabBarStacked()
                 }
             }
         }
@@ -115,8 +119,7 @@ struct GroupSelectingMenuView<Content: View>: View {
         // 토스트 메세지 기능 추가
         .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
         
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
+
     }
 }
 

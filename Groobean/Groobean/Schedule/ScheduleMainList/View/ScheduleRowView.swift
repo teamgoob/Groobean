@@ -9,14 +9,14 @@ import SwiftUI
 
 // 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
 struct ScheduleRow: View {
-    let schedule: PendingSchedule
+    let schedule: PendingScheduleModel
     let refreshTick: Int
     let onTap: () -> Void
     let onDelete: () -> Void
     
     @StateObject private var rowVM: ScheduleRowViewModel
     
-    init(schedule: PendingSchedule, refreshTick: Int, onTap: @escaping () -> Void, onDelete: @escaping () -> Void) {
+    init(schedule: PendingScheduleModel, refreshTick: Int, onTap: @escaping () -> Void, onDelete: @escaping () -> Void) {
         self.schedule = schedule
         self.refreshTick = refreshTick
         self.onTap = onTap

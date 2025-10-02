@@ -27,16 +27,16 @@ struct ScheduleListView: View {
     @State private var isShowingDetailView = false
     
     // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
-    @State private var selectedScheduleForPush: PendingSchedule? = nil
+    @State private var selectedScheduleForPush: PendingScheduleModel? = nil
 
     // 탭 선택값에 따른 필터링 결과를 미리 계산하여 타입체커 부담을 줄임
-    private var filteredSchedules: [PendingSchedule] {
+    private var filteredSchedules: [PendingScheduleModel] {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
 
     // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
     @ViewBuilder
-    private func scheduleRowView(for schedule: PendingSchedule) -> some View {
+    private func scheduleRowView(for schedule: PendingScheduleModel) -> some View {
         ScheduleRow(
             schedule: schedule,
             refreshTick: refreshTick,
@@ -160,7 +160,7 @@ struct ScheduleListView: View {
                                 DispatchQueue.main.async { listVM.pendingSchedules = [] }
                                 return
                             }
-                            let items = docs.compactMap { PendingSchedule.fromSnapshot($0) }
+                            let items = docs.compactMap { PendingScheduleModel.fromSnapshot($0) }
                             DispatchQueue.main.async { listVM.pendingSchedules = items }
                         }
                     }
@@ -195,7 +195,7 @@ struct ScheduleListView: View {
                         DispatchQueue.main.async { listVM.pendingSchedules = [] }
                         return
                     }
-                    let items = docs.compactMap { PendingSchedule.fromSnapshot($0) }
+                    let items = docs.compactMap { PendingScheduleModel.fromSnapshot($0) }
                     DispatchQueue.main.async { listVM.pendingSchedules = items }
                 }
             }
@@ -246,7 +246,7 @@ struct ScheduleListView: View {
     }
     
     // MARK: - Firestore 삭제 헬퍼
-    private func deletePendingSchedule(_ schedule: PendingSchedule) {
+    private func deletePendingSchedule(_ schedule: PendingScheduleModel) {
         // 문서 ID는 Firestore의 documentId를 그대로 사용
         let documentId = schedule.documentId
         guard !documentId.isEmpty else {
@@ -276,15 +276,6 @@ struct ScheduleListView: View {
         }
     }
 }
-
-
-
-
-// 노티피케이션 이름 확장: 투표 집계 변경 시 사용
-extension Notification.Name {
-    static let votesDidChange = Notification.Name("VotesDidChange")
-}
-
 
 //#Preview {
 //    ScheduleListView()

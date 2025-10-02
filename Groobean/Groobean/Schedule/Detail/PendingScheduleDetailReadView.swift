@@ -19,7 +19,7 @@ struct ConfirmedSchedulePayload {
     let title: String
     let finalDate: Date
     let content: String
-    let original: PendingSchedule
+    let original: PendingScheduleModel
 }
 
 
