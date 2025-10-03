@@ -78,11 +78,29 @@ struct ScheduleListView: View {
                         scheduleRowView(for: schedule)
                     }
                     .onDelete { indexSet in
-                        // 리스트 기본 삭제 제스처: 선택된 인덱스에 해당하는 문서를 Firestore에서 삭제
-                        for index in indexSet {
-                            let schedule = filteredSchedules[index]
-                            // 주석: 서버(Firestore) 문서만 삭제. 로컬 배열은 스냅샷 리스너로 반영
-                            deletePendingSchedule(schedule)
+                        // 선택 시점의 스냅샷을 기반으로 안전하게 대상 문서를 뽑아낸다 (필터가 바뀌어도 인덱스 안전)
+                        let snapshot = filteredSchedules
+                        let targets: [PendingScheduleModel] = indexSet.compactMap { idx in
+                            guard snapshot.indices.contains(idx) else { return nil }
+                            return snapshot[idx]
+                        }
+
+                        // Firestore 문서 삭제: 서버만 삭제하고, 리스트는 리스너의 .removed 이벤트로 반영
+                        // 리스너가 없을 때(예: 일시적 해제) 대비하여 로컬 삭제 폴백도 제공
+                        Task {
+                            for schedule in targets {
+                                // 경로 확인용 디버그 로그
+                                print("[DEL] groups/\(currentGroupId)/pendingSchedules/\(schedule.documentId)")
+                                deletePendingSchedule(schedule)
+                            }
+
+                            // 폴백: 실시간 리스너가 없는 경우(또는 일시 지연) 로컬에서도 제거해 UI를 즉시 반영
+                            if pendingListener == nil {
+                                withAnimation {
+                                    let targetIds = Set(targets.map { $0.documentId })
+                                    listVM.pendingSchedules.removeAll { targetIds.contains($0.documentId) }
+                                }
+                            }
                         }
                     }
                 }
@@ -255,19 +273,56 @@ struct ScheduleListView: View {
         }
         Task {
             do {
-                
-                
-                // 이 리스트는 현재 선택된 그룹(currentGroupId) 컨텍스트에서만 렌더링되므로,
-                // 모델에 groupId 필드가 없어도 현재 뷰의 groupId를 사용해 정확한 경로로 삭제한다.
+                // 1) 그룹 하위의 pendingSchedules 문서 삭제 (화면에서 보이는 리스트의 소스)
                 guard !currentGroupId.isEmpty else {
                     print("[삭제 실패] currentGroupId가 비어 있습니다.")
                     return
                 }
-                try await Firestore.firestore()
+                let db = Firestore.firestore()
+                try await db
                     .collection("groups").document(currentGroupId)
                     .collection("pendingSchedules")
                     .document(documentId)
                     .delete()
+
+                // 2) 루트 /schedules/{documentId} 도 함께 정리
+                // 이유: 투표/집계(votes, voteAggregates) 서브컬렉션이 /schedules 아래에 존재하기 때문
+                let scheduleDocRef = db.collection("schedules").document(documentId)
+
+                // 2-1) 하위 서브컬렉션 voteAggregates 문서 전체 삭제
+                let voteAggSnap = try await scheduleDocRef.collection("voteAggregates").getDocuments()
+                for doc in voteAggSnap.documents {
+                    try await doc.reference.delete()
+                }
+
+                // 2-2) 하위 서브컬렉션 votes (날짜 문서) 전체 삭제: 각 날짜 문서의 members 서브컬렉션까지 재귀 삭제
+                // 왜 바꾸나: getDocuments()는 결과가 많을 때 서버가 페이지 단위로 나눠 보낼 수 있어 일부가 남을 수 있음
+                // 무엇이 달라지나: limit로 끊어서 반복 조회→배치 삭제해 누락 없이 전부 제거
+                func deleteAllDocs(in collection: CollectionReference, batchSize: Int = 400) async throws {
+                    while true {
+                        let snap = try await collection.limit(to: batchSize).getDocuments()
+                        if snap.documents.isEmpty { break }
+                        let batch = db.batch()
+                        for doc in snap.documents { batch.deleteDocument(doc.reference) }
+                        try await batch.commit()
+                    }
+                }
+
+                // dayKey 문서들을 페이지 단위로 반복 처리
+                while true {
+                    let daySnap = try await scheduleDocRef.collection("votes").limit(to: 100).getDocuments()
+                    if daySnap.documents.isEmpty { break }
+                    for dayDoc in daySnap.documents {
+                        // members/* 전체 삭제 (배치 반복)
+                        try await deleteAllDocs(in: dayDoc.reference.collection("members"))
+                        // 날짜 문서 삭제
+                        try await dayDoc.reference.delete()
+                    }
+                }
+
+                // 2-3) 루트 /schedules/{documentId} 문서 삭제 (필드가 없더라도 정리)
+                try await scheduleDocRef.delete()
+
                 // 주석: 삭제 성공 시 별도 로컬 조작은 불필요. 리스너가 최신 목록을 내려줌
             } catch {
                 // 주석: 실패 시 개발용 로그. 필요 시 사용자 토스트로 안내 가능

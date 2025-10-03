@@ -32,27 +32,27 @@ extension TimeSlot {
     }
 }
 
-extension Dictionary where Key == TimeSlot, Value == Int {
-    static func fromFirestore(data: [String: Any]) -> [TimeSlot: Int] {
-        var result: [TimeSlot: Int] = [:]
-        
-        for (_, value) in data {
-            // Firestore에 저장된 value는 ["hour": Int, "quarter": Int, "count": Int] 형태라고 가정
-            if let dict = value as? [String: Any],
-               let slot = TimeSlot.fromDictionary(dict),
-               let count = dict["count"] as? Int {
-                result[slot] = count
-            }
-        }
-        return result
-    }
-}
+//extension Dictionary where Key == TimeSlot, Value == Int {
+//    static func fromFirestore(data: [String: Any]) -> [TimeSlot: Int] {
+//        var result: [TimeSlot: Int] = [:]
+//        
+//        for (_, value) in data {
+//            // Firestore에 저장된 value는 ["hour": Int, "quarter": Int, "count": Int]
+//            if let dict = value as? [String: Any],
+//               let slot = TimeSlot.fromDictionary(dict),
+//               let count = dict["count"] as? Int {
+//                result[slot] = count
+//            }
+//        }
+//        return result
+//    }
+//}
 
 
 // MARK: - Main View
 struct ScheduleVotingView: View {
     @Environment(\.dismiss) private var dismiss   // 시트/모달 닫기
-    @StateObject private var viewModel = ScheduleVotingViewModel()
+    @StateObject private var viewModel : ScheduleVotingViewModel
     
     // 드래그 멀티 선택 상태
     @State private var dragStart: TimeSlot? = nil       // 드래그 시작 슬롯
@@ -68,18 +68,20 @@ struct ScheduleVotingView: View {
     // 화면 배율을 고려한 1픽셀 라인 두께(라이트/레티나 모두 픽셀 스냅)
     private let hourDividerHeight: CGFloat = 1 / UIScreen.main.scale
     
-    // ✅ 외부에서 주입받아 사용할 데이터
+    // 외부에서 주입받아 사용할 데이터
     let schedule: PendingScheduleModel
     let selectedDate: Date?   // 선택 날짜를 넘기고 싶다면 사용, 아니면 삭제 가능
     
     // 선택 결과를 상위로 전달하기 위한 콜백
     let onConfirm: ((Set<TimeSlot>) -> Void)?
     
-    // ✅ 명시적 이니셜라이저 (미사용 시 컴파일러가 "인자 없음"으로 간주)
+    // 명시적 이니셜라이저 (미사용 시 컴파일러가 "인자 없음"으로 간주)
     init(schedule: PendingScheduleModel, selectedDate: Date? = nil, onConfirm: ((Set<TimeSlot>) -> Void)? = nil) {
         self.schedule = schedule
         self.selectedDate = selectedDate
         self.onConfirm = onConfirm
+        // schedule.documentId 를 실제 식별자로 사용
+        _viewModel = StateObject(wrappedValue: ScheduleVotingViewModel(scheduleId: schedule.documentId))
     }
     
     
@@ -148,14 +150,7 @@ struct ScheduleVotingView: View {
     
     
 }
-private extension DateFormatter {
-    static let shortKOR: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ko_KR")
-        f.dateFormat = "M월 d일(E)"
-        return f
-    }()
-}
+
 
 // MARK: - Subviews
 private extension ScheduleVotingView {

@@ -61,6 +61,7 @@ class PendingScheduleFormViewModel: ObservableObject {
             saveError = "예정일자를 최소 1개 이상 선택해 주세요."
             return false
         }
+        
         // 앱 구조상 groupId는 항상 유효해야 함. 개발 단계에서만 점검
         assert(!groupId.isEmpty, "groupId가 비어 있습니다. 탭 진입 조건/주입 경로를 확인하세요.")
 
@@ -68,19 +69,18 @@ class PendingScheduleFormViewModel: ObservableObject {
         defer { isSaving = false }
 
         do {
-            // Firestore 업로드 로직 (그룹별 컬렉션 경로)
+            // Firestore 업로드 로직 (그룹 컬렉션 + 루트 schedules 동시 저장)
             let db = Firestore.firestore()
-            let ref = db.collection("groups").document(groupId)
-                .collection("pendingSchedules").document()
 
-            // 문서 ID 미리 생성(문서 내부에도 보관)
-            let docId = ref.documentID
+            // 동일한 scheduleId를 두 경로에서 공유하기 위해 /schedules 문서 ID를 먼저 생성
+            let rootDoc = db.collection("schedules").document()
+            let docId = rootDoc.documentID
 
-            // 서버 시간 사용(클라이언트 시간과의 편차 방지)
+            // 서버 시간 사용(클라이언트 시간과 편차 방지)
             let nowServer = FieldValue.serverTimestamp()
 
-            // 파이어스토어 페이로드 작성
-            let payload: [String: Any] = [
+            // 공통 페이로드 (그룹 리스트에 필요한 필드 중심)
+            let groupPayload: [String: Any] = [
                 "id": docId,                                 // 문서 ID 보관(앱 모델과 매칭)
                 "groupId": groupId,                          // 그룹 식별자(쿼리 편의)
                 "title": trimmed,                            // 제목
@@ -88,16 +88,33 @@ class PendingScheduleFormViewModel: ObservableObject {
                 "expectedDates": expectedDates.map { Timestamp(date: $0) },
                 "voteStartDate": Timestamp(date: voteStartDate),
                 "voteEndDate": Timestamp(date: voteEndDate),
-                // 열거형 사용 시 rawValue로 저장 권장 (파싱 일관성)
-                "tabRaw": tab.rawValue,                      // 탭 구분(필요 시 수정)
-                "styleRaw": style.rawValue,                  // 기본 스타일(필요 시 실제 enum에 맞게 수정)
+                // 열거형은 rawValue로 저장
+                "tabRaw": tab.rawValue,
+                "styleRaw": style.rawValue,
                 "createdAt": nowServer,                      // 생성 시각(서버 기준)
                 "updatedAt": nowServer                       // 수정 시각(서버 기준)
             ]
 
-            // 실제 업로드(에러 throw 되면 catch로 이동)
-            try await ref.setData(payload, merge: false)
-            
+            // 루트 schedules 페이로드 (투표/집계의 루트 컨테이너용, 최소 필드만 유지)
+            let rootPayload: [String: Any] = [
+                "id": docId,
+                "groupId": groupId,
+                "title": trimmed,
+                "createdAt": nowServer,
+                "updatedAt": nowServer
+            ]
+
+            // 경로 레퍼런스 구성
+            let groupRef = db.collection("groups").document(groupId)
+                .collection("pendingSchedules").document(docId)
+            let rootRef = db.collection("schedules").document(docId)
+
+            // 하나의 배치로 두 경로 모두 쓰기 → 원자적 반영 보장
+            let batch = db.batch()
+            batch.setData(groupPayload, forDocument: groupRef, merge: false)
+            batch.setData(rootPayload, forDocument: rootRef, merge: true)
+            try await batch.commit()
+
             // 업로드 성공: 입력값 초기화(필요 시 유지할 값은 제거)
             title = ""
             description = ""

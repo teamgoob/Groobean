@@ -46,3 +46,12 @@ extension DateFormatter {
         return f
     }()
 }
+
+extension DateFormatter { //ScheduleVotingView 에서 사용
+    static let shortKOR: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "M월 d일(E)"
+        return f
+    }()
+}
