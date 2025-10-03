@@ -44,7 +44,7 @@ class BoardListViewModel: ObservableObject {
     // MARK: - Private Properties
     
     /// 현재 조회 중인 그룹 ID (게시글이 속한 그룹)
-    private let groupId: String
+    private var groupId: String
     
     /// Combine 구독 관리용 (메모리 누수 방지)
     private var cancellables = Set<AnyCancellable>()
@@ -53,14 +53,40 @@ class BoardListViewModel: ObservableObject {
     
     /**
      * ViewModel 초기화
-     * 
-     * - Parameter groupId: 게시글을 조회할 그룹 ID (기본값: "TeamGroobean")
-     * 
+     *
+     * 현재 사용자가 선택한 그룹의 게시글을 조회
      * 초기화 시 자동으로 선택된 카테고리의 게시글들을 로드
      */
-    init(groupId: String = "TeamGroobean") {
-        self.groupId = groupId
+    init() {
+        self.groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         loadPostsByCategories()
+        setupGroupChangeObserver()
+    }
+
+    /**
+     * 그룹 변경 감지를 위한 옵저버 설정
+     * 사용자가 다른 그룹을 선택하면 자동으로 해당 그룹의 게시글을 로드
+     */
+    private func setupGroupChangeObserver() {
+        // AuthManager의 selectedGroupId 변경을 감지
+        NotificationCenter.default.publisher(for: NSNotification.Name("SelectedGroupIdChanged"))
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    self?.updateGroupId()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    /**
+     * 그룹 ID 업데이트 및 게시글 새로고침
+     */
+    private func updateGroupId() {
+        let newGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
+        if newGroupId != groupId {
+            groupId = newGroupId
+            loadPostsByCategories()
+        }
     }
     
     // MARK: - Load Posts
@@ -103,8 +129,9 @@ class BoardListViewModel: ObservableObject {
     
     // MARK: - Add New Post
     func addNewPost(_ post: PostModel) {
-        // 새 게시글을 목록 맨 앞에 추가
-        posts.insert(post, at: 0)
+        // 새 게시글을 추가하고 전체 리스트를 정렬
+        posts.append(post)
+        posts = sortPostsByCategory(posts)
     }
     
     // MARK: - Update Post
@@ -129,9 +156,12 @@ class BoardListViewModel: ObservableObject {
     func updatePostInList(_ updatedPost: PostModel) {
         if let index = self.posts.firstIndex(where: { $0.postID == updatedPost.postID }) {
             self.posts[index] = updatedPost
+            // 업데이트 후 전체 리스트를 정렬
+            self.posts = sortPostsByCategory(self.posts)
         } else {
-            // 게시글이 목록에 없으면 추가
-            self.posts.insert(updatedPost, at: 0)
+            // 게시글이 목록에 없으면 추가하고 정렬
+            self.posts.append(updatedPost)
+            self.posts = sortPostsByCategory(self.posts)
         }
     }
     
@@ -254,5 +284,25 @@ class BoardListViewModel: ObservableObject {
     // MARK: - Check if category is selected
     func isCategorySelected(_ category: String) -> Bool {
         return selectedCategories.contains(category)
+    }
+
+    // MARK: - Sort Posts by Category Helper
+    /**
+     * 게시글을 카테고리별로 정렬하는 헬퍼 메서드
+     * 공지사항을 상단에 고정하고, 그 아래 일반글을 시간순으로 배치
+     *
+     * - Parameter posts: 정렬할 게시글 배열
+     * - Returns: 정렬된 게시글 배열 (공지사항 -> 일반글 순)
+     */
+    private func sortPostsByCategory(_ posts: [PostModel]) -> [PostModel] {
+        // 공지사항과 일반글 분리
+        let noticePosts = posts.filter { $0.category == "공지사항" }
+            .sorted { $0.timestamp > $1.timestamp } // 공지사항도 시간순 정렬
+
+        let generalPosts = posts.filter { $0.category != "공지사항" }
+            .sorted { $0.timestamp > $1.timestamp } // 일반글 시간순 정렬
+
+        // 공지사항을 먼저, 그 다음 일반글 순으로 배치
+        return noticePosts + generalPosts
     }
 }

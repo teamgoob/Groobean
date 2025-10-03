@@ -96,10 +96,13 @@ struct GroupCreatingView: View {
             }
         }
         .padding(.vertical)
+        .background(Constants.Colors.backgroundColor)
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
         // 그룹 이름 입력 필요 토스트 메세지
-        .toastMessage(isPresented: $viewModel.showToastDisabled, message: "그룹 이름을 입력해주세요")
+        .toastMessage(isPresented: $viewModel.showToastDisabled, message: .constant("그룹 이름을 입력해주세요"))
+        // 화면 빈 공간 터치 시 입력 키보드 내리기
+        .hideKeyboardOnTap()
     }
 }
 

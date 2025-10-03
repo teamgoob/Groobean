@@ -6,21 +6,98 @@
 //
 
 import SwiftUI
+import Firebase
+import FirebaseFirestore
 
 // 조율일정에 들어갈 데이터 구조
 struct PendingSchedule: Identifiable, Codable {
-    var id: UUID   // Firebase(Firestore) 문서 ID는 uuidString으로 저장/조회, 앱 내부는 UUID 유지
+    // Firestore 문서 ID(문자열). 필드에 저장해도 되고, 스냅샷의 documentID에서 주입해도 됨
+    var id: String?
+    
+    // UI 표시에 필요한 기본 필드
+//    var id: UUID   // Firebase(Firestore) 문서 ID는 uuidString으로 저장/조회, 앱 내부는 UUID 유지
     var icon: String
     var title: String
     var subtitle: String? = nil
-    var tab: ScheduleCategory
-    var style: ScheduleStyle
+    var tabRaw: String               // ScheduleCategory.rawValue 저장
+    var styleRaw: String             // ScheduleStyle.rawValue 저장
+
     
     let expectedDates: [Date]
     let voteStartDate: Date
     let voteEndDate: Date  // ← 마감일자
     
     let description: String
+    
+    
+    // -------- 계산 프로퍼티(브릿지) --------
+    // Firestore에는 문자열로 저장하지만, 앱에서는 enum으로 다루기 위해 변환 제공
+    var tab: ScheduleCategory {
+        get { ScheduleCategory(rawValue: tabRaw) ?? .pending }
+        set { tabRaw = newValue.rawValue }
+}
+
+
+
+    var style: ScheduleStyle {
+        get { ScheduleStyle(rawValue: styleRaw) ?? .votePending }
+        set { styleRaw = newValue.rawValue }
+    }
+    
+    // 필요 시 UUID로 접근해야 할 때 사용 (문서 ID → UUID)
+    var uuid: UUID? { UUID(uuidString: id ?? "") }
+    
+    // -------- FirestoreSwift 없이 저장/불러오기 위한 매핑 유틸 --------
+    // 딕셔너리로 변환하여 setData(_: )에 사용
+    func toFirestoreData() -> [String: Any] {
+        return [
+            // id는 보통 필드로 저장하지 않고 documentID로 관리하지만, 필요하면 같이 저장 가능
+            "id": id as Any,
+            "icon": icon,
+            "title": title,
+            "subtitle": subtitle as Any,
+            "tabRaw": tabRaw,
+            "styleRaw": styleRaw,
+            "expectedDates": expectedDates,      // Date 배열은 Timestamp로 자동 변환됨
+            "voteStartDate": voteStartDate,
+            "voteEndDate": voteEndDate,
+            "description": description
+        ]
+    }
+    
+    // DocumentSnapshot에서 모델로 복원
+    static func fromSnapshot(_ doc: DocumentSnapshot) -> PendingSchedule? {
+        guard let data = doc.data() else { return nil }
+        // 필수값 언랩
+        guard
+            let icon = data["icon"] as? String,
+            let title = data["title"] as? String,
+            let tabRaw = data["tabRaw"] as? String,
+            let styleRaw = data["styleRaw"] as? String,
+            let expectedDates = data["expectedDates"] as? [Timestamp],
+            let voteStartTS = data["voteStartDate"] as? Timestamp,
+            let voteEndTS = data["voteEndDate"] as? Timestamp,
+            let description = data["description"] as? String
+        else { return nil }
+        
+        // Timestamp → Date 변환
+        let dates: [Date] = expectedDates.map { $0.dateValue() }
+        let voteStart = voteStartTS.dateValue()
+        let voteEnd = voteEndTS.dateValue()
+        
+        return PendingSchedule(
+            id: doc.documentID,     // 문서 ID 주입
+            icon: icon,
+            title: title,
+            subtitle: data["subtitle"] as? String,
+            tabRaw: tabRaw,
+            styleRaw: styleRaw,
+            expectedDates: dates,
+            voteStartDate: voteStart,
+            voteEndDate: voteEnd,
+            description: description
+        )
+    }
 }
 
 // 조율일정의 투표 상태
@@ -50,8 +127,7 @@ final class PendingScheduleViewModel: ObservableObject {
     
     // 특정 일정의 투표 상태를 완료로 갱신 (UUID 버전)
     func markVoted(scheduleID: UUID) {
-        // 한국어 주석: 모델의 id가 UUID이므로 UUID로 직접 비교합니다.
-        if let index = schedules.firstIndex(where: { $0.id == scheduleID }) {
+        if let index = schedules.firstIndex(where: { $0.uuid == scheduleID }) {
             schedules[index].style = .voted  // 투표 완료 상태로 변경
         }
     }

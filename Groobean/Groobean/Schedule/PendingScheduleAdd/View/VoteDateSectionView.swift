@@ -75,12 +75,3 @@ struct VoteDateSectionView: View {
         }
     }
 }
-
-#Preview {
-    VoteDateSectionView(
-        voteStartDate: .constant(Date()),
-        voteEndDate: .constant(Date()),
-        isShowingVoteStartPicker: .constant(false),
-        isShowingVoteEndPicker: .constant(false)
-    )
-}

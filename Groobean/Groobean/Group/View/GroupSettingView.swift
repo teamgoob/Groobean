@@ -10,14 +10,56 @@ import SwiftUI
 // MARK: - 그룹별 설정 뷰
 // 특정 그룹에 대한 설정 목록
 struct GroupSettingView: View {
-    let groupId: String
+    // 그룹 설정에 필요한 정보
+    // 그룹 ID, 그룹 이름, 그룹장 여부 포함
+    let groupSettingData: GroupSelectingData
+    let ownerSettingList = ["그룹 정보 변경", "그룹 내 별명 설정", "멤버 초대", "멤버 관리", "그룹 삭제"]
+    
     var body: some View {
-        Text(groupId)
+        ScrollView {
+            if groupSettingData.isOwner {
+                VStack(spacing: 1) {
+                    ForEach(ownerSettingList, id: \.self) { setting in
+                        Button {
+                            // 설정 기능 구현
+                        } label: {
+                            HStack {
+                                Text(setting)
+                                    .foregroundColor(Constants.Colors.textColor)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.gray)
+                            }
+                            .padding()
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                    }
+                }
+                .background(Color(UIColor.systemGray5))
+                .cornerRadius(10)
+                .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
+                .padding(.horizontal)
+                .padding(.bottom, 20)
+            } else {
+                
+            }
+        }
+        // 뷰 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("\(groupSettingData.name) 설정")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         //  커스텀 뒤로 가기 버튼
-            .customBackButton()
+        .customBackButton()
     }
 }
 
 #Preview {
-    GroupSettingView(groupId: "TeamGroobean")
+    GroupSettingView(groupSettingData: GroupSelectingData(id: "TeamGroobean", name: "그루빈", isOwner: true))
 }

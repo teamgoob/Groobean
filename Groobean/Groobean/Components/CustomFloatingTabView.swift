@@ -30,10 +30,9 @@ struct CustomFloatingTabView: View {
                     selectedTab = index
                 }
                 if index < tabItems.count - 1 {
-                                        Spacer()
-                                    }
+                    Spacer()
+                }
             }
-            
         }
         .padding(10)
         .background(Constants.Colors.tintColor.opacity(0.8))

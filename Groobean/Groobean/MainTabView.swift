@@ -11,6 +11,8 @@ import SwiftUI
 struct MainTabView: View {
     @State private var selectedTab = 0
     @State private var hideFloatingTabBar = false
+    @StateObject private var listVM = ScheduleListViewModel()
+
 
     var body: some View {
         ZStack {
@@ -26,14 +28,19 @@ struct MainTabView: View {
                     BoardListView()   // 게시판
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 2:
-                    GoalView()        // 목표
-                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    GroupSelectingMenuView {
+                        GoalView()        // 목표
+                            .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    }
                 case 3:
                     ScheduleListView() // 일정
+                        .environmentObject(listVM)
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 4:
-                    ProfileSettingView() // 프로필
-                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    GroupSelectingMenuView {
+                        ProfileSettingView() // 프로필
+                    }
+                    .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 default:
                     AttendanceView()
                         .environment(\.hideFloatingTabBar, $hideFloatingTabBar)

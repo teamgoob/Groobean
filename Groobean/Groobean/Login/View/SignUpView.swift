@@ -62,9 +62,12 @@ struct SignUpView: View {
             }
         }
         .padding(.vertical)
+        .background(Constants.Colors.backgroundColor)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
         .customBackButton()
+        // 화면 빈 공간 터치 시 입력 키보드 내리기
+        .hideKeyboardOnTap()
     }
 }
 
