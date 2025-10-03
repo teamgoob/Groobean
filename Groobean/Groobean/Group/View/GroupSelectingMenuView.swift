@@ -10,6 +10,8 @@ import SwiftUI
 // MARK: - 그룹 선택 메뉴 뷰 빌더
 // 원하는 뷰에 그룹 선택 메뉴 버튼을 추가하고, 버튼 선택 시 그룹 선택 메뉴 표시
 struct GroupSelectingMenuView<Content: View>: View {
+    // 플로팅 탭 바 숨기기 플래그
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     @State var viewModel = GroupSelectingMenuViewModel()
     let content: Content
     
@@ -75,15 +77,17 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         viewModel.toastMessageString = "그룹 생성 완료"
                                         // 그룹 생성 완료 토스트 메세지 표시
                                         viewModel.showToastMessage()
-                                        
-                                        // 그룹 목록 다시 불러오기
-                                        await viewModel.loadGroupDataList()
                                     }
                                 }
-                                .hideFloatingTabBar(forNow: false, forNext: true)
-                                // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                 .onAppear {
+                                    // 뷰를 표시할 때 플로팅 탭 바 숨기기
+                                    hideFloatingTabBar.wrappedValue = true
+                                    // 그룹 생성 뷰를 표시하며 현재 표시 중인 메뉴는 닫기
                                     viewModel.showMenuOff()
+                                }
+                                .onDisappear {
+                                    // 뷰가 사라질 때 플로팅 탭 바 다시 표시하기
+                                    hideFloatingTabBar.wrappedValue = false
                                 }
                             } label: {
                                 Spacer()
@@ -99,8 +103,9 @@ struct GroupSelectingMenuView<Content: View>: View {
                     .frame(maxWidth: UIScreen.main.bounds.width * 0.65, alignment: .leading)
                     .padding(.top, 8)
                     .background(Constants.Colors.backgroundColor)
-                    // 사이드 메뉴의 네비게이션 바 숨기기
-                    .toolbarBackground(.hidden, for: .navigationBar)
+                    // 사이드 메뉴의 네비게이션 바 색상 설정
+                    .toolbarBackground(Constants.Colors.primaryColor, for: .navigationBar)
+                    .toolbarBackground(.visible, for: .navigationBar)
                 }
             }
         }
@@ -111,6 +116,12 @@ struct GroupSelectingMenuView<Content: View>: View {
         // 다른 탭으로 전환하여 뷰가 사라질 때 사이드 메뉴 닫기
         .onDisappear {
             viewModel.showMenuOff()
+        }
+        // 그룹 생성, 삭제 등으로 인해 그룹의 수가 변경되었을 때 그룹 목록 불러오기
+        .onChange(of: AuthManager.shared.currentUserData?.groupIds.count) {
+            Task {
+                await viewModel.loadGroupDataList()
+            }
         }
         // 토스트 메세지 기능 추가
         .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
