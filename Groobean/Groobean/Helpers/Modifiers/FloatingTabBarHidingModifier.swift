@@ -33,3 +33,64 @@ extension View {
         self.modifier(FloatingTabBarHidingModifier(oldValue: oldValue, newValue: newValue))
     }
 }
+
+// MARK: - 뎁스있는 플로팅 탭바 표시 여부 커스텀 모디파이어
+
+// 숨김 상태 통합 저장소(루트에서 주입, MVVM에 맞춰 단일 소스 유지)
+final class TabBarVisibilityStore: ObservableObject {
+    // 중첩 깊이: 0이면 표시, 1 이상이면 숨김
+    @Published var depth: Int = 0 {
+        didSet {
+            if depth < 0 { depth = 0 } // 음수 방어
+            isHidden = depth > 0
+        }
+    }
+    @Published var isHidden: Bool = false
+}
+
+// 새 방식: 뷰가 보이는 동안 깊이 +1, 사라질 때 -1
+struct FloatingTabBarHiddenScope: ViewModifier {
+    let hide: Bool
+
+    @Environment(\.hideFloatingTabBar) private var hideFloatingTabBar
+    @Environment(\.hideFloatingTabBarDepth) private var depth
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                guard hide else { return }
+                depth.wrappedValue += 1
+                hideFloatingTabBar.wrappedValue = true
+            }
+            .onDisappear {
+                guard hide else { return }
+                depth.wrappedValue = max(0, depth.wrappedValue - 1)
+                if depth.wrappedValue == 0 { hideFloatingTabBar.wrappedValue = false }
+            }
+    }
+}
+
+extension View {
+    func hideFloatingTabBarStacked(_ hide: Bool = true) -> some View {
+        modifier(FloatingTabBarHiddenScope(hide: hide))
+    }
+}
+
+/*
+ 
+ [사용법]
+ 
+    : 탭바가 필요하지 않은 뷰에 붙이는 코드입니다.
+
+ omeDetailRootView()
+     .hideFloatingTabBarStacked()    // 뷰가 보이는 동안 숨김, 사라지면 자동 복원
+ 
+ 저는
+ 
+ //탭바 숨김
+ .hideFloatingTabBarStacked()
+ 
+ 
+ 이렇게 작업해놨습니다.
+ 
+ */

@@ -125,6 +125,8 @@ struct GroupSelectingMenuView<Content: View>: View {
         }
         // 토스트 메세지 기능 추가
         .toastMessage(isPresented: $viewModel.showToast, message: $viewModel.toastMessageString)
+        
+
     }
 }
 

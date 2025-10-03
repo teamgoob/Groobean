@@ -87,7 +87,7 @@ struct InlineTimeList: View {
                 }
                 .frame(maxHeight: .infinity) // 스크롤뷰가 남는 공간을 채우도록
                 .onAppear {
-                    // 한국어: 오늘이면 현재 시간 근처로 스크롤
+                    //오늘이면 현재 시간 근처로 스크롤
                     if Calendar.current.isDateInToday(date) {
                         let hr = Calendar.current.component(.hour, from: Date())
                         withAnimation(nil) { proxy.scrollTo("hour_\(max(0, min(23, hr-1)))", anchor: .top) }
@@ -113,7 +113,7 @@ struct InlineTimeList: View {
         .frame(maxHeight: .infinity, alignment: .top) // 컨테이너도 가능한 크게
     }
     
-    // 한국어: "오전/오후 h시" 형태 라벨 생성 헬퍼
+    // "오전/오후 h시" 형태 라벨 생성 헬퍼
     fileprivate static let hourFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ko_KR")

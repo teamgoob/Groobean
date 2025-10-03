@@ -11,79 +11,124 @@ import Combine
 import FirebaseFirestore
 
 class PendingScheduleFormViewModel: ObservableObject {
+    
+    // 그룹 ID: 외부 주입 우선, 없으면 AuthManager의 현재 선택값 사용
+    let groupId: String
+    
+    
+    // 나머지 UI 바인딩 프로퍼티들
     @Published var title: String = ""
     @Published var expectedDates: [Date] = []
     @Published var voteStartDate: Date = Date()
     @Published var voteEndDate: Date = Date()
     @Published var description: String = ""
-    @Published var tab: ScheduleCategory = .pending
+    @Published var tab: ScheduleSegmentedCategory = .pending
     @Published var style: ScheduleStyle = .votePending
-    
-    // 조율일정 리스트
-    @Published var pendingSchedules: [PendingSchedule] = []
-    
     // 저장 상태 표시용
     @Published var isSaving: Bool = false
     @Published var saveError: String? = nil
     
+    // 조율일정 리스트
+    @Published var pendingSchedules: [PendingScheduleModel] = []
+
+
+    // 생성자: 메뉴에서 선택된 그룹 ID를 주입
+    init(groupId: String) {
+        // 외부에서 주입된 값이 우선. 비면 AuthManager의 현재 선택 그룹을 사용
+        let authSelected = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+        self.groupId = groupId.isEmpty ? authSelected : groupId
+        print("🧭 FormVM init groupId='\(self.groupId)'")   // 디버그 로그
+    }
+    
+
+    
+    // 폼 유효성: 제목과 예정일자 최소 1개 필수
+    var isFormValid: Bool {
+        // 공백 제거 후 비어있는지 검사 + 예정일자 배열 비어있는지 검사
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !expectedDates.isEmpty
+    }
+    
     // 조율일정 추가 메서드 (작성 즉시 Firestore 업로드)
-    func addPendingSchedule() {
-        // 한국어 주석: 간단 유효성 검사
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    @MainActor
+    func addPendingSchedule() async -> Bool {
+        // 간단 유효성 검사 (제목/예정일자 필수)
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
             saveError = "제목을 입력해 주세요."
-            return
+            return false
         }
         guard !expectedDates.isEmpty else {
             saveError = "예정일자를 최소 1개 이상 선택해 주세요."
-            return
+            return false
         }
         
-        // 한국어 주석: ViewModel의 enum 상태를 Firestore 저장용 rawValue로 변환
-        let iconSymbol = (style == .votePending) ? "exclamationmark.circle.fill" : "checkmark"
-        var newSchedule = PendingSchedule(
-            id: nil,                                  // Firestore 문서 ID는 생성 후 주입
-            icon: iconSymbol,
-            title: title,
-            subtitle: nil,
-            tabRaw: tab.rawValue,                     // enum → 문자열 저장
-            styleRaw: style.rawValue,                 // enum → 문자열 저장
-            expectedDates: expectedDates,
-            voteStartDate: voteStartDate,
-            voteEndDate: voteEndDate,
-            description: description
-        )
-        
+        // 앱 구조상 groupId는 항상 유효해야 함. 개발 단계에서만 점검
+        assert(!groupId.isEmpty, "groupId가 비어 있습니다. 탭 진입 조건/주입 경로를 확인하세요.")
+
         isSaving = true
-        saveError = nil
-        
-        // 한국어 주석: Firestore에 즉시 업로드
-        let db = Firestore.firestore()
-        let ref = db.collection("pendingSchedules").document() // 최상단 조율 컬렉션
-        newSchedule.id = ref.documentID                         // 문서 ID를 모델에도 주입(선택)
-        let data = newSchedule.toFirestoreData()
-        
-        ref.setData(data) { [weak self] error in
-            guard let self = self else { return }
-            self.isSaving = false
-            
-            if let error = error {
-                // 한국어 주석: 업로드 실패 시 에러 메시지 표시
-                self.saveError = "저장 중 오류가 발생했습니다: \(error.localizedDescription)"
-                return
-            }
-            
-            // 한국어 주석: 성공 처리
-            // 실시간 리스너를 쓰는 경우, 아래 append 없이도 자동 갱신됩니다.
-            // 리스너가 아직 없다면 임시로 로컬 배열에 추가해 UI를 즉시 갱신합니다.
-            self.pendingSchedules.append(newSchedule)
-            
-            // 한국어 주석: 필요 시 입력값 초기화
-            // self.title = ""
-            // self.expectedDates = []
-            // self.description = ""
+        defer { isSaving = false }
+
+        do {
+            // Firestore 업로드 로직 (그룹 컬렉션 + 루트 schedules 동시 저장)
+            let db = Firestore.firestore()
+
+            // 동일한 scheduleId를 두 경로에서 공유하기 위해 /schedules 문서 ID를 먼저 생성
+            let rootDoc = db.collection("schedules").document()
+            let docId = rootDoc.documentID
+
+            // 서버 시간 사용(클라이언트 시간과 편차 방지)
+            let nowServer = FieldValue.serverTimestamp()
+
+            // 공통 페이로드 (그룹 리스트에 필요한 필드 중심)
+            let groupPayload: [String: Any] = [
+                "id": docId,                                 // 문서 ID 보관(앱 모델과 매칭)
+                "groupId": groupId,                          // 그룹 식별자(쿼리 편의)
+                "title": trimmed,                            // 제목
+                "description": description,                  // 설명(빈 문자열 허용)
+                "expectedDates": expectedDates.map { Timestamp(date: $0) },
+                "voteStartDate": Timestamp(date: voteStartDate),
+                "voteEndDate": Timestamp(date: voteEndDate),
+                // 열거형은 rawValue로 저장
+                "tabRaw": tab.rawValue,
+                "styleRaw": style.rawValue,
+                "createdAt": nowServer,                      // 생성 시각(서버 기준)
+                "updatedAt": nowServer                       // 수정 시각(서버 기준)
+            ]
+
+            // 루트 schedules 페이로드 (투표/집계의 루트 컨테이너용, 최소 필드만 유지)
+            let rootPayload: [String: Any] = [
+                "id": docId,
+                "groupId": groupId,
+                "title": trimmed,
+                "createdAt": nowServer,
+                "updatedAt": nowServer
+            ]
+
+            // 경로 레퍼런스 구성
+            let groupRef = db.collection("groups").document(groupId)
+                .collection("pendingSchedules").document(docId)
+            let rootRef = db.collection("schedules").document(docId)
+
+            // 하나의 배치로 두 경로 모두 쓰기 → 원자적 반영 보장
+            let batch = db.batch()
+            batch.setData(groupPayload, forDocument: groupRef, merge: false)
+            batch.setData(rootPayload, forDocument: rootRef, merge: true)
+            try await batch.commit()
+
+            // 업로드 성공: 입력값 초기화(필요 시 유지할 값은 제거)
+            title = ""
+            description = ""
+            expectedDates.removeAll()
+
+            // 성공: 에러 메시지 초기화 후 true 반환
+            saveError = nil
+            return true
+        } catch {
+            // 실패: 사용자에게 노출할 에러 메시지 기록 후 false 반환
+            saveError = "업로드에 실패했습니다: \(error.localizedDescription)"
+            return false
         }
     }
-    
     // MARK: - 예정일자 편의 메서드 (정렬/인덱스 보정 포함)
     /// 기존 인덱스 위치의 날짜를 변경하고, 정렬 후 새 인덱스를 반환합니다.
     @discardableResult

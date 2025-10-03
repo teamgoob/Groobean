@@ -11,12 +11,16 @@ import Combine
 
 struct PendingScheduleAddView: View {
     
-    // 상위 전파 클로저(레거시). 현재는 Firestore 업로드를 우선 사용하므로 미사용.
-//    var onAdd: (PendingSchedule) -> Void
     @Environment(\.dismiss) var dismiss
-    
-    @ObservedObject var formData = PendingScheduleFormViewModel()
+
     @State private var isEditing = false
+    
+    
+    @StateObject private var viewModel: PendingScheduleFormViewModel
+    // 메뉴를 수정하지 않고도, 외부에서 groupId를 주입받아 뷰모델을 구성
+       init(groupId: String) {
+           _viewModel = StateObject(wrappedValue: PendingScheduleFormViewModel(groupId: groupId))
+       }
     
     var body: some View {
         NavigationStack {
@@ -35,28 +39,49 @@ struct PendingScheduleAddView: View {
                 .ignoresSafeArea()
                 // MARK: - UI본문 PendingSchduleFormView
                 ScrollView {
-                    PendingScheduleFormView(formData: formData)
+                    PendingScheduleFormView(formData: viewModel)
                 }
                 // MARK: - 조율 일정 추가하기 버튼
                 .overlay(
                     VStack {
                         Spacer()
                         Button(action: {
-                            // Firestore에 즉시 업로드 (FormViewModel 내부에서 setData 수행)
-                            formData.addPendingSchedule()
-                            
-                            // 서버 업로드 트리거 후 화면 닫기
-                            dismiss()
-                        })
-                        {
+                            // 저장 성공일 때만 화면 닫기
+                            Task {
+                                let ok = await viewModel.addPendingSchedule()
+                                if ok {
+                                    // 서버 업로드 성공 시 화면 닫기
+                                    dismiss()
+                                }
+                            }
+                        }) {
                             Text("조율 일정 추가 하기")
                         }
+                        .disabled(viewModel.isSaving) // 저장 중에만 비활성화하여 검증(Alert)이 동작하도록 함
                         .floatingCapsuleStyle()
                         .padding()
                         .accessibilityLabel("조율 일정 추가 하기")
                         .accessibilityAddTraits(.isButton)
+                        .alert(isPresented: Binding<Bool>(
+                            get: { viewModel.saveError != nil },
+                            set: { _ in viewModel.saveError = nil }
+                        )) {
+                            Alert(
+                                title: Text("저장 실패"),
+                                message: Text(viewModel.saveError ?? "알 수 없는 오류"),
+                                dismissButton: .default(Text("확인"))
+                            )
+                        }
                     }
                 )
+                .overlay(alignment: .top) {
+                    if viewModel.isSaving {
+                        ProgressView()
+                            .padding(12)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .padding(.top, 12)
+                    }
+                }
             }
             .onAppear { //네비게이션바 관련 UI 수정
                 let appearance = UINavigationBarAppearance()
@@ -79,7 +104,9 @@ struct PendingScheduleAddView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .hideKeyboardOnTap()
-        .hideFloatingTabBar(forNow: false , forNext: true)
+//        .hideFloatingTabBar(forNow: false , forNext: true)
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
     }

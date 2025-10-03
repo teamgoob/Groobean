@@ -8,12 +8,12 @@
 import SwiftUI
 
 struct ScheduleSegmentedTabSelector: View {
-    @Binding var selection: ScheduleCategory
+    @Binding var selection: ScheduleSegmentedCategory
 
     var body: some View {
         // 세그먼트 컨트롤
         Picker("일정 타입", selection: $selection) {
-            ForEach(ScheduleCategory.allCases, id: \.self) { category in
+            ForEach(ScheduleSegmentedCategory.allCases, id: \.self) { category in
                 Text(category.title).tag(category)
             }
         }
@@ -25,7 +25,7 @@ struct ScheduleSegmentedTabSelector: View {
 }
 
 #Preview {
-    @Previewable @State var tab: ScheduleCategory = .pending
+    @Previewable @State var tab: ScheduleSegmentedCategory = .pending
     ScheduleSegmentedTabSelector(selection: $tab)
         .padding()
 }

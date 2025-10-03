@@ -8,20 +8,6 @@
 
 import SwiftUI
 
-// MARK: - 확정 알림 식별자 & 페이로드
-extension Notification.Name {
-    static let didConfirmSchedule = Notification.Name("didConfirmSchedule")
-}
-
-/// 확정 이동을 부모/리스트 화면에서 처리하기 위한 전달용 페이로드
-struct ConfirmedSchedulePayload {
-    let pendingID: String
-    let title: String
-    let finalDate: Date
-    let content: String
-    let original: PendingSchedule
-}
-
 
 // MARK: - View (읽기 전용 상세)
 struct PendingScheduleDetailView: View {
@@ -108,23 +94,16 @@ struct PendingScheduleDetailView: View {
     @ViewBuilder
     private var BottomActionBar: some View {
         HStack(spacing: 12) {
-            // ✅ 확정하기: 확정 화면으로 Push
+            // 확정하기: 확정 화면으로 Push
             NavigationLink {
                 ConfirmScheduleView(
+                    pendingDocumentId: viewModel.schedule.documentId, // 조율일정의 Firestore 문서 ID
                     title: viewModel.schedule.title,
                     expectedDates: viewModel.schedule.expectedDates,
                     initialContent: viewModel.schedule.description
-                ) { finalDate, memo in
-                    // 확정 버튼 탭 시: 조율 → 확정 이동을 상위(리스트)에서 처리할 수 있도록 알림 전송
-                    let payload = ConfirmedSchedulePayload(
-                        pendingID: viewModel.schedule.id ?? "",   // 조율일정 식별자 (UUID → String 변환)
-                        title: viewModel.schedule.title,                  // 제목
-                        finalDate: finalDate,                             // 확정된 날짜+시간
-                        content: memo,                                    // 확정된 내용(메모)
-                        original: viewModel.schedule                      // 원본 조율일정(필요시 참조)
-                    )
-                    NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
-                    // 선택적으로 현재 화면 스택을 닫아 사용자를 리스트로 복귀
+                ) { _, _ in
+                    // ConfirmScheduleView 내부에서 didConfirmSchedule 노티를 발송하므로
+                    // 여기서는 별도 작업 없이 화면만 닫아도 충분함
                     dismiss()
                 }
             } label: {
@@ -140,7 +119,7 @@ struct PendingScheduleDetailView: View {
                     )
             }
             
-            // ✅ 투표 화면 열기: 투표 화면으로 Push
+            // 투표 화면 열기: 투표 화면으로 Push
             NavigationLink {
                 ScheduleVotingResultView(schedule: viewModel.schedule) // 타입이 아니라 인스턴스를 넘겨야 함
             } label: {
@@ -273,6 +252,10 @@ struct PendingScheduleDetailView: View {
         .customBackButton()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
+//        .hideFloatingTabBar(forNow: false , forNext: true)
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
+
     }
     
 }
