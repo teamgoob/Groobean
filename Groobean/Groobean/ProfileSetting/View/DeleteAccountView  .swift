@@ -21,6 +21,7 @@ struct DeleteAccountView: View {
                     Spacer()
                 } else if viewModel.isLoading == false {
                     ScrollView {
+                        // MARK: TestCode - 아래 주석 내용은 그룹장인 그룹이 있을 때 뜨는 뷰로 테스트를 위해 주석처리
 //                        if viewModel.isOwnerGroups.count > 0 {
 //                            VStack(alignment: .leading, spacing: 16) {
 //                                // 안내 타이틀
