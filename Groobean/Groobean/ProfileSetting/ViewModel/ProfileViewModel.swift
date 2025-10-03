@@ -39,15 +39,8 @@ class ProfileViewModel {
             }
         }
     }
-    var newNickName: String {
-        didSet {
-            do {
-                self.checkChangeValue = try checkChangeData()
-            } catch {
-                    print("사용자 아이디 불러오기 실패로 함수 중단")
-            }
-        }
-    }
+    var newNickName: String
+
     var newBio: String {
         didSet {
             do {
@@ -89,10 +82,6 @@ class ProfileViewModel {
                 self.uiImage = imageSlection.uiImage
     }
     
-    // MARK: TestCode - 임시 함수
-    func testChangeNickName() {
-    }
-    
     func checkisMyProfile() -> Bool {
         if isMyProfile == .myProfile {
             return true
@@ -103,15 +92,6 @@ class ProfileViewModel {
     
     // 변경사항 체크
     func checkChangeData() throws -> Bool {
-        guard let userID = userData.wrappedValue?.id else {
-            throw NSError(domain: "ProfileViewModel", code: 1001, userInfo: nil)
-        }
-        if !newNickName.isBlank {
-            if GroupManager.shared.currentGroupData?.members[userID] != newNickName { return true }
-        }
-        if newNickName.isBlank {
-            if GroupManager.shared.currentGroupData?.members[userID] != "" { return true }
-        }
         if !newBio.isBlank {
             if userData.wrappedValue?.bio != newBio { return true }
         }
@@ -145,11 +125,6 @@ class ProfileViewModel {
             selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId
         )
         
-        if newNickName.isBlank {
-            GroupManager.shared.currentGroupData?.members[userData.id] = ""
-        } else {
-            await nickNameChange()
-        }
         if newBio.isBlank {
             newUserData.bio = nil
         } else {
@@ -188,7 +163,7 @@ class ProfileViewModel {
             } catch {
                 print("사용자 아이디 불러오기 실패로 함수 중단")
             }
-            updateComplete.toggle()
+//            updateComplete.toggle()
         } catch {
             // Firebase Firestore 사용자 정보 업로드 실패 시
             print("DEBUG: Failed to upload user data with error \(error.localizedDescription)")
@@ -196,8 +171,6 @@ class ProfileViewModel {
     }
     
     func cancel() {
-        guard let id = self.userData.wrappedValue?.id else { return }
-        self.newNickName = GroupManager.shared.currentGroupData?.members[id] ?? ""
         self.newBio = userData.wrappedValue?.bio ?? ""
         self.selectedItem = nil
         self.profileImage = nil
@@ -222,15 +195,6 @@ class ProfileViewModel {
     
     // MARK: - 사용자의 selectedGroup이 변경 되었을 때
     func changeSelectedGroup() {
-        guard let id = self.userData.wrappedValue?.id else { return }
         self.userData.wrappedValue?.selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId
-        self.newNickName = GroupManager.shared.currentGroupData?.members[id] ?? "다시 시도해주세요."
-    }
-    
-    func nickNameChange() async {
-        if let id = userData.wrappedValue?.id {
-            await GroupManager.shared.ChangeUserNickname(nickname: newNickName)
-            GroupManager.shared.currentGroupData?.members[id] = newNickName
-        }
     }
 }

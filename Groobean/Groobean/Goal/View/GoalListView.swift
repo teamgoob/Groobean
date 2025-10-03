@@ -95,7 +95,7 @@ struct GoalListView: View {
                                     .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                             }
                             .padding(.trailing, 20)
-                            .padding(.bottom, 80) // 하단 네비게이션 위에 위치
+                            .padding(.bottom, 150) // 플로팅 탭바 위에 위치
                         }
                     }
                 )
