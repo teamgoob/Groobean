@@ -138,7 +138,7 @@ private struct VoteSheet: View {
                     guard let day = selected else { return }
                     let dayKey = Calendar.current.startOfDay(for: day)
 
-                    // 한국어: API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
+                    //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
                     await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
 
                     // 2) 즉시 리스트 갱신 트리거(내 투표 제출)

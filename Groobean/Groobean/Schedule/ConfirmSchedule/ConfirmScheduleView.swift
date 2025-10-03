@@ -8,6 +8,21 @@
 
 import SwiftUI
 
+// MARK: - 확정 알림 노티 이름 + 페이로드
+extension Notification.Name {
+    static let didConfirmSchedule = Notification.Name("didConfirmSchedule")
+}
+
+/// 확정 완료 시 노티로 전달할 페이로드
+struct ConfirmedSchedulePayload {
+    let pendingDocumentId: String   // 조율일정의 문서 ID (삭제 대상)
+    let title: String               // 확정 제목
+    let finalDate: Date             // 확정된 날짜+시간
+    let content: String             // 확정 메모/내용
+}
+
+
+
 // MARK: - 확정일정 뷰 (예정일자 중 하나를 날짜 선택 + 시간 지정하여 확정)
 // - 부모가 조율일정에서 넘겨준 예정일자 배열과 일정내용을 바탕으로 확정일정을 생성
 // - 예정일자가 비어있다면 사용자가 날짜+시간을 1개 직접 추가할 수 있음
@@ -16,6 +31,8 @@ struct ConfirmScheduleView: View {
     @Environment(\.dismiss) private var dismiss
 
     // 부모에서 전달: 제목(선택), 예정일자들, 초기 일정내용, 확정 콜백
+    let pendingDocumentId: String    //어떤 조율일정을 확정하는지 식별하기 위한 Firestore 문서 ID
+    
     let title: String
     let expectedDates: [Date]
     let initialContent: String
@@ -28,11 +45,13 @@ struct ConfirmScheduleView: View {
 
     // 초기화에서 기본 선택값 세팅
     init(
+        pendingDocumentId: String,
         title: String,
         expectedDates: [Date],
         initialContent: String,
         onConfirm: ((Date, String) -> Void)? = nil
     ) {
+        self.pendingDocumentId = pendingDocumentId
         // 예정일자 정렬(오름차순)
         let sorted = expectedDates.sorted()
 
@@ -92,6 +111,19 @@ struct ConfirmScheduleView: View {
             Section {
                 Button {
                     let finalDate = combinedDate(date: selectedDateOnly, time: selectedTimeOnly)
+                    
+                    
+                    // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
+                    let payload = ConfirmedSchedulePayload(
+                        pendingDocumentId: pendingDocumentId,
+                        title: title,
+                        finalDate: finalDate,
+                        content: content
+                    )
+                    NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
+
+                    
+                    
                     onConfirm?(finalDate, content)   // 부모에게 확정 결과 전달
                     dismiss()                        // 화면 닫기
                 } label: {
@@ -154,6 +186,7 @@ struct ConfirmScheduleView: View {
 #Preview {
     NavigationStack {
         ConfirmScheduleView(
+            pendingDocumentId: "demo-pending-id",
             title: "스터디 회의",
             expectedDates: [
                 Calendar.current.date(bySettingHour: 0, minute: 0, second: 0, of: Date())!,

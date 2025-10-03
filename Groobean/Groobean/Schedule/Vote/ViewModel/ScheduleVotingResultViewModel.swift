@@ -36,44 +36,19 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // - votes 컬렉션 스키마 가정:
     //   { scheduleId: String, date: Date(자정 정규화), slots: [String] /* TimeSlot.rawValue */ }
     func loadAggregates(for schedule: PendingScheduleModel) async {
-        var tmp: [Date: SlotCountMap] = [:]
-        let cal = Calendar.current
+        // 왜 바꾸나: 실제 집계 스키마는 /schedules/{scheduleId}/voteAggregates/{dayKey} 이므로,
+        // 기존의 top-level "/votes" 쿼리 방식은 0명으로 나옴.
+        // 무엇이 달라지나: Repository의 fetchAggregatedCounts를 날짜별로 호출해 정확한 맵을 생성.
         let scheduleId = schedule.documentId
+        var result: [Date: SlotCountMap] = [:]
 
-        for day in dates {
-            let dayKey = cal.startOfDay(for: day)
-
-            do {
-                let snap = try await Firestore.firestore()
-                    .collection("votes")
-                    .whereField("scheduleId", isEqualTo: scheduleId)
-                    .whereField("date", isEqualTo: dayKey)
-                    .getDocuments()
-
-                var counts: SlotCountMap = [:]
-                for doc in snap.documents {
-                    let data = doc.data()
-                    if let slotDicts = data["slots"] as? [[String: Int]] {
-                        for dict in slotDicts {
-                            if let h = dict["hour"], let q = dict["quarter"] {
-                                let slot = TimeSlot(hour: h, quarter: q)
-                                counts[slot, default: 0] += 1
-                            }
-                        }
-                    }
-                }
-                tmp[dayKey] = counts
-            } catch {
-                // 에러가 나더라도 다른 날짜 집계는 계속 진행
-                print("집계 조회 오류(\(dayKey)): \(error)")
-                tmp[dayKey] = [:]
-            }
+        for day in dates { // dates는 이미 startOfDay로 정규화됨
+            let map = await repository.fetchAggregatedCounts(scheduleId: scheduleId, date: day)
+            result[day] = map
         }
 
-        // Swift 6 동시성: 메인 액터에서 상태 반영
-        let snapshot = tmp
         await MainActor.run {
-            self.voteCountsByDate = snapshot
+            self.voteCountsByDate = result
         }
     }
     

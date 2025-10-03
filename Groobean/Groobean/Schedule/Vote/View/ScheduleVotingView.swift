@@ -32,21 +32,6 @@ extension TimeSlot {
     }
 }
 
-//extension Dictionary where Key == TimeSlot, Value == Int {
-//    static func fromFirestore(data: [String: Any]) -> [TimeSlot: Int] {
-//        var result: [TimeSlot: Int] = [:]
-//        
-//        for (_, value) in data {
-//            // Firestore에 저장된 value는 ["hour": Int, "quarter": Int, "count": Int]
-//            if let dict = value as? [String: Any],
-//               let slot = TimeSlot.fromDictionary(dict),
-//               let count = dict["count"] as? Int {
-//                result[slot] = count
-//            }
-//        }
-//        return result
-//    }
-//}
 
 
 // MARK: - Main View
@@ -145,6 +130,12 @@ struct ScheduleVotingView: View {
 //        .hideFloatingTabBar(forNow: false , forNext: true)
         //탭바 숨김
         .hideFloatingTabBarStacked()
+        .task(id: selectedDate) {
+            // 화면 최초 진입 및 날짜 변경 시 집계/내 선택 로드 → "n명" 배지 표시를 위해 필요
+            let date = selectedDate ?? Date()
+            await viewModel.loadAggregates(for: date)
+            await viewModel.loadMyVotes(for: date)
+        }
 
     }
     
@@ -202,7 +193,6 @@ private extension ScheduleVotingView {
                                     // 선택 배경
                                     Rectangle()
                                         .fill(selected ? Color(Constants.Colors.primaryColor).opacity(0.25) : Color.clear)
-                                    
                                 }
                                 .frame(height: quarterRowHeight)
                                 .contentShape(Rectangle())

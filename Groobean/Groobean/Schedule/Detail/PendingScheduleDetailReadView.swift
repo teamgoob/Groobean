@@ -8,20 +8,6 @@
 
 import SwiftUI
 
-// MARK: - 확정 알림 식별자 & 페이로드
-extension Notification.Name {
-    static let didConfirmSchedule = Notification.Name("didConfirmSchedule")
-}
-
-/// 확정 이동을 부모/리스트 화면에서 처리하기 위한 전달용 페이로드
-struct ConfirmedSchedulePayload {
-    let pendingID: String
-    let title: String
-    let finalDate: Date
-    let content: String
-    let original: PendingScheduleModel
-}
-
 
 // MARK: - View (읽기 전용 상세)
 struct PendingScheduleDetailView: View {
@@ -111,13 +97,14 @@ struct PendingScheduleDetailView: View {
             // ✅ 확정하기: 확정 화면으로 Push
             NavigationLink {
                 ConfirmScheduleView(
+                    pendingDocumentId: viewModel.schedule.documentId, // 조율일정의 Firestore 문서 ID
                     title: viewModel.schedule.title,
                     expectedDates: viewModel.schedule.expectedDates,
                     initialContent: viewModel.schedule.description
                 ) { finalDate, memo in
                     // 확정 버튼 탭 시: 조율 → 확정 이동을 상위(리스트)에서 처리할 수 있도록 알림 전송
                     let payload = ConfirmedSchedulePayload(
-                        pendingID: viewModel.schedule.id,   // 조율일정 식별자 (UUID → String 변환)
+                        pendingDocumentId: <#String#>, pendingID: viewModel.schedule.id,   // 조율일정 식별자 (UUID → String 변환)
                         title: viewModel.schedule.title,                  // 제목
                         finalDate: finalDate,                             // 확정된 날짜+시간
                         content: memo,                                    // 확정된 내용(메모)
