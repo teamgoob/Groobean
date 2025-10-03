@@ -27,7 +27,7 @@ extension UserData {
     static var dummy = UserData(
         id: "DummyUser1",
         email: "DummyUser1@email.com",
-        name: "더미이름",
+        name: "더미이름ㅋㅋㅋㅋㅋㅋㅋㅋㅋㅋ",
         bio: "저는 더미데이터 DummyUser1입니다",
         profileImageUrl: "https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcRbh_4VYsxhqhRadM0yQm_d8UDKHjaSphSEHfRzpm4JHHZ1sKnugbuc3qDZXdyczfYWG7fQGKFlLWP_69w",
         
