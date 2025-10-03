@@ -67,7 +67,7 @@ struct GoalAchievementDetailView: View {
                 .padding(.horizontal)
             }
         .padding(.bottom, 110)
-        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
+//        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
         }
         .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
@@ -213,7 +213,7 @@ struct GoalAchievementDetailView: View {
                     }
             }
         }
-        
+        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
     }
 }
 
