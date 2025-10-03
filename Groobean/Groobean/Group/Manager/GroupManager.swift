@@ -130,8 +130,8 @@ final class GroupManager {
         }
     }
     
-    // MARK: - Firestore 그룹 데이터 
-    func ChangeUserNickname(nickname: String) async {
+    // MARK: - Firestore 그룹 데이터에 존재하는 닉네임 변경 메서드
+    func changeUserNickname(nickname: String) async {
         guard let currentUserData = AuthManager.shared.currentUserData else { return }
         guard let selectedGroupId = currentUserData.selectedGroupId else { return }
         let db = Firestore.firestore()

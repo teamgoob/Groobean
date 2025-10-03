@@ -37,6 +37,8 @@ struct MiniProfileView: View {
                         VStack(alignment: .leading) {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let userData {
+                                    Text(userData.email) // 이름
+                                            .foregroundStyle(Constants.Colors.lightGrayColor)
                                     Text(userData.name) // 이름
                                             .font(.title3)
                                             .fontWeight(.bold)
@@ -53,22 +55,15 @@ struct MiniProfileView: View {
 //                            .padding(.bottom)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        
-                        // MARK: - 그룹 버튼
-                        NavigationLink {
-                            GroupListView(userData: $userData)
-                        } label: {
-                            VStack(spacing: 2) {
-                                Text(userData?.groupIds.count.description ?? "0")
-                                    .font(.headline)
-                                    .foregroundColor(.gray)
-                                Text("그룹")
-                                    .font(.caption)
-                                    .foregroundColor(Constants.Colors.textColor)
-                            }
-                            .frame(width: 30, height: 40)
-                            
+                        VStack(spacing: 2) {
+                            Text(userData?.groupIds.count.description ?? "0")
+                                .font(.headline)
+                                .foregroundColor(.gray)
+                            Text("그룹")
+                                .font(.caption)
+                                .foregroundColor(Constants.Colors.textColor)
                         }
+                        .frame(width: 30, height: 40)
                         .padding(.horizontal, 20)
                         
                         
