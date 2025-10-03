@@ -21,10 +21,14 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     
     // Firestore 접근을 뷰모델에서 직접 하지 않고 저장소(Repository)로 위임
     private let repository: ScheduleVoteRepository
+    private let scheduleId: String
+    private let groupId: String
     
     
-    init(schedule: PendingScheduleModel, repository: ScheduleVoteRepository = FirestoreScheduleVoteRepository.shared) {
+    init(schedule: PendingScheduleModel, groupId: String, repository: ScheduleVoteRepository = FirestoreScheduleVoteRepository.shared) {
         self.repository = repository
+        self.scheduleId = schedule.documentId
+        self.groupId = groupId
         // 시/분이 다른 동일 날짜가 여러 개 들어올 수 있어 '하루' 기준으로 통합
         let cal = Calendar.current
         let normalized = schedule.expectedDates.map { cal.startOfDay(for: $0) }
@@ -39,11 +43,9 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         // 왜 바꾸나: 실제 집계 스키마는 /schedules/{scheduleId}/voteAggregates/{dayKey} 이므로,
         // 기존의 top-level "/votes" 쿼리 방식은 0명으로 나옴.
         // 무엇이 달라지나: Repository의 fetchAggregatedCounts를 날짜별로 호출해 정확한 맵을 생성.
-        let scheduleId = schedule.documentId
         var result: [Date: SlotCountMap] = [:]
-
         for day in dates { // dates는 이미 startOfDay로 정규화됨
-            let map = await repository.fetchAggregatedCounts(scheduleId: scheduleId, date: day)
+            let map = await repository.fetchAggregatedCounts(groupId: groupId, scheduleId: scheduleId, date: day) // 그룹 경로 사용
             result[day] = map
         }
 
@@ -60,11 +62,10 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 사용자의 투표 저장 + 로컬 상태 반영 (Firestore 직접 접근)
     func saveMyVotes(for schedule: PendingScheduleModel, date: Date, slots: Set<TimeSlot>) async {
         let dayKey = Calendar.current.startOfDay(for: date)
-        let scheduleId = schedule.documentId
         
         
         // 저장 책임을 저장소로 위임하여 경로/포맷/UID 일관성 확보
-        await repository.saveVotes(scheduleId: scheduleId, date: dayKey, slots: slots)
+        await repository.saveVotes(groupId: groupId, scheduleId: scheduleId, date: dayKey, slots: slots) // 그룹 경로 사용
         // 로컬 하이라이트 반영 + 방금 투표한 일정만 즉시 갱신하도록 알림 전송
         await MainActor.run {
             // 선택 상태를 즉시 반영
@@ -73,7 +74,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
             NotificationCenter.default.post(
                 name: .didSubmitVotes,
                 object: nil,
-                userInfo: ["scheduleId": schedule.documentId]
+                userInfo: ["scheduleId": schedule.documentId, "groupId": groupId]
             )
         }
     }

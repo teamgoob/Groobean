@@ -21,7 +21,11 @@ struct ScheduleVotingResultView: View {
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingScheduleModel) {
         self.schedule = schedule
-        _vm = StateObject(wrappedValue: ScheduleVotingResultViewModel(schedule: schedule))
+        // 선택된 그룹 ID를 ViewModel에 주입하여 그룹별 경로(/groups/{groupId}/…)로 접근
+        _vm = StateObject(wrappedValue: ScheduleVotingResultViewModel(
+            schedule: schedule,
+            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? ""   // 빈 값일 경우 상위에서 진입 차단 권장
+        ))
     }
     
     var body: some View {
@@ -141,15 +145,15 @@ private struct VoteSheet: View {
                     //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
                     await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
 
-                    // 2) 즉시 리스트 갱신 트리거(내 투표 제출)
-                    await MainActor.run {
-                        NotificationCenter.default.post(
-                            name: .didSubmitVotes,
-                            object: nil,
-//                            userInfo: ["scheduleId": schedule.id]
-                            userInfo: ["scheduleId": schedule.documentId]  // 문자열 문서 ID
-                        )
-                    }
+                    // 그룹별로 집계/리스트를 갱신하기 위해 groupId를 함께 전달
+                    NotificationCenter.default.post(
+                        name: .didSubmitVotes,
+                        object: nil,
+                        userInfo: [
+                            "scheduleId": schedule.documentId,
+                            "groupId": AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 그룹 식별자도 함께 전송
+                        ]
+                    )
 
                     // 3) 집계 재조회
                     await vm.loadAggregates(for: schedule)

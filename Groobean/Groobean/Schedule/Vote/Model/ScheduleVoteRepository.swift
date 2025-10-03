@@ -49,11 +49,11 @@ extension Dictionary where Key == TimeSlot, Value == Int {
 // MARK: - 투표 집계를 제공하는 리포지터리 프로토콜
 protocol ScheduleVoteRepository {
     /// 특정 일정/날짜에 대한 슬롯별 집계 조회
-    func fetchAggregatedCounts(scheduleId: String, date: Date) async -> SlotCountMap
+    func fetchAggregatedCounts(groupId: String, scheduleId: String, date: Date) async -> SlotCountMap
     /// 특정 날짜의 나의 투표 슬롯을 저장
-    func saveVotes(scheduleId: String, date: Date, slots: Set<TimeSlot>) async
+    func saveVotes(groupId: String, scheduleId: String, date: Date, slots: Set<TimeSlot>) async
     /// 특정 날짜의 나의 투표 슬롯 집합을 반환
-    func fetchMyVotes(scheduleId: String, date: Date) async -> Set<TimeSlot>
+    func fetchMyVotes(groupId: String, scheduleId: String, date: Date) async -> Set<TimeSlot>
 }
 
 // MARK: - Firestore 구현체
@@ -66,12 +66,20 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
     private func dayKey(for date: Date) -> String {
         DateFormatter.pendingSchedule.string(from: date) // 예: "yy.MM.dd (E)"
     }
-
-    func fetchAggregatedCounts(scheduleId: String, date: Date) async -> SlotCountMap {
+    
+    // 그룹/스케줄 공통 베이스 경로 생성 헬퍼
+        private func baseScheduleRef(groupId: String, scheduleId: String) -> DocumentReference {
+            // 경로: /groups/{groupId}/schedules/{scheduleId}
+            db.collection("groups")
+              .document(groupId)
+              .collection("schedules")
+              .document(scheduleId)
+        }
+    
+    func fetchAggregatedCounts(groupId: String, scheduleId: String, date: Date) async -> SlotCountMap {
         do {
             // 같은 날짜 키로 저장된 집계 문서 조회
-            let ref = db.collection("schedules")
-                .document(scheduleId)
+            let ref = baseScheduleRef(groupId: groupId, scheduleId: scheduleId)
                 .collection("voteAggregates")
                 .document(dayKey(for: date))
             let snap = try await ref.getDocument()
@@ -84,7 +92,7 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
         }
     }
 
-    func saveVotes(scheduleId: String, date: Date, slots: Set<TimeSlot>) async {
+    func saveVotes(groupId: String, scheduleId: String, date: Date, slots: Set<TimeSlot>) async {
         // 동일인을 식별하기 위한 UID가 없으면 저장하지 않음
         guard let uid = Auth.auth().currentUser?.uid else {
             print("[Vote] UID 없음 → 저장 불가")
@@ -92,18 +100,18 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
         }
 
         let day = dayKey(for: date)
+        
+        let scheduleRef = baseScheduleRef(groupId: groupId, scheduleId: scheduleId)
 
         // 사용자 투표 문서 경로 (1인 1문서로 덮어쓰기)
-        let memberRef = db.collection("schedules")
-            .document(scheduleId)
+        let memberRef = scheduleRef
             .collection("votes")
             .document(day)
             .collection("members")
             .document(uid)
 
         // 슬롯별 집계 문서 경로 (슬롯 키별 카운트 보관)
-        let aggregateRef = db.collection("schedules")
-            .document(scheduleId)
+        let aggregateRef = scheduleRef
             .collection("voteAggregates")
             .document(day)
 
@@ -145,11 +153,10 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
         }
     }
 
-    func fetchMyVotes(scheduleId: String, date: Date) async -> Set<TimeSlot> {
+    func fetchMyVotes(groupId: String, scheduleId: String, date: Date) async -> Set<TimeSlot> {
         guard let uid = Auth.auth().currentUser?.uid else { return [] }
         do {
-            let ref = db.collection("schedules")
-                .document(scheduleId)
+            let ref = baseScheduleRef(groupId: groupId, scheduleId: scheduleId)
                 .collection("votes")
                 .document(dayKey(for: date))
                 .collection("members")

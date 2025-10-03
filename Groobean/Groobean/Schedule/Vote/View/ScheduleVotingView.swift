@@ -65,8 +65,11 @@ struct ScheduleVotingView: View {
         self.schedule = schedule
         self.selectedDate = selectedDate
         self.onConfirm = onConfirm
-        // schedule.documentId 를 실제 식별자로 사용
-        _viewModel = StateObject(wrappedValue: ScheduleVotingViewModel(scheduleId: schedule.documentId))
+        // 선택된 그룹 ID를 주입하여 그룹별 경로(/groups/{groupId}/…)로 접근
+        _viewModel = StateObject(wrappedValue: ScheduleVotingViewModel(
+            scheduleId: schedule.documentId,
+            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 비어있으면 상위에서 진입 차단 권장
+        ))
     }
     
     

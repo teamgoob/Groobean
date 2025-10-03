@@ -19,10 +19,12 @@ final class ScheduleVotingViewModel: ObservableObject {
     // Firestore Repository 및 식별자
     private let repository = FirestoreScheduleVoteRepository.shared
     let scheduleId: String
-
-    // 스케줄 식별자 주입용 초기화 메서드
-    init(scheduleId: String) {
+    let groupId: String   // 그룹 식별자(선택된 그룹 기준)
+    
+    // 스케줄/그룹 식별자 주입용 초기화 메서드
+    init(scheduleId: String, groupId: String) {
         self.scheduleId = scheduleId
+        self.groupId = groupId
     }
     
     // 24시간, 1시간 = 2칸(30분) 기준
@@ -80,24 +82,24 @@ final class ScheduleVotingViewModel: ObservableObject {
     }
 
     // MARK: - Firestore 연동
-    /// 집계 로드: schedules/{scheduleId}/voteAggregates/{dayKey} → [TimeSlot:Int]
+    /// 집계 로드: groups/{groupId}/schedules/{scheduleId}/voteAggregates/{dayKey} → [TimeSlot:Int]
     func loadAggregates(for date: Date) async {
         // 뷰에서 "n명" 배지를 표시하기 위해 집계 맵을 불러옴
-        let map = await repository.fetchAggregatedCounts(scheduleId: scheduleId, date: date)
+        let map = await repository.fetchAggregatedCounts(groupId: groupId, scheduleId: scheduleId, date: date) // 그룹 경로 사용
         self.counts = map
     }
 
-    /// 내 투표 로드: schedules/{scheduleId}/votes/{dayKey}/members/{uid}
+    /// 내 투표 로드: groups/{groupId}/schedules/{scheduleId}/votes/{dayKey}/members/{uid}
     func loadMyVotes(for date: Date) async {
         // 내 이전 선택을 복원하여 UI 하이라이트 등에 활용
-        let set = await repository.fetchMyVotes(scheduleId: scheduleId, date: date)
+        let set = await repository.fetchMyVotes(groupId: groupId, scheduleId: scheduleId, date: date) // 그룹 경로 사용
         self.mySelection = set
     }
 
     /// 내 투표 저장 → 저장 후 집계 재조회로 UI 갱신
     func saveMyVotes(for date: Date, slots: Set<TimeSlot>) async {
         // 같은 사람이 재투표해도 명 수가 늘어나지 않도록 Repository에서 덮어쓰기+델타 집계를 수행
-        await repository.saveVotes(scheduleId: scheduleId, date: date, slots: slots)
+        await repository.saveVotes(groupId: groupId, scheduleId: scheduleId, date: date, slots: slots) // 그룹 경로 사용
         // 저장 직후 집계 문서를 다시 읽어와 배지 숫자를 최신으로 만듦
         await loadAggregates(for: date)
     }
