@@ -205,6 +205,11 @@ final class GroupManager {
                 .document(userId)
                 .setData(from: uploadUserData, merge: true)
             
+            // 기존 그룹이 없는 경우 수락한 그룹을 선택
+            if  AuthManager.shared.currentUserData?.groupIds.count == 1 {
+                await changeSelectedGroupId(to: groupId)
+            }
+            
             // 4. 파이어베이스의 그룹 초대 도큐먼트 삭제
             let snapshot = try await db.collection("group-invitations")
                 .whereField("inviteeId", isEqualTo: userId)
@@ -333,6 +338,10 @@ final class GroupManager {
             guard let currentUserData = AuthManager.shared.currentUserData else { return }
             if !currentUserData.groupIds.isEmpty {
                 await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            } else {
+                // 남은 그룹이 없으면, 로컬과 서버 상의 선택 그룹 제거
+                AuthManager.shared.currentUserData?.selectedGroupId = nil
+                try await db.collection("users").document(currentUserData.id).updateData(["selectedGroupId": FieldValue.delete()])
             }
         } catch {
             print("DEBUG: Failed to delete group with error \(error.localizedDescription)")
@@ -359,7 +368,12 @@ final class GroupManager {
             guard let currentUserData = AuthManager.shared.currentUserData else { return }
             if !currentUserData.groupIds.isEmpty {
                 await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            } else {
+                // 남은 그룹이 없으면, 로컬과 서버 상의 선택 그룹 제거
+                AuthManager.shared.currentUserData?.selectedGroupId = nil
+                try await db.collection("users").document(currentUserData.id).updateData(["selectedGroupId": FieldValue.delete()])
             }
+            
         } catch {
             print("DEBUG: Failed to leave group with error \(error.localizedDescription)")
         }

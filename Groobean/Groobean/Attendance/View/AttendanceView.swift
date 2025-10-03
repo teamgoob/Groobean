@@ -107,7 +107,7 @@ struct AttendanceView: View {
             }
         }
         // 현재 선택 중인 그룹이 변경될 때마다 출석 데이터 새로 불러오기
-        .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
+        .onChange(of: GroupManager.shared.currentGroupData?.id) {
             Task {
                 await viewModel.loadAttendanceData()
             }
