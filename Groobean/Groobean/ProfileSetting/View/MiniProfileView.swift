@@ -37,12 +37,16 @@ struct MiniProfileView: View {
                         VStack(alignment: .leading) {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let userData {
-                                    Text(userData.email) // 이름
+                                    Text(userData.email) // 메일
                                             .foregroundStyle(Constants.Colors.lightGrayColor)
+                                            .lineLimit(1)
+                                                    .truncationMode(.tail)
                                     Text(userData.name) // 이름
                                             .font(.title3)
                                             .fontWeight(.bold)
                                             .foregroundStyle(Constants.Colors.textColor)
+                                            .lineLimit(1)
+                                                    .truncationMode(.tail)
                                 } else {
                                     Text("사용자 정보를 불러올 수 없습니다.")
                                         .font(.subheadline)
