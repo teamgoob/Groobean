@@ -9,34 +9,40 @@ import SwiftUI
 
 // MARK: - ContentView
 struct ContentView: View {
+    @StateObject private var manager = DeleteAccountManager.shared
     var body: some View {
-        // 현재 로그인 상태에 따라 다른 화면 표시
-        switch AuthManager.shared.isLoggedIn {
-        case nil:
-            // 로그인 상태 확인 중에 표시
-            LoginCheckingView()
-        case true:
-            if let currentUserData = AuthManager.shared.currentUserData {
-                switch currentUserData.groupIds.isEmpty {
-                case true:
-                    // 사용자가 속한 그룹이 없는 경우
-                    NoGroupView()
-                case false:
-                    // 사용자가 속한 그룹이 있는 경우
-                    MainTabView()
+        ZStack {
+            // 현재 로그인 상태에 따라 다른 화면 표시
+            switch AuthManager.shared.isLoggedIn {
+            case nil:
+                // 로그인 상태 확인 중에 표시
+                LoginCheckingView()
+            case true:
+                if let currentUserData = AuthManager.shared.currentUserData {
+                    switch currentUserData.groupIds.isEmpty {
+                    case true:
+                        // 사용자가 속한 그룹이 없는 경우
+                        NoGroupView()
+                    case false:
+                        // 사용자가 속한 그룹이 있는 경우
+                        MainTabView()
+                    }
                 }
-            }
-            else {
-                // 사용자 정보를 불러오지 못한 경우 다시 로그인
+                else {
+                    // 사용자 정보를 불러오지 못한 경우 다시 로그인
+                    LoginSelectingView()
+                }
+            case false:
+                // 로그인 / 회원가입 선택 화면
                 LoginSelectingView()
+            case .some(_):
+                // 디폴트
+                LoginCheckingView()
             }
-        case false:
-            // 로그인 / 회원가입 선택 화면
-            LoginSelectingView()
-        case .some(_):
-            // 디폴트
-            LoginCheckingView()
         }
+        .fullScreenCover(isPresented: $manager.showSheet) { DeleteAccountNoticeView()
+        }
+        
     }
 }
 
