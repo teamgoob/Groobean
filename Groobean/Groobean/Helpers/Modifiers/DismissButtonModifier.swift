@@ -35,6 +35,39 @@ extension View {
     }
 }
 
+// MARK: - 변형 버전 (플로팅 탭 바 표시 여부 결정)
+struct DismissWithSettingTabBarModifier: ViewModifier {
+    // 플로팅 탭 바 숨기기 플래그
+    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
+    // 이전 화면으로 돌아가기 기능
+    @Environment(\.dismiss) var dismiss
+    // 입력한 값에 따라 플로팅 탭 바 표시
+    let hideTabBar: Bool
+    
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        hideFloatingTabBar.wrappedValue = hideTabBar
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .tint(Constants.Colors.tintColor)
+                    }
+                }
+            }
+    }
+}
+
+// 원하는 뷰에서 바로 사용 가능하도록 모디파이어로 정의
+extension View {
+    func customBackButton(hideTabBar: Bool) -> some View {
+        self.modifier(DismissWithSettingTabBarModifier(hideTabBar: hideTabBar))
+    }
+}
+
 // MARK: - 확장 버전 (색상/텍스트 지정 가능)
 struct CustomBackButtonModifier: ViewModifier {
     @Environment(\.dismiss) var dismiss

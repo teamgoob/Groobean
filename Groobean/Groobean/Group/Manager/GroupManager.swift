@@ -130,8 +130,8 @@ final class GroupManager {
         }
     }
     
-    // MARK: - Firestore 그룹 데이터 
-    func ChangeUserNickname(nickname: String) async {
+    // MARK: - Firestore 그룹 데이터에 존재하는 닉네임 변경 메서드
+    func changeUserNickname(nickname: String) async {
         guard let currentUserData = AuthManager.shared.currentUserData else { return }
         guard let selectedGroupId = currentUserData.selectedGroupId else { return }
         let db = Firestore.firestore()
@@ -205,6 +205,11 @@ final class GroupManager {
                 .document(userId)
                 .setData(from: uploadUserData, merge: true)
             
+            // 기존 그룹이 없는 경우 수락한 그룹을 선택
+            if  AuthManager.shared.currentUserData?.groupIds.count == 1 {
+                await changeSelectedGroupId(to: groupId)
+            }
+            
             // 4. 파이어베이스의 그룹 초대 도큐먼트 삭제
             let snapshot = try await db.collection("group-invitations")
                 .whereField("inviteeId", isEqualTo: userId)
@@ -231,6 +236,162 @@ final class GroupManager {
             snapshot.documents.forEach { $0.reference.delete() }
         } catch {
             print("DEBUG: Failed to reject group invitation with error \(error.localizedDescription)")
+        }
+    }
+    
+    // 해당 이메일을 사용하는 사용자가 존재하는지 확인하는 메서드
+    func checkUserExist(with email: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let querySnapshot = try await db.collection("users").whereField("email", isEqualTo: email).getDocuments()
+            return !querySnapshot.isEmpty
+        } catch {
+            print("DEBUG: Failed to check email existence with error \(error.localizedDescription)")
+            return false
+        }
+    }
+    
+    // 해당 이메일을 사용하는 사용자 정보를 반환하는 메서드
+    func getUserData(with email: String) async -> UserData? {
+        let db = Firestore.firestore()
+        do {
+            let querySnapshot = try await db.collection("users").whereField("email", isEqualTo: email).getDocuments()
+            guard let userDataDocument = querySnapshot.documents.first else { return nil }
+            let userData = try userDataDocument.data(as: UserData.self)
+            return userData
+        } catch {
+            print("DEBUG: Failed to get user data from email with error \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    // 특정 사용자가 그룹에 속해 있는지 확인하는 메서드
+    func isUserInGroup(_ userId: String, in groupId: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let groupDocument = try await db.collection("groups").document(groupId).getDocument()
+            let groupData = try groupDocument.data(as: GroupData.self)
+            return groupData.members.keys.contains(userId)
+        } catch {
+            print("DEBUG: Failed to check user in group with error \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    // 특정 사용자에게 보낸 초대가 존재하는지 확인하는 메서드
+    func isInvitationSent(to userId: String, from groupId: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let snapshot = try await db.collection("group-invitations")
+                .whereField("inviteeId", isEqualTo: userId)
+                .whereField("groupId", isEqualTo: groupId)
+                .getDocuments()
+            return !snapshot.isEmpty
+        } catch {
+            print("DEBUG: Failed to check invitation existence with error \(error.localizedDescription)")
+            return false
+        }
+    }
+    
+    // 특정 사용자를 그룹에 초대하는 메서드
+    func sendInvitation(to userId: String, from groupId: String) async {
+        let db = Firestore.firestore()
+        guard let currentUserData = AuthManager.shared.currentUserData else { return }
+        do {
+            let docRef = db.collection("group-invitations").document()
+            // 입력 받은 데이터를 이용하여 그룹 데이터 생성
+            let invitationData = GroupInvitationData(groupId: groupId, inviterId: currentUserData.id, inviteeId: userId, date: Date())
+            // 파이어베이스에 초대 정보 저장
+            try docRef.setData(from: invitationData)
+        } catch {
+            print("DEBUG: Failed to send invitation with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 삭제
+    func deleteGroup(with groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 그룹 하위 컬렉션 삭제 - 출석, 게시글, 목표, 일정 정보 삭제
+            let snapshot = try await db.collection("groups")
+                .document(groupId)
+                .collection("attendance")
+                .getDocuments()
+            snapshot.documents.forEach { $0.reference.delete() }
+            
+            // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
+            guard let groupData = await loadGroupData(for: groupId) else { return }
+            let members = Array(groupData.members.keys)
+            members.forEach {
+                let docRef = db.collection("users").document($0)
+                docRef.updateData([
+                    "groupIds": FieldValue.arrayRemove([groupId])
+                ])
+            }
+            // 3. 그룹 정보 삭제
+            try await db.collection("groups").document(groupId).delete()
+            
+            // 4. 로컬 사용자 정보 업데이트
+            await AuthManager.shared.loadCurrentUserData()
+            
+            // 5. 남은 그룹이 있다면 남은 그룹 중 첫 번째 그룹으로 선택 그룹 변경
+            guard let currentUserData = AuthManager.shared.currentUserData else { return }
+            if !currentUserData.groupIds.isEmpty {
+                await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            } else {
+                // 남은 그룹이 없으면, 로컬과 서버 상의 선택 그룹 제거
+                AuthManager.shared.currentUserData?.selectedGroupId = nil
+                try await db.collection("users").document(currentUserData.id).updateData(["selectedGroupId": FieldValue.delete()])
+            }
+        } catch {
+            print("DEBUG: Failed to delete group with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 탈퇴
+    func leaveGroup(with groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 그룹 정보에서 사용자 정보 삭제
+            guard let userData = AuthManager.shared.currentUserData else { return }
+            try await db.collection("groups").document(groupId).updateData(["members.\(userData.id)": FieldValue.delete()])
+            
+            // 2. 사용자 정보에서 그룹 정보 삭제
+            try await db.collection("users").document(userData.id).updateData([
+                "groupIds": FieldValue.arrayRemove([groupId])
+            ])
+            
+            // 3. 로컬 사용자 정보 업데이트
+            await AuthManager.shared.loadCurrentUserData()
+            
+            // 4. 남은 그룹이 있다면 남은 그룹 중 첫 번째 그룹으로 선택 그룹 변경
+            guard let currentUserData = AuthManager.shared.currentUserData else { return }
+            if !currentUserData.groupIds.isEmpty {
+                await changeSelectedGroupId(to: currentUserData.groupIds[0])
+            } else {
+                // 남은 그룹이 없으면, 로컬과 서버 상의 선택 그룹 제거
+                AuthManager.shared.currentUserData?.selectedGroupId = nil
+                try await db.collection("users").document(currentUserData.id).updateData(["selectedGroupId": FieldValue.delete()])
+            }
+            
+        } catch {
+            print("DEBUG: Failed to leave group with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 내 별명 설정
+    func setNickname(to nickname: String, in groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 파이어베이스 그룹 정보 내 별명 변경
+            guard let userData = AuthManager.shared.currentUserData else { return }
+            try await db.collection("groups").document(groupId).updateData(["members.\(userData.id)" : nickname])
+            // 2. 설정한 그룹이 현재 선택한 그룹일 경우 로컬의 그룹 정보 업데이트
+            if AuthManager.shared.currentUserData?.selectedGroupId == groupId {
+                await loadCurrentGroupData()
+            }
+        } catch {
+            print("DEBUG: Failed to set Nickname with error \(error.localizedDescription)")
         }
     }
 }
