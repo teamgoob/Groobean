@@ -587,6 +587,80 @@ class BoardManager {
         }
     }
     
+    // MARK: - 검색 기능
+    /**
+     * 키워드와 검색 옵션으로 게시글 검색
+     *
+     * - Parameters:
+     *   - groupId: 검색할 그룹 ID
+     *   - keyword: 검색 키워드
+     *   - option: 검색 옵션 (제목, 제목+내용, 내용)
+     *   - categories: 검색할 카테고리 목록
+     *   - limit: 최대 검색 결과 수
+     * - Returns: 검색된 게시글 배열
+     */
+    func searchPosts(groupId: String, keyword: String, option: SearchOption, categories: [String], limit: Int = 100) async -> Result<[PostModel], BoardError> {
+        do {
+            // 모든 게시글을 가져온 후 클라이언트에서 필터링
+            let documents = try await Firestore.firestore()
+                .collection("boards")
+                .document(groupId)
+                .collection("posts")
+                .order(by: "timestamp", descending: true)
+                .limit(to: limit)
+                .getDocuments()
+                .documents
+
+            var posts: [PostModel] = []
+            let currentUserId = AuthManager.shared.currentUser?.uid
+            let lowercasedKeyword = keyword.lowercased()
+
+            for document in documents {
+                do {
+                    var post = try document.data(as: PostModel.self)
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    if let userId = currentUserId {
+                        post.isLikedByAuthUser = post.likedByUsers.contains(userId)
+                    } else {
+                        post.isLikedByAuthUser = false
+                    }
+
+                    // 카테고리 필터링
+                    guard categories.contains(post.category) else {
+                        continue
+                    }
+
+                    // 검색 옵션에 따른 필터링
+                    var shouldInclude = false
+
+                    switch option {
+                    case .title:
+                        shouldInclude = post.title.lowercased().contains(lowercasedKeyword)
+                    case .titleAndContent:
+                        shouldInclude = post.title.lowercased().contains(lowercasedKeyword) ||
+                                       post.caption.lowercased().contains(lowercasedKeyword)
+                    case .content:
+                        shouldInclude = post.caption.lowercased().contains(lowercasedKeyword)
+                    }
+
+                    if shouldInclude {
+                        posts.append(post)
+                    }
+                } catch {
+                    continue
+                }
+            }
+
+            // 공지사항과 일반글을 분리하여 정렬
+            let sortedPosts = sortPostsByCategory(posts)
+
+            return .success(sortedPosts)
+        } catch {
+            return .failure(.network)
+        }
+    }
+
     // MARK: - 다중 카테고리별 게시글 조회
     func fetchPostsByCategories(groupId: String, categories: [String], limit: Int = 20) async -> Result<[PostModel], BoardError> {
         do {
