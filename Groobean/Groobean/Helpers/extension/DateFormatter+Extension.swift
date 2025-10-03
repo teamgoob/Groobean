@@ -55,3 +55,13 @@ extension DateFormatter { //ScheduleVotingView 에서 사용
         return f
     }()
 }
+
+extension DateFormatter {
+    //ConfirmScheduleView에서 사용
+    static let timeOnly: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "a HH시 mm분"
+        return f
+    }()
+}

@@ -68,32 +68,66 @@ struct ConfirmScheduleView: View {
         _selectedTimeOnly = State(initialValue: baseDate) // 시간 전용으로 사용
         _content = State(initialValue: initialContent)
     }
+    
+    @State private var showTimePicker: Bool = false   // 시간 선택 시트 표시 여부
+    @State private var didPickTime: Bool = false      // 시간 선택 완료 여부
 
     var body: some View {
         Form {
             // MARK: 날짜/시간 섹션
-            Section("날짜와 시간") {
-                if expectedDates.isEmpty {
-                    // 예정일자가 없는 경우: 날짜+시간을 한 번에 추가
-                    DatePicker("날짜 및 시간 선택", selection: $selectedDateOnly, displayedComponents: [.date, .hourAndMinute])
-                        .datePickerStyle(.graphical)
-                        .labelsHidden()
+            
+            VStack(alignment: .center, spacing: 12) {
+                Text("일자 선택")
+                    .foregroundColor(Constants.Colors.textColor)
+                VStack(spacing: 12) {
+                    if expectedDates.isEmpty {
+                        // 예정일자가 없는 경우: 날짜+시간을 한 번에 추가
+                        DatePicker("날짜 및 시간 선택", selection: $selectedDateOnly, displayedComponents: [.date, .hourAndMinute])
+                            .datePickerStyle(.graphical)
+                            .labelsHidden()
+                            .onChange(of: selectedDateOnly) {
+                                // 날짜+시간을 함께 받는 경우, 내부적으로 시간 전용 상태도 동기화
+                                selectedTimeOnly = selectedDateOnly
+                            }
+                    } else {
+                        // 예정일자가 있는 경우: 날짜는 목록에서 고르고, 시간은 별도로 지정
+                        Picker(selection: $selectedDateOnly, label: EmptyView()) {
+                            ForEach(expectedDates, id: \.self) { date in
+                                Text(DateFormatter.pendingSchedule.string(from: date))
+                                    .tag(date)
+                                    .foregroundColor(.black)
+                            }
+                        }
+                        .pickerStyle(.menu) // 드롭다운 메뉴 형태
+                        .labelsHidden()     // "날짜" 같은 라벨 숨김
+                        .tint(Color(Constants.Colors.textColor))
                         .onChange(of: selectedDateOnly) {
-                            // 날짜+시간을 함께 받는 경우, 내부적으로 시간 전용 상태도 동기화
-                            selectedTimeOnly = selectedDateOnly
+                            showTimePicker = true
                         }
-                } else {
-                    // 예정일자가 있는 경우: 날짜는 목록에서 고르고, 시간은 별도로 지정
-                    Picker("날짜", selection: $selectedDateOnly) {
-                        ForEach(expectedDates, id: \.self) { date in
-                            Text(DateFormatter.pendingSchedule.string(from: date))
-                                .tag(date)
+                        if didPickTime {
+                            Text(DateFormatter.timeOnly.string(from: selectedTimeOnly))
+                                .foregroundColor(Constants.Colors.textColor)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding()
+                                .background(
+                                    RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                                        .fill(Color(Constants.Colors.primaryColor))
+                                    
+                                )
                         }
+                        
                     }
-                    // 시간만 별도로 선택 (날짜는 위에서 선택한 값 사용)
-                    DatePicker("시간", selection: $selectedTimeOnly, displayedComponents: [.hourAndMinute])
-                        .datePickerStyle(.compact)
                 }
+                .padding(.vertical, 12)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                )
+                .contentShape(Rectangle())
+                
+
             }
 
             // MARK: 일정내용 섹션
@@ -110,6 +144,10 @@ struct ConfirmScheduleView: View {
             // MARK: 확정 버튼
             Section {
                 Button {
+                    // 확정 버튼 액션 시작부에 추가
+                    let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+                    print("현재 선택된 그룹 ID:", currentGroupId.isEmpty ? "<빈 값>" : currentGroupId)
+                    
                     let finalDate = combinedDate(date: selectedDateOnly, time: selectedTimeOnly)
                     
                     
@@ -137,13 +175,47 @@ struct ConfirmScheduleView: View {
                 Text(footerHint)
             }
         }
-        .navigationTitle("확정하기")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // 상단 닫기 버튼(필요시)
+
+            ToolbarItem(placement: .principal) {
+                    Text("확정하기")
+                    .foregroundColor(Color(Constants.Colors.primaryColor))
+                }
+            // 상단 닫기 버튼
             ToolbarItem(placement: .topBarTrailing) {
                 Button("닫기") { dismiss() }
             }
+        }
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
+        
+        
+        .sheet(isPresented: $showTimePicker) {
+            VStack(spacing: 12) {
+                HStack {
+                    Button("취소") {
+                        showTimePicker = false
+                    }
+                    Spacer()
+                    Button("완료") {
+                        didPickTime = true
+                        showTimePicker = false
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 12)
+
+                DatePicker("", selection: $selectedTimeOnly, displayedComponents: [.hourAndMinute])
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal)
+
+                Spacer(minLength: 12)
+            }
+            .presentationDetents([.height(320), .medium])
         }
     }
 
