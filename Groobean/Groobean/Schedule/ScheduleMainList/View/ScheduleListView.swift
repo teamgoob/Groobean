@@ -69,7 +69,7 @@ struct ScheduleListView: View {
                 
                 // 일정 토글
                 ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)                //                    .padding(.top, 5)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal)
                 
                 
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
