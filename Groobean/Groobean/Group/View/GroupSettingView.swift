@@ -16,7 +16,7 @@ struct GroupSettingView: View {
     @Environment(\.dismiss) var dismiss
     // 그룹 설정에 필요한 정보
     // 그룹 ID, 그룹 이름, 그룹장 여부 포함
-    let groupSettingData: GroupSelectingData
+    @State var groupSettingData: GroupSelectingData
     // 그룹 탈퇴 경고창 표시 여부
     @State private var showGroupLeaveAlert: Bool = false
     // 그룹 삭제 경고창 표시 여부
@@ -31,8 +31,9 @@ struct GroupSettingView: View {
                     // 사용자가 해당 그룹의 그룹장인 경우
                     if groupSettingData.isOwner {
                         // MARK: - 그룹 정보 변경
-                        Button {
-                            // 그룹 정보 변경 기능 구현
+                        NavigationLink {
+                            // 그룹 정보 변경 페이지로 이동
+                            GroupInfoModifyingView(viewModel: GroupInfoModifyingViewModel(currentGroupId: groupSettingData.id))
                         } label: {
                             HStack {
                                 Text("그룹 정보 변경")
@@ -187,6 +188,13 @@ struct GroupSettingView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // 뷰가 표시될 때마다 그룹 ID를 이용해 현재 그룹 이름을 불러와 표시
+            Task {
+                guard let groupData = await GroupManager.shared.loadGroupData(for: groupSettingData.id) else { return }
+                self.groupSettingData.name = groupData.name
+            }
+        }
     }
 }
 

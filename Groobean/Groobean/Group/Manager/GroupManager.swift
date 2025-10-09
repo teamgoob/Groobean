@@ -394,4 +394,19 @@ final class GroupManager {
             print("DEBUG: Failed to set Nickname with error \(error.localizedDescription)")
         }
     }
+    
+    // MARK: - 그룹 정보 변경
+    func updateGroupData(with newGroupData: GroupData, in groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 파이어베이스에 저장된 그룹 정보 수정
+            try db.collection("groups").document(groupId).setData(from: newGroupData, merge: true)
+            // 2. 정보를 변경한 그룹이 현재 선택한 그룹인 경우, 로컬에 저장된 현재 그룹 정보 변경
+            if self.currentGroupData?.id == groupId {
+                self.currentGroupData = newGroupData
+            }
+        } catch {
+            print("DEBUG: Failed to update Group Data with error \(error.localizedDescription)")
+        }
+    }
 }
