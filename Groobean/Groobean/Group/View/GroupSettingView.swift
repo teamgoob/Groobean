@@ -76,8 +76,9 @@ struct GroupSettingView: View {
                             .background(Constants.Colors.backgroundColor)
                         }
                         // MARK: - 멤버 관리
-                        Button {
-                            // 멤버 관리 기능 구현
+                        NavigationLink {
+                            // 멤버 관리 페이지로 이동
+                            GroupMemberManagingView(viewModel: GroupMemberManagingViewModel(groupSettingData: groupSettingData))
                         } label: {
                             HStack {
                                 Text("멤버 관리")
