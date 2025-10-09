@@ -57,7 +57,6 @@ struct NextGoalSettingView: View {
                     .overlay(RoundedRectangle(cornerRadius: 17).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
             }
-            .toastMessage(isPresented: $viewModel.updateCompeleted, message: .constant("다음 목표 수정 완료"))
             .padding(.horizontal)
             .padding(.bottom, 110)
         }
@@ -124,7 +123,7 @@ struct NextGoalSettingView: View {
             
         
         }
-
+        .toastMessage(isPresented: $viewModel.updateCompeleted, message: .constant("다음 목표 수정 완료"))
     }
 }
 //

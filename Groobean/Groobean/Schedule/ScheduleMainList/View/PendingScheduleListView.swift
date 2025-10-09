@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Combine
 
 // 조율일정 리스트 관련
 
@@ -21,10 +22,10 @@ struct PendingScheduleListView: View {
             HStack {
                 Image(systemName: "clock")
                     .font(.caption2)
-                    .foregroundColor(.black)
+                    .foregroundColor(Color(Constants.Colors.textColor))
                 Text("오늘 마감")
                     .font(.caption)
-                    .foregroundColor(Color("#FF6666"))
+                    .foregroundColor(Color(Constants.Colors.redColor))
             }
         } else {
             HStack {
@@ -37,9 +38,14 @@ struct PendingScheduleListView: View {
         }
     }
     
-    init(schedule: PendingSchedule, didVote: Bool? = nil) {
+    init(schedule: PendingScheduleModel, didVote: Bool? = nil) {
         // 뷰모델을 StateObject로 보유하여 상태를 일관되게 관리
-        _viewModel = StateObject(wrappedValue: PendingScheduleRowViewModel(schedule: schedule, didVote: didVote))
+        _viewModel = StateObject(
+            wrappedValue: PendingScheduleRowViewModel(
+                schedule: schedule,
+                didVote: didVote, repository: FirestoreScheduleVoteRepository.shared
+            )
+        )
     }
     
     var body: some View {
@@ -72,7 +78,20 @@ struct PendingScheduleListView: View {
                 .stroke(Color("#B6F89A"), lineWidth: 1)
         )
         .padding(.vertical,2)
+        // 최초 표시 시 내 투표 여부 동기화
+        .task {
+            // 뷰가 등장하면 한 번 didVote 상태를 계산/조회하여 아이콘을 보정
+            await viewModel.refreshDidVote()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .didSubmitVotes)) { notif in
+            // 알림의 scheduleId가 내 셀의 documentId와 같을 때만 강제 리프레시
+            let notifiedId = notif.userInfo?["scheduleId"] as? String
+            if notifiedId == nil || notifiedId == viewModel.schedule.documentId {
+                Task {
+                    // @MainActor 함수 호출은 런타임에서 메인 스레드로 점프하므로 별도 속성 표기 불필요
+                    await viewModel.refreshDidVote() // 항상 최신 상태로 갱신(강제 옵션 제거)
+                }
+            }
+        }
     }
 }
-
-

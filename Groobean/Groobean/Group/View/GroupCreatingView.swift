@@ -79,7 +79,12 @@ struct GroupCreatingView: View {
                     if viewModel.groupName.isEmpty {
                         // 그룹 이름 입력 토스트 메세지 출력
                         withAnimation {
-                            viewModel.showToastDisabled = true
+                            // 기존 메세지 제거
+                            viewModel.showToastDisabled = false
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                // 토스트 메세지 표시
+                                viewModel.showToastDisabled = true
+                            }
                         }
                     } else {
                         // 그룹 생성 및 해당 그룹 메인 탭 뷰로 이동

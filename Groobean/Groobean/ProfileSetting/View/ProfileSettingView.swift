@@ -142,7 +142,7 @@ struct ProfileSettingView: View {
             .toolbarBackground(.visible, for: .navigationBar)
 
             // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
-//            .groupInvitationBox()
+            .groupInvitationBox()
 
         }
         .tint(.black)
@@ -171,7 +171,8 @@ struct ProfileSettingView: View {
         case .logout:
             EmptyView()
         case .deleteAccount:
-            ProgressView()
+            DeleteAccountView()
+                .hideFloatingTabBar(forNow: false, forNext: true)
         }
     }
 }

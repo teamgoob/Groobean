@@ -19,8 +19,16 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // VM 안에 집계 상태 추가
     @Published var voteCountsByDate: [Date: SlotCountMap] = [:]
     
+    // Firestore 접근을 뷰모델에서 직접 하지 않고 저장소(Repository)로 위임
+    private let repository: ScheduleVoteRepository
+    private let scheduleId: String
+    private let groupId: String
     
-    init(schedule: PendingSchedule) {
+    
+    init(schedule: PendingScheduleModel, groupId: String, repository: ScheduleVoteRepository = FirestoreScheduleVoteRepository.shared) {
+        self.repository = repository
+        self.scheduleId = schedule.documentId
+        self.groupId = groupId
         // 시/분이 다른 동일 날짜가 여러 개 들어올 수 있어 '하루' 기준으로 통합
         let cal = Calendar.current
         let normalized = schedule.expectedDates.map { cal.startOfDay(for: $0) }
@@ -31,49 +39,18 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 집계 로딩 메서드(Repository 제거, Firestore 직접 접근)
     // - votes 컬렉션 스키마 가정:
     //   { scheduleId: String, date: Date(자정 정규화), slots: [String] /* TimeSlot.rawValue */ }
-    func loadAggregates(for schedule: PendingSchedule) async {
-        var tmp: [Date: SlotCountMap] = [:]
-        let cal = Calendar.current
-        guard let scheduleId = schedule.id else {
-            // 문서 ID가 없으면 집계를 계산할 수 없음
-            await MainActor.run { self.voteCountsByDate = [:] }
-            return
+    func loadAggregates(for schedule: PendingScheduleModel) async {
+        // 왜 바꾸나: 실제 집계 스키마는 /schedules/{scheduleId}/voteAggregates/{dayKey} 이므로,
+        // 기존의 top-level "/votes" 쿼리 방식은 0명으로 나옴.
+        // 무엇이 달라지나: Repository의 fetchAggregatedCounts를 날짜별로 호출해 정확한 맵을 생성.
+        var result: [Date: SlotCountMap] = [:]
+        for day in dates { // dates는 이미 startOfDay로 정규화됨
+            let map = await repository.fetchAggregatedCounts(groupId: groupId, scheduleId: scheduleId, date: day) // 그룹 경로 사용
+            result[day] = map
         }
 
-        for day in dates {
-            let dayKey = cal.startOfDay(for: day)
-
-            do {
-                let snap = try await Firestore.firestore()
-                    .collection("votes")
-                    .whereField("scheduleId", isEqualTo: scheduleId)
-                    .whereField("date", isEqualTo: dayKey)
-                    .getDocuments()
-
-                var counts: SlotCountMap = [:]
-                for doc in snap.documents {
-                    let data = doc.data()
-                    if let slotDicts = data["slots"] as? [[String: Int]] {
-                        for dict in slotDicts {
-                            if let h = dict["hour"], let q = dict["quarter"] {
-                                let slot = TimeSlot(hour: h, quarter: q)
-                                counts[slot, default: 0] += 1
-                            }
-                        }
-                    }
-                }
-                tmp[dayKey] = counts
-            } catch {
-                // 에러가 나더라도 다른 날짜 집계는 계속 진행
-                print("집계 조회 오류(\(dayKey)): \(error)")
-                tmp[dayKey] = [:]
-            }
-        }
-
-        // Swift 6 동시성: 메인 액터에서 상태 반영
-        let snapshot = tmp
         await MainActor.run {
-            self.voteCountsByDate = snapshot
+            self.voteCountsByDate = result
         }
     }
     
@@ -83,28 +60,22 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     
     
     // 사용자의 투표 저장 + 로컬 상태 반영 (Firestore 직접 접근)
-    func saveMyVotes(for schedule: PendingSchedule, date: Date, slots: Set<TimeSlot>) async {
+    func saveMyVotes(for schedule: PendingScheduleModel, date: Date, slots: Set<TimeSlot>) async {
         let dayKey = Calendar.current.startOfDay(for: date)
-        guard let scheduleId = schedule.id else { return }
-
-        // Firestore에 저장 (간단 버전: addDocument, 사용자 식별자/중복 방지 키는 차후 보강)
-        let data: [String: Any] = [
-            "scheduleId": scheduleId,
-            "date": dayKey,
-            "slots": slots.map { ["hour": $0.hour, "quarter": $0.quarter] },
-            "createdAt": Timestamp(date: Date())
-        ]
-
-        do {
-            try await Firestore.firestore()
-                .collection("votes")
-                .addDocument(data: data)
-            // 로컬 하이라이트 상태 반영
-            await MainActor.run {
-                self.mySelectionsByDate[dayKey] = slots
-            }
-        } catch {
-            print("투표 저장 오류: \(error)")
+        
+        
+        // 저장 책임을 저장소로 위임하여 경로/포맷/UID 일관성 확보
+        await repository.saveVotes(groupId: groupId, scheduleId: scheduleId, date: dayKey, slots: slots) // 그룹 경로 사용
+        // 로컬 하이라이트 반영 + 방금 투표한 일정만 즉시 갱신하도록 알림 전송
+        await MainActor.run {
+            // 선택 상태를 즉시 반영
+            self.mySelectionsByDate[dayKey] = slots
+            // 리스트/행이 scheduleId로 필터링하여 자기 셀만 리프레시할 수 있도록 문서 ID 포함
+            NotificationCenter.default.post(
+                name: .didSubmitVotes,
+                object: nil,
+                userInfo: ["scheduleId": schedule.documentId, "groupId": groupId]
+            )
         }
     }
     

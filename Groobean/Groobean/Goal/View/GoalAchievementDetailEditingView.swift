@@ -216,6 +216,8 @@ struct GoalAchievementDetailEditingView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.updateGoal()
+                    dismiss()
+                    updateCompletion()
                 } label: {
                     Text("저장")
                         .foregroundStyle(Constants.Colors.textColor)
