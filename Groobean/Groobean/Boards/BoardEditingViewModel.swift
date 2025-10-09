@@ -164,8 +164,7 @@ class BoardEditingViewModel: ObservableObject {
                 user: userModel,
                 commentCount: 0,
                 imageUrls: imageUrls,
-                category: selectedCategory,
-                groupId: groupId
+                category: selectedCategory
             )
             
             // Firestore에 저장
@@ -227,8 +226,7 @@ class BoardEditingViewModel: ObservableObject {
                 user: userModel,
                 commentCount: postToEdit.commentCount,
                 imageUrls: allImageUrls,
-                category: selectedCategory,
-                groupId: groupId
+                category: selectedCategory
             )
             
             // Firestore에 업데이트

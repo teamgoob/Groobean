@@ -460,7 +460,6 @@ struct BoardCommentListView: View {
             editedAt: nil,
             parentCommentID: currentReplyMode ? currentReplyToComment?.commentID : nil, // 답글인 경우 원 댓글 ID 설정
             replyCount: 0,
-            groupId: groupId,
             replyToUsername: currentReplyMode ? currentReplyToUser?.username : nil,
             replyToUserId: currentReplyMode ? currentReplyToUser?.id : nil,
             imageUrls: imageUrls.isEmpty ? nil : imageUrls

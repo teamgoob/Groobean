@@ -326,8 +326,7 @@ struct BoardDetailView: View {
                 isPrivateProfile: false,
                 isFollowedByAuthUser: false
             ),
-            category: "일반",
-            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
+            category: "일반"
         ),
         viewModel: BoardListViewModel()
     )
