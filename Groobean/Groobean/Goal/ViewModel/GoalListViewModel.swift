@@ -116,11 +116,48 @@ class GoalListViewModel {
                     goalID: goal.id,
                     progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
                 print("그룹 목표 생성 완료")
+                print("\(goal.title)에 대한 사용자 진행도 생성 완료")
                 creatingCouont += 1
             }
         }
         if creatingCouont > 0 {
             await fetchUserProgressData()
+        }
+        
+        // 그룹 관리자가 세부 목표를 업데이트(삭제)한 경우 사용자가 완료한 세부 목표 배열에서 삭제하는 과정 - 필요한 이유: 랭킹 시스템이 완료 아이템 갯수로 판단하는데 영향
+        for goal in goals {
+            for dataIndex in userData.indices {
+                if goal.id == userData[dataIndex].id {
+                    if goal.sectionItemCount == userData[dataIndex].completedItems.count {
+                        continue
+                    } else {
+                        var deletedCount = 0
+                        var tempUserProgressData = userData[dataIndex].completedItems
+                        var tempGoalItems: [String] = []
+                        
+                        for i in goal.sectionItems {
+                            for item in i.items {
+                                tempGoalItems.append(i.id)
+                            }
+                        }
+                        
+                        for i in tempUserProgressData.indices {
+                            if !tempGoalItems.contains(tempUserProgressData[i]) {
+                                tempUserProgressData.remove(at: i)
+                                deletedCount = 1
+                            }
+                        }
+                        if deletedCount > 0 {
+                            await GoalManager.shared.updateUserProgressData(groupID: selectedGroupId, userID: userID , goalID: goal.id, progressItemArray: tempUserProgressData)
+                            self.userData[dataIndex].completedItems = tempUserProgressData
+                        }
+                    }
+                    
+                } else {
+                    continue
+                }
+            }
+            
         }
     }
     
