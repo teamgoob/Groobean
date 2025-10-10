@@ -206,8 +206,7 @@ struct BoardListCellView_Previews: PreviewProvider {
                     link: nil,
                     isPrivateProfile: false,
                     isFollowedByAuthUser: false
-                ),
-                groupId: "TeamGroobean"
+                )
             ),
             isAuthor: false,
             isPostAuthor: false

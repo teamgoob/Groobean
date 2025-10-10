@@ -59,7 +59,6 @@ struct PostModel: Identifiable, Codable, Equatable {
     var category: String = "일반"
     var isPinned: Bool = false
     var isLocked: Bool = false
-    var groupId: String // 그룹 ID
 
     // Firebase 필드명 매핑을 위한 CodingKeys
     enum CodingKeys: String, CodingKey {
@@ -81,7 +80,6 @@ struct PostModel: Identifiable, Codable, Equatable {
         case category = "category"
         case isPinned = "isPinned"
         case isLocked = "isLocked"
-        case groupId = "groupId"
     }
 
 }
@@ -106,8 +104,7 @@ struct CommentModel: Identifiable, Codable, Equatable {
     var editedAt: Date?
     var parentCommentID: String? // 대댓글용
     var replyCount: Int = 0
-    var groupId: String
-    
+
     // 답글 관련 새 필드들
     var replyToUsername: String? // 답글 대상 사용자 닉네임
     var replyToUserId: String? // 답글 대상 사용자 ID
@@ -128,7 +125,6 @@ struct CommentModel: Identifiable, Codable, Equatable {
         case editedAt = "editedAt"
         case parentCommentID = "parentCommentID"
         case replyCount = "replyCount"
-        case groupId = "groupId"
         case replyToUsername = "replyToUsername"
         case replyToUserId = "replyToUserId"
         case imageUrls = "imageUrls"

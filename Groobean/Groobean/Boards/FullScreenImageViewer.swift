@@ -89,6 +89,8 @@ struct FullScreenImageViewer: View, Identifiable {
     @State private var isDownloadingForSave = false
     /// 저장 완료 메시지 표시 상태
     @State private var showingSaveMessage = false
+    /// 토스트 메시지 내용
+    @State private var toastMessage = ""
     
     init(
         imageUrls: [String], 
@@ -116,24 +118,6 @@ struct FullScreenImageViewer: View, Identifiable {
             
             // 상단 컨트롤 바
             topControlBarView
-            
-            // 저장 완료 메시지
-            if showingSaveMessage {
-                VStack {
-                    Spacer()
-                    Text("저장했습니다.")
-                        .font(.body)
-                        .fontWeight(.medium)
-                        .foregroundColor(Constants.Colors.backgroundColor)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(Constants.Colors.textColor.opacity(0.8))
-                        .cornerRadius(Constants.CornerRadius.smallButton)
-                        .transition(.opacity)
-                    Spacer()
-                        .frame(height: 150)
-                }
-            }
         }
         .statusBarHidden(false)
         .sheet(isPresented: $showingShareSheet) {
@@ -141,6 +125,7 @@ struct FullScreenImageViewer: View, Identifiable {
                 ActivityViewController(activityItems: [imageToShare])
             }
         }
+        .toastMessage(isPresented: $showingSaveMessage, message: $toastMessage) // 토스트메세지 모디파이어 적용
     }
     
     // MARK: - 이미지 콘텐츠 뷰
@@ -335,18 +320,10 @@ struct FullScreenImageViewer: View, Identifiable {
         }
     }
     
-    /// 저장 완료 메시지 표시 및 자동 숨김
+    /// 저장 완료 메시지 표시
     private func showSaveMessage() {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            showingSaveMessage = true
-        }
-        
-        // 2초 후 메시지 숨김
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                showingSaveMessage = false
-            }
-        }
+        toastMessage = "저장했습니다."
+        showingSaveMessage = true
     }
     
     /// 줌 상태 초기화

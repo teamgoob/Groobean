@@ -52,8 +52,27 @@ struct BoardDetailView: View {
                 
                 // 프로필 헤더
                 HStack(alignment: .top, spacing: 12) {
-                    CircularProfileImageView(profileImageUrl: post.user?.profileImageUrl, size: .medium)
-                    
+                    // 프로필 이미지 - 클릭 시 프로필 뷰로 이동
+                    NavigationLink(destination: {
+                        // UserModel에서 UserData로 변환
+                        let userData = UserData(
+                            id: post.user?.id ?? "",
+                            email: post.user?.email ?? "",
+                            name: post.user?.username ?? "",
+                            bio: post.user?.bio,
+                            profileImageUrl: post.user?.profileImageUrl,
+                            groupIds: post.user?.groupIds ?? [],
+                            selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId
+                        )
+
+                        // 현재 사용자인지 확인
+                        let isMyProfile: isMyProfile = (post.user?.id == AuthManager.shared.currentUser?.uid) ? .myProfile : .notMyProfile
+
+                        ProfileView(userData: .constant(userData), isMyProfile: isMyProfile)
+                    }) {
+                        CircularProfileImageView(profileImageUrl: post.user?.profileImageUrl, size: .medium)
+                    }
+
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(post.user?.username ?? "Unknown User")
@@ -61,18 +80,18 @@ struct BoardDetailView: View {
                                 .fontWeight(.bold)
                                 .foregroundColor(Constants.Colors.textColor)
                         }
-                        
+
                         HStack {
                             Text(post.timestamp.timeAgoDisplay())
                                 .font(.caption)
                                 .foregroundColor(Constants.Colors.lightGrayColor)
-                            
+
                             Text("조회 \(max(0, post.viewCount))")
                                 .font(.caption)
                                 .foregroundColor(Constants.Colors.lightGrayColor)
                         }
                     }
-                    
+
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -326,8 +345,7 @@ struct BoardDetailView: View {
                 isPrivateProfile: false,
                 isFollowedByAuthUser: false
             ),
-            category: "일반",
-            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
+            category: "일반"
         ),
         viewModel: BoardListViewModel()
     )

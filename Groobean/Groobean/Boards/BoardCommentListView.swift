@@ -65,8 +65,24 @@ struct BoardCommentListView: View {
                             deleteComment(comment)
                         },
                         onProfileImageTapped: {
-                            // 프로필 뷰로 이동 (나중에 구현)
-                            AnyView(Text("프로필 뷰"))
+                            // UserModel에서 UserData로 변환
+                            let userData = UserData(
+                                id: comment.user?.id ?? "",
+                                email: comment.user?.email ?? "",
+                                name: comment.user?.username ?? "",
+                                bio: comment.user?.bio,
+                                profileImageUrl: comment.user?.profileImageUrl,
+                                groupIds: comment.user?.groupIds ?? [],
+                                selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId
+                            )
+
+                            // 현재 사용자인지 확인
+                            let isMyProfile: isMyProfile = (comment.user?.id == AuthManager.shared.currentUser?.uid) ? .myProfile : .notMyProfile
+
+                            // ProfileView로 연결
+                            return AnyView(
+                                ProfileView(userData: .constant(userData), isMyProfile: isMyProfile)
+                            )
                         }
                     )
                 }
@@ -439,8 +455,8 @@ struct BoardCommentListView: View {
             id: currentUserId,
             email: AuthManager.shared.currentUser?.email ?? "",
             username: AuthManager.shared.currentUserData?.name ?? "Unknown User",
-            profileImageUrl: nil,
-            bio: nil,
+            profileImageUrl: AuthManager.shared.currentUserData?.profileImageUrl,
+            bio: AuthManager.shared.currentUserData?.bio,
             link: nil,
             isPrivateProfile: false,
             isFollowedByAuthUser: false
@@ -460,7 +476,6 @@ struct BoardCommentListView: View {
             editedAt: nil,
             parentCommentID: currentReplyMode ? currentReplyToComment?.commentID : nil, // 답글인 경우 원 댓글 ID 설정
             replyCount: 0,
-            groupId: groupId,
             replyToUsername: currentReplyMode ? currentReplyToUser?.username : nil,
             replyToUserId: currentReplyMode ? currentReplyToUser?.id : nil,
             imageUrls: imageUrls.isEmpty ? nil : imageUrls

@@ -34,160 +34,20 @@ struct BoardListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // 배경색
-                Constants.Colors.backgroundColor
-                    .ignoresSafeArea()
-                
-                ZStack(alignment: .top) {
-                    // 게시글 리스트 (헤더 높이 + 카테고리 필터 높이만큼 상단 패딩)
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            
-                            if viewModel.selectedCategories.isEmpty {
-                                // 카테고리가 선택되지 않았을 때 안내 메시지
-                                VStack(spacing: 16) {
-                                    Spacer()
-                                        .frame(height: 100)
+                // MARK: - Layer 1: 배경
+                backgroundLayer
 
-                                    Image(systemName: "doc.text")
-                                        .font(.system(size: 48))
-                                        .foregroundColor(Constants.Colors.lightGrayColor)
+                // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
+                contentScrollView
 
-                                    Text("카테고리가 선택되어있지 않습니다")
-                                        .font(.headline)
-                                        .fontWeight(.medium)
-                                        .foregroundColor(Constants.Colors.textColor)
+                // MARK: - Layer 3: 카테고리 필터
+                categoryFilterLayer
 
-                                    Text("글을 확인하려면 위의 카테고리 버튼을 눌러주세요")
-                                        .font(.body)
-                                        .foregroundColor(Constants.Colors.lightGrayColor)
-                                        .multilineTextAlignment(.center)
+                // MARK: - Layer 4: 헤더
+                headerLayer
 
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 32)
-                            } else if viewModel.isSearching && viewModel.posts.isEmpty {
-                                // 검색 결과가 없을 때 안내 메시지
-                                VStack(spacing: 16) {
-                                    Spacer()
-                                        .frame(height: 100)
-
-                                    Image(systemName: "magnifyingglass")
-                                        .font(.system(size: 48))
-                                        .foregroundColor(Constants.Colors.lightGrayColor)
-
-                                    Text("\(viewModel.searchOption.rawValue)에서 검색 결과가 없습니다")
-                                        .font(.headline)
-                                        .fontWeight(.medium)
-                                        .foregroundColor(Constants.Colors.textColor)
-
-                                    Text("다른 검색어나 검색 옵션을\n시도해보세요")
-                                        .font(.body)
-                                        .foregroundColor(Constants.Colors.lightGrayColor)
-                                        .multilineTextAlignment(.center)
-
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 32)
-                            } else {
-                                // 검색 결과 또는 일반 게시글 목록
-                                if viewModel.isSearching {
-                                    // 검색 결과 헤더
-                                    HStack {
-                                        Image(systemName: "magnifyingglass")
-                                            .font(.caption)
-                                            .foregroundColor(Constants.Colors.lightGrayColor)
-                                        Text("\(viewModel.searchOption.rawValue)에서 \"\(viewModel.searchText)\" 검색 (\(viewModel.posts.count)건)")
-                                            .font(.caption)
-                                            .foregroundColor(Constants.Colors.lightGrayColor)
-                                        Spacer()
-                                    }
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 8)
-                                    .background(Constants.Colors.lightGrayColor.opacity(0.1))
-                                }
-
-                                ForEach(Array(viewModel.posts.enumerated()), id: \.element.postID) { index, post in
-                                    NavigationLink(destination: BoardDetailView(post: post, viewModel: viewModel)) {
-                                        PostListCellView(post: post, viewModel: viewModel)
-                                            .padding(.horizontal, 16)
-                                            .padding(.top, 12)
-                                            .padding(.bottom, 12)
-                                            .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(PlainButtonStyle())
-                                    Divider()
-                                        .padding(.horizontal, 16)
-                                        .background(Constants.Colors.lightGrayColor.opacity(0.1))
-                                }
-                            }
-                        }
-                        .padding(.bottom, 100)
-                    }
-                    .safeAreaInset(edge: .top) {
-                        Color.clear
-                            .frame(height: headerHeight + categoryFilterHeight)
-                    }
-                }
-
-                // 카테고리 필터 (초록색 헤더 아래, 리스트뷰 위)
-                VStack {
-                    Spacer()
-                        .frame(height: headerHeight)
-
-                    ZStack {
-                        Constants.Colors.backgroundColor
-                            .shadow(color: Constants.Colors.lightGrayColor.opacity(0.08), radius: 1, x: 0, y: 1)
-                        categoryFilterView
-                            .padding(.horizontal, 16)
-                    }
-                    .frame(height: categoryFilterHeight)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(Constants.Colors.lightGrayColor.opacity(0.15))
-                            .frame(height: 0.5)
-                    }
-
-                    Spacer()
-                }
-                .ignoresSafeArea(edges: .top)
-
-                // 상단 초록색 헤더 영역 (최상단)
-                VStack {
-                    ZStack {
-                        Constants.Colors.primaryColor
-                        headerView
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: headerHeight)
-                    .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                    .ignoresSafeArea(edges: .top)
-
-                    Spacer()
-                }
-
-                // 플로팅 액션 버튼
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
-                            viewModel.addNewPost(newPost)
-                        })) {
-                            Image(systemName: "plus")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-                                .foregroundColor(Constants.Colors.backgroundColor)
-                                .frame(width: 56, height: 56)
-                                .background(Constants.Colors.primaryColor)
-                                .clipShape(Circle())
-                                .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
-                        }
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 150) // 플로팅 탭바 위에 위치
-                    }
-                }
+                // MARK: - Layer 5: 플로팅 액션 버튼
+                floatingActionButton
             }
         }
         .customBackButton()
@@ -199,6 +59,193 @@ struct BoardListView: View {
         .refreshable {
             viewModel.refreshPosts()
         }
+    }
+
+    // MARK: - Layer 1: 배경
+    private var backgroundLayer: some View {
+        Constants.Colors.backgroundColor
+            .ignoresSafeArea()
+    }
+
+    // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
+    private var contentScrollView: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                if viewModel.selectedCategories.isEmpty {
+                    emptyStateView
+                } else if viewModel.isSearching && viewModel.posts.isEmpty {
+                    emptySearchResultView
+                } else {
+                    postListContent
+                }
+            }
+            .padding(.bottom, 100)
+        }
+        .safeAreaInset(edge: .top) {
+            Color.clear
+                .frame(height: headerHeight + categoryFilterHeight)
+        }
+    }
+
+    // MARK: - Layer 3: 카테고리 필터
+    private var categoryFilterLayer: some View {
+        VStack(spacing: 0) {
+            Spacer()
+                .frame(height: headerHeight)
+
+            ZStack {
+                Constants.Colors.backgroundColor
+                    .shadow(color: Constants.Colors.lightGrayColor.opacity(0.08), radius: 1, x: 0, y: 1)
+
+                categoryFilterView
+                    .padding(.horizontal, 16)
+            }
+            .frame(height: categoryFilterHeight)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Constants.Colors.lightGrayColor.opacity(0.15))
+                    .frame(height: 0.5)
+            }
+
+            Spacer()
+        }
+        .ignoresSafeArea(edges: .top)
+    }
+
+    // MARK: - Layer 4: 헤더
+    private var headerLayer: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Constants.Colors.primaryColor
+                headerView
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: headerHeight)
+            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+            .ignoresSafeArea(edges: .top)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - Layer 5: 플로팅 액션 버튼
+    private var floatingActionButton: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
+                    viewModel.addNewPost(newPost)
+                })) {
+                    Image(systemName: "plus")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(Constants.Colors.backgroundColor)
+                        .frame(width: 56, height: 56)
+                        .background(Constants.Colors.primaryColor)
+                        .clipShape(Circle())
+                        .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
+                }
+                .padding(.trailing, 20)
+                .padding(.bottom, 150)
+            }
+        }
+    }
+
+    // MARK: - 컨텐츠 뷰들
+    private var emptyStateView: some View {
+        VStack(spacing: 16) {
+            Spacer()
+                .frame(height: 100)
+
+            Image(systemName: "doc.text")
+                .font(.system(size: 48))
+                .foregroundColor(Constants.Colors.lightGrayColor)
+
+            Text("카테고리가 선택되어있지 않습니다")
+                .font(.headline)
+                .fontWeight(.medium)
+                .foregroundColor(Constants.Colors.textColor)
+
+            Text("글을 확인하려면 위의 카테고리 버튼을 눌러주세요")
+                .font(.body)
+                .foregroundColor(Constants.Colors.lightGrayColor)
+                .multilineTextAlignment(.center)
+
+            Spacer()
+        }
+        .padding(.horizontal, 32)
+    }
+
+    private var emptySearchResultView: some View {
+        VStack(spacing: 16) {
+            Spacer()
+                .frame(height: 100)
+
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 48))
+                .foregroundColor(Constants.Colors.lightGrayColor)
+
+            Text("\(viewModel.searchOption.rawValue)에서 검색 결과가 없습니다")
+                .font(.headline)
+                .fontWeight(.medium)
+                .foregroundColor(Constants.Colors.textColor)
+
+            Text("다른 검색어나 검색 옵션을\n시도해보세요")
+                .font(.body)
+                .foregroundColor(Constants.Colors.lightGrayColor)
+                .multilineTextAlignment(.center)
+
+            Spacer()
+        }
+        .padding(.horizontal, 32)
+    }
+
+    private var postListContent: some View {
+        Group {
+            if viewModel.isSearching {
+                searchResultHeader
+            }
+
+            ForEach(Array(viewModel.posts.enumerated()), id: \.element.postID) { index, post in
+                if index == 0 {
+                    Divider()
+                        .padding(.horizontal, 16)
+                        .background(Constants.Colors.lightGrayColor.opacity(0.1))
+                }
+
+                NavigationLink(destination: BoardDetailView(post: post, viewModel: viewModel)) {
+                    PostListCellView(post: post, viewModel: viewModel)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 12)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+
+                Divider()
+                    .padding(.horizontal, 16)
+                    .background(Constants.Colors.lightGrayColor.opacity(0.1))
+            }
+        }
+    }
+
+    private var searchResultHeader: some View {
+        HStack {
+            Image(systemName: "magnifyingglass")
+                .font(.caption)
+                .foregroundColor(Constants.Colors.lightGrayColor)
+
+            Text("\(viewModel.searchOption.rawValue)에서 \"\(viewModel.searchText)\" 검색 (\(viewModel.posts.count)건)")
+                .font(.caption)
+                .foregroundColor(Constants.Colors.lightGrayColor)
+
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Constants.Colors.lightGrayColor.opacity(0.1))
     }
     
     // MARK: - 카테고리 필터 뷰
@@ -217,7 +264,7 @@ struct BoardListView: View {
                     }
                     .foregroundColor(Constants.Colors.textColor)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                     .background(
                         viewModel.isCategorySelected(category) ? 
                         (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
