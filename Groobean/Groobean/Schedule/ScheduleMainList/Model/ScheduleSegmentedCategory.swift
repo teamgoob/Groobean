@@ -1,5 +1,5 @@
 //
-//  ScheduleCategory.swift
+//  ScheduleSegmentedCategory.swift
 //  Groobean
 //
 //  Created by 김가은 on 8/8/25.
@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ScheduleCategory: String, CaseIterable, Identifiable, Codable {
+enum ScheduleSegmentedCategory: String, CaseIterable, Identifiable, Codable {
     case pending
     case confirmed
     

@@ -10,17 +10,22 @@ import SwiftUI
 // MARK: - View
 struct ScheduleVotingResultView: View {
     // 외부에서 조율일정(PendingSchedule) 인스턴스를 받아와야 함
-    private let schedule: PendingSchedule
+    private let schedule: PendingScheduleModel
     @StateObject private var vm: ScheduleVotingResultViewModel
     
     // 선택된 날짜 (칩을 누르면 해당 날짜의 24시간 리스트를 바로 아래에 표시)
     @State private var selected: Date?
     // 한국어: 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
+    
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
-    init(schedule: PendingSchedule) {
+    init(schedule: PendingScheduleModel) {
         self.schedule = schedule
-        _vm = StateObject(wrappedValue: ScheduleVotingResultViewModel(schedule: schedule))
+        // 선택된 그룹 ID를 ViewModel에 주입하여 그룹별 경로(/groups/{groupId}/…)로 접근
+        _vm = StateObject(wrappedValue: ScheduleVotingResultViewModel(
+            schedule: schedule,
+            groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? ""   // 빈 값일 경우 상위에서 진입 차단 권장
+        ))
     }
     
     var body: some View {
@@ -65,7 +70,7 @@ struct ScheduleVotingResultView: View {
                         InlineTimeList(
                             date: selected,
                             counts: vm.voteCountsByDate[selected] ?? [:],
-                            mySelection: vm.mySelectionsByDate[selected] ?? []
+                            mySelection: Set(vm.mySelectionsByDate[selected] ?? [])
                         ) // 날짜가 바뀔 때 인스턴스를 재생성하여 스크롤/상태를 초기화
                         .id(selected)     // ← 추가
                         .padding(.top, 4)
@@ -96,37 +101,14 @@ struct ScheduleVotingResultView: View {
                 if let first = newValue.first { selected = first }
             }
             .sheet(isPresented: $isPresentingVotePicker) {
-                // 선택한 일정에 대한 하프 모달(시트) 표시
-                NavigationStack {
-                    // 네비게이션 스택으로 감싸 툴바(확인 버튼)와 타이틀 노출
-                    ScheduleVotingView(schedule: schedule, selectedDate: selected,onConfirm: { slots in
-                        Task {
-                            guard let day = selected else { return }
-                            let dayKey = Calendar.current.startOfDay(for: day)
-                            
-                            
-                            // 1) 저장 + 로컬 하이라이트 반영 (VM에 집중)
-                            await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
-                            
-                            // 2) 집계 재조회
-                            await vm.loadAggregates(for: schedule)
-                            
-                            // 3) 시트 닫기
-                            await MainActor.run { isPresentingVotePicker = false }
-                        }
-                        // 시트 닫기
-                        isPresentingVotePicker = false
-                        Task { await vm.loadAggregates(for: schedule) }   // ← 내 투표 반영된 최신 집계 재조회
-                    })
-                    .navigationTitle("투표")
-                    .navigationBarTitleDisplayMode(.inline)
-                }
-                // 시트 높이: 중간/큰 두 단계 제공(기본은 중간)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible) // 드래그 인디케이터 노출
+                VoteSheet(
+                    schedule: schedule,
+                    selected: selected,
+                    vm: vm,
+                    isPresenting: $isPresentingVotePicker
+                )
             }
             .toolbar(.hidden, for: .tabBar)
-            .hideFloatingTabBar(forNow: false , forNext: true)
             .customBackButton(title: "조율일정", color: Constants.Colors.primaryColor)
             //스와이프-뒤로 제스처 활성화
             .background(EnableSwipeBack())
@@ -134,8 +116,60 @@ struct ScheduleVotingResultView: View {
                 Color(Constants.Colors.tintColor)
             )
             .toolbarBackground(.visible, for: .navigationBar)
+//            .hideFloatingTabBar(forNow: false , forNext: true)
+            //탭바 숨김
+            .hideFloatingTabBarStacked()
+
         }
     }
+
+
+// MARK: - 투표 픽커 시트 (타입체커 부담 완화용으로 분리)
+private struct VoteSheet: View {
+    let schedule: PendingScheduleModel
+    let selected: Date?
+    @ObservedObject var vm: ScheduleVotingResultViewModel
+    @Binding var isPresenting: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScheduleVotingView(
+                schedule: schedule,
+                selectedDate: selected
+            ) { (slots: Set<TimeSlot>) in
+                // 한국어: 확인 버튼 탭 시 처리 (분기/await를 함수처럼 나눠 타입체커 부담 경감)
+                _ = Task {
+                    guard let day = selected else { return }
+                    let dayKey = Calendar.current.startOfDay(for: day)
+
+                    //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
+                    await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
+
+                    // 그룹별로 집계/리스트를 갱신하기 위해 groupId를 함께 전달
+                    NotificationCenter.default.post(
+                        name: .didSubmitVotes,
+                        object: nil,
+                        userInfo: [
+                            "scheduleId": schedule.documentId,
+                            "groupId": AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 그룹 식별자도 함께 전송
+                        ]
+                    )
+
+                    // 3) 집계 재조회
+                    await vm.loadAggregates(for: schedule)
+
+                    // 4) 시트 닫기
+                    await MainActor.run { isPresenting = false }
+                }
+            }
+            .navigationTitle("투표")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        // 한국어: 시트 크기/드래그 인디케이터 설정
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+}
 
 // MARK: - 플로팅 "투표하기" 버튼
 struct FloatingVoteButton: View {

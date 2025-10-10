@@ -8,17 +8,28 @@
 import Foundation
 import Combine
 
+// MARK: - 검색 옵션 열거형
+/**
+ * 게시글 검색 시 검색 범위를 지정하는 옵션
+ */
+enum SearchOption: String, CaseIterable {
+    case title = "제목"
+    case titleAndContent = "제목+내용"
+    case content = "내용"
+}
+
 // MARK: - 게시판 리스트 뷰모델
 /**
  * BoardListView의 데이터와 비즈니스 로직을 관리하는 ViewModel
- * 
+ *
  * 주요 책임:
  * - 게시글 목록 데이터 관리 및 상태 추적
  * - 카테고리별 게시글 필터링 로직
+ * - 검색 기능 및 검색 옵션 관리
  * - BoardManager와의 통신을 통한 데이터 CRUD
  * - UI 상태 (로딩, 에러) 관리
  * - 게시글 좋아요, 댓글 등 상호작용 처리
- * 
+ *
  * @MainActor 적용으로 UI 업데이트를 메인 스레드에서 안전하게 처리
  */
 @MainActor
@@ -40,7 +51,18 @@ class BoardListViewModel: ObservableObject {
     /// 사용자가 선택한 카테고리들 (다중 선택 지원)
     /// 기본값: "일반", "공지사항" 카테고리가 선택된 상태로 시작
     @Published var selectedCategories: Set<String> = ["일반", "공지사항"]
-    
+
+    /// 검색어 입력 텍스트
+    @Published var searchText: String = ""
+
+    /// 검색 옵션 (제목, 제목+내용, 내용)
+    @Published var searchOption: SearchOption = .titleAndContent
+
+    /// 검색 중인지 여부
+    var isSearching: Bool {
+        return !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     // MARK: - Private Properties
     
     /// 현재 조회 중인 그룹 ID (게시글이 속한 그룹)
@@ -61,6 +83,7 @@ class BoardListViewModel: ObservableObject {
         self.groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         loadPostsByCategories()
         setupGroupChangeObserver()
+        setupSearchDebounce()
     }
 
     /**
@@ -85,6 +108,38 @@ class BoardListViewModel: ObservableObject {
         let newGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? "TeamGroobean"
         if newGroupId != groupId {
             groupId = newGroupId
+            loadPostsByCategories()
+        }
+    }
+
+    /**
+     * 검색어 입력 시 디바운스 설정 (0.3초 딜레이)
+     * 사용자가 타이핑을 멈춘 후 0.3초 뒤에 검색 실행
+     */
+    private func setupSearchDebounce() {
+        $searchText
+            .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.performSearch()
+            }
+            .store(in: &cancellables)
+
+        // 검색 옵션 변경 시에도 즉시 재검색
+        $searchOption
+            .sink { [weak self] _ in
+                self?.performSearch()
+            }
+            .store(in: &cancellables)
+    }
+
+    /**
+     * 검색 실행 메서드
+     * 검색어가 있으면 검색, 없으면 카테고리별 게시글 로드
+     */
+    private func performSearch() {
+        if isSearching {
+            searchPosts()
+        } else {
             loadPostsByCategories()
         }
     }
@@ -284,6 +339,41 @@ class BoardListViewModel: ObservableObject {
     // MARK: - Check if category is selected
     func isCategorySelected(_ category: String) -> Bool {
         return selectedCategories.contains(category)
+    }
+
+    // MARK: - Search Posts
+    /**
+     * 선택된 검색 옵션과 검색어로 게시글 검색
+     * 카테고리 필터와 결합하여 검색 범위 제한
+     */
+    func searchPosts() {
+        isLoading = true
+
+        Task {
+            let result = await BoardManager.shared.searchPosts(
+                groupId: groupId,
+                keyword: searchText,
+                option: searchOption,
+                categories: Array(selectedCategories)
+            )
+
+            await MainActor.run {
+                switch result {
+                case .success(let fetchedPosts):
+                    self.posts = fetchedPosts
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+                self.isLoading = false
+            }
+        }
+    }
+
+    /**
+     * 검색어 초기화
+     */
+    func clearSearch() {
+        searchText = ""
     }
 
     // MARK: - Sort Posts by Category Helper

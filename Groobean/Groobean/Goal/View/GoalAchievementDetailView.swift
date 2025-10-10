@@ -15,7 +15,6 @@ struct GoalAchievementDetailView: View {
     var updateGoalData: () -> Void
     
     var body: some View {
-//        VStack {
         ScrollView {
             LazyVStack {
                 ForEach(viewModel.goal.sectionItems) { section in
@@ -32,7 +31,6 @@ struct GoalAchievementDetailView: View {
                                 Button {
                                     viewModel.toggleItemCompletion(itemId: item.id)
                                 } label: {
-//                                    HStack(spacing:1) {
                                     if viewModel.userProgressData.completedItems.contains(item.id) {
                                         Image(systemName: "checkmark.circle.fill")
                                             .resizable()
@@ -53,8 +51,6 @@ struct GoalAchievementDetailView: View {
                                         Image(systemName: "flag.fill")
                                             .foregroundStyle(.red)
                                     }
-//                                    }
-//                                    .padding(.vertical, 5)
                                 }
                             }
                             .padding(.vertical, 5)
@@ -71,7 +67,7 @@ struct GoalAchievementDetailView: View {
                 .padding(.horizontal)
             }
         .padding(.bottom, 110)
-        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
+//        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
         }
         .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
@@ -217,7 +213,7 @@ struct GoalAchievementDetailView: View {
                     }
             }
         }
-        
+        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
     }
 }
 

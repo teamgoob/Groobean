@@ -119,34 +119,39 @@ struct ProfileView: View {
                         .padding(.bottom, 20)
                     }
                     VStack(spacing: 40) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(viewModel.checkisMyProfile() ? "닉네임 변경" : "닉네임")
-                                .font(.system(size: 15))
-                                .foregroundStyle(Constants.Colors.lightGrayColor)
-                            HStack {
-                                TextField(viewModel.checkisMyProfile() ? "변경할 닉네임을 입력해주세요." : "비어있습니다.", text: $viewModel.newNickName)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 30)
-                                    .padding(5)
-                                    .padding(.horizontal, 5)
-                                    .disabled(viewModel.checkisMyProfile() ? false : true)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
-                                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
-                                    )
-                                    .onChange(of: viewModel.newNickName) {
-                                        // 완성된 문자열 기준으로 글자 수 제한 (유니코드 그래프 클러스터 단위)
-                                        let limited = String(viewModel.newNickName.prefix(6)) //6글자 제한
-                                        if viewModel.newNickName != limited {
-                                            viewModel.newNickName = limited
+                        if viewModel.isMyProfile == .notMyProfile {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("닉네임")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Constants.Colors.lightGrayColor)
+                                    .background(Constants.Colors.backgroundColor)
+                                HStack {
+                                    TextField(viewModel.checkisMyProfile() ? "변경할 닉네임을 입력해주세요." : "비어있습니다.", text: $viewModel.newNickName)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 30)
+                                        .padding(5)
+                                        .padding(.horizontal, 5)
+                                        .disabled(viewModel.checkisMyProfile() ? false : true)
+                                        .background(Constants.Colors.backgroundColor)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                                                .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
+                                        )
+                                        .onChange(of: viewModel.newNickName) {
+                                            // 완성된 문자열 기준으로 글자 수 제한 (유니코드 그래프 클러스터 단위)
+                                            let limited = String(viewModel.newNickName.prefix(6)) //6글자 제한
+                                            if viewModel.newNickName != limited {
+                                                viewModel.newNickName = limited
+                                            }
                                         }
-                                    }
+                                }
                             }
                         }
                         VStack(alignment: .leading, spacing: 5) {
                             Text(viewModel.checkisMyProfile() ? "소개글 변경" : "소개글")
                                 .font(.system(size: 15))
                                 .foregroundStyle(Color(uiColor: .systemGray))
+                                .background(Constants.Colors.backgroundColor)
                             HStack {
                                 if  viewModel.isMyProfile == .notMyProfile {
                                     Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
@@ -154,6 +159,7 @@ struct ProfileView: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(maxHeight: .infinity)
                                         .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
+                                        .background(Constants.Colors.backgroundColor)
                                         .padding(10)
                                         .padding(.horizontal, 5)
                                         .overlay(
@@ -178,16 +184,19 @@ struct ProfileView: View {
                         }
                         
                     }
+                    .background(Constants.Colors.backgroundColor)
                     .padding(.horizontal, 20)
                     
                     
                     Spacer()
                 }
+                .background(Constants.Colors.backgroundColor)
+                .frame(maxHeight: .infinity)
                 .padding(.bottom, 110)
-                .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
                     viewModel.changeSelectedGroup()
                 }
+                .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
             }
             .navigationBarBackButtonHidden()
             .toolbar {
@@ -229,6 +238,7 @@ struct ProfileView: View {
                                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                                             withAnimation(.default){
                                                 showWaitingView = false
+                                                viewModel.updateComplete = true
                                             }
                                         }
                                     }
@@ -241,23 +251,23 @@ struct ProfileView: View {
                     }
                 }
             }
-            
-            if showWaitingView {
+            .fullScreenCover(isPresented: $showWaitingView) {
                 VStack {
+                    Spacer()
+                    Image("kongdol")
+                        .resizable()
+                        .frame(width: 140, height: 140)
                     ProgressView()
-                        .scaleEffect(2)
                     Text("업데이트 중...")
                         .padding()
                         .font(.caption)
                         .foregroundColor(.gray)
+                    Spacer()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Constants.Colors.lightGrayColor.opacity(0.8))
             }
         }
         .background(EnableSwipeBack())
         .hideKeyboardOnTap()
-        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
     }
     
 }

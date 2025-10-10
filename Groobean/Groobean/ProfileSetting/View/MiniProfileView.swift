@@ -37,10 +37,16 @@ struct MiniProfileView: View {
                         VStack(alignment: .leading) {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let userData {
+                                    Text(userData.email) // 메일
+                                            .foregroundStyle(Constants.Colors.lightGrayColor)
+                                            .lineLimit(1)
+                                                    .truncationMode(.tail)
                                     Text(userData.name) // 이름
                                             .font(.title3)
                                             .fontWeight(.bold)
                                             .foregroundStyle(Constants.Colors.textColor)
+                                            .lineLimit(1)
+                                                    .truncationMode(.tail)
                                 } else {
                                     Text("사용자 정보를 불러올 수 없습니다.")
                                         .font(.subheadline)
@@ -53,22 +59,15 @@ struct MiniProfileView: View {
 //                            .padding(.bottom)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        
-                        // MARK: - 그룹 버튼
-                        NavigationLink {
-                            GroupListView(userData: $userData)
-                        } label: {
-                            VStack(spacing: 2) {
-                                Text(userData?.groupIds.count.description ?? "0")
-                                    .font(.headline)
-                                    .foregroundColor(.gray)
-                                Text("그룹")
-                                    .font(.caption)
-                                    .foregroundColor(Constants.Colors.textColor)
-                            }
-                            .frame(width: 30, height: 40)
-                            
+                        VStack(spacing: 2) {
+                            Text(userData?.groupIds.count.description ?? "0")
+                                .font(.headline)
+                                .foregroundColor(.gray)
+                            Text("그룹")
+                                .font(.caption)
+                                .foregroundColor(Constants.Colors.textColor)
                         }
+                        .frame(width: 30, height: 40)
                         .padding(.horizontal, 20)
                         
                         
