@@ -171,15 +171,51 @@ class BoardManager {
             for document in documents {
                 do {
                     var post = try document.data(as: PostModel.self)
-                    
-                    // 현재 사용자의 좋아요 상태 초기화
-                    if let userId = currentUserId {
-                        post.isLikedByAuthUser = post.likedByUsers.contains(userId)
-                    } else {
-                        post.isLikedByAuthUser = false
+
+                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                    var updatedUser: UserModel? = post.user
+                    if let userDoc = try? await Firestore.firestore()
+                        .collection("users")
+                        .document(post.ownerUid)
+                        .getDocument(),
+                       let userData = try? userDoc.data(as: UserData.self) {
+                        // UserData를 UserModel로 변환
+                        updatedUser = UserModel(
+                            id: userData.id,
+                            email: userData.email,
+                            username: userData.name,
+                            profileImageUrl: userData.profileImageUrl,
+                            bio: userData.bio,
+                            link: nil,
+                            isPrivateProfile: false,
+                            isFollowedByAuthUser: false,
+                            groupIds: userData.groupIds
+                        )
                     }
-                    
-                    posts.append(post)
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    var isLiked = false
+                    if let userId = currentUserId {
+                        isLiked = post.likedByUsers.contains(userId)
+                    }
+
+                    // 업데이트된 정보로 새 PostModel 생성
+                    let updatedPost = PostModel(
+                        postID: post.postID,
+                        ownerUid: post.ownerUid,
+                        title: post.title,
+                        caption: post.caption,
+                        timestamp: post.timestamp,
+                        likes: post.likes,
+                        isLikedByAuthUser: isLiked,
+                        likedByUsers: post.likedByUsers,
+                        user: updatedUser,
+                        commentCount: post.commentCount,
+                        imageUrls: post.imageUrls,
+                        category: post.category
+                    )
+
+                    posts.append(updatedPost)
                 } catch {
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
                     continue
@@ -343,15 +379,55 @@ class BoardManager {
             for document in documents {
                 do {
                     var comment = try document.data(as: CommentModel.self)
-                    
-                    // 현재 사용자의 좋아요 상태 초기화
-                    if let userId = currentUserId {
-                        comment.isLikedByAuthUser = comment.likedByUsers.contains(userId)
-                    } else {
-                        comment.isLikedByAuthUser = false
+
+                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                    var updatedUser: UserModel? = comment.user
+                    if let userDoc = try? await Firestore.firestore()
+                        .collection("users")
+                        .document(comment.ownerUid)
+                        .getDocument(),
+                       let userData = try? userDoc.data(as: UserData.self) {
+                        // UserData를 UserModel로 변환
+                        updatedUser = UserModel(
+                            id: userData.id,
+                            email: userData.email,
+                            username: userData.name,
+                            profileImageUrl: userData.profileImageUrl,
+                            bio: userData.bio,
+                            link: nil,
+                            isPrivateProfile: false,
+                            isFollowedByAuthUser: false,
+                            groupIds: userData.groupIds
+                        )
                     }
-                    
-                    comments.append(comment)
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    var isLiked = false
+                    if let userId = currentUserId {
+                        isLiked = comment.likedByUsers.contains(userId)
+                    }
+
+                    // 업데이트된 정보로 새 CommentModel 생성
+                    let updatedComment = CommentModel(
+                        commentID: comment.commentID,
+                        postID: comment.postID,
+                        ownerUid: comment.ownerUid,
+                        content: comment.content,
+                        timestamp: comment.timestamp,
+                        likes: comment.likes,
+                        isLikedByAuthUser: isLiked,
+                        likedByUsers: comment.likedByUsers,
+                        user: updatedUser,
+                        isEdited: comment.isEdited,
+                        editedAt: comment.editedAt,
+                        parentCommentID: comment.parentCommentID,
+                        replyCount: comment.replyCount,
+                        replyToUsername: comment.replyToUsername,
+                        replyToUserId: comment.replyToUserId,
+                        imageUrls: comment.imageUrls
+                    )
+
+                    comments.append(updatedComment)
                 } catch {
                     // 개별 댓글 디코딩 실패는 전체 실패로 처리하지 않고 해당 댓글만 건너뜀
                     continue
@@ -555,17 +631,52 @@ class BoardManager {
             for document in documents {
                 do {
                     var post = try document.data(as: PostModel.self)
-                    
-                    // 현재 사용자의 좋아요 상태 초기화
-                    if let userId = currentUserId {
-                        post.isLikedByAuthUser = post.likedByUsers.contains(userId)
-                    } else {
-                        post.isLikedByAuthUser = false
+
+                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                    var updatedUser: UserModel? = post.user
+                    if let userDoc = try? await Firestore.firestore()
+                        .collection("users")
+                        .document(post.ownerUid)
+                        .getDocument(),
+                       let userData = try? userDoc.data(as: UserData.self) {
+                        // UserData를 UserModel로 변환
+                        updatedUser = UserModel(
+                            id: userData.id,
+                            email: userData.email,
+                            username: userData.name,
+                            profileImageUrl: userData.profileImageUrl,
+                            bio: userData.bio,
+                            link: nil,
+                            isPrivateProfile: false,
+                            isFollowedByAuthUser: false,
+                            groupIds: userData.groupIds
+                        )
                     }
-                    
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    var isLiked = false
+                    if let userId = currentUserId {
+                        isLiked = post.likedByUsers.contains(userId)
+                    }
+
                     // 클라이언트에서 카테고리 필터링
                     if post.category == category {
-                        posts.append(post)
+                        // 업데이트된 정보로 새 PostModel 생성
+                        let updatedPost = PostModel(
+                            postID: post.postID,
+                            ownerUid: post.ownerUid,
+                            title: post.title,
+                            caption: post.caption,
+                            timestamp: post.timestamp,
+                            likes: post.likes,
+                            isLikedByAuthUser: isLiked,
+                            likedByUsers: post.likedByUsers,
+                            user: updatedUser,
+                            commentCount: post.commentCount,
+                            imageUrls: post.imageUrls,
+                            category: post.category
+                        )
+                        posts.append(updatedPost)
                     }
                 } catch {
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
@@ -617,13 +728,6 @@ class BoardManager {
                 do {
                     var post = try document.data(as: PostModel.self)
 
-                    // 현재 사용자의 좋아요 상태 초기화
-                    if let userId = currentUserId {
-                        post.isLikedByAuthUser = post.likedByUsers.contains(userId)
-                    } else {
-                        post.isLikedByAuthUser = false
-                    }
-
                     // 카테고리 필터링
                     guard categories.contains(post.category) else {
                         continue
@@ -642,9 +746,53 @@ class BoardManager {
                         shouldInclude = post.caption.lowercased().contains(lowercasedKeyword)
                     }
 
-                    if shouldInclude {
-                        posts.append(post)
+                    if !shouldInclude {
+                        continue
                     }
+
+                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                    var updatedUser: UserModel? = post.user
+                    if let userDoc = try? await Firestore.firestore()
+                        .collection("users")
+                        .document(post.ownerUid)
+                        .getDocument(),
+                       let userData = try? userDoc.data(as: UserData.self) {
+                        // UserData를 UserModel로 변환
+                        updatedUser = UserModel(
+                            id: userData.id,
+                            email: userData.email,
+                            username: userData.name,
+                            profileImageUrl: userData.profileImageUrl,
+                            bio: userData.bio,
+                            link: nil,
+                            isPrivateProfile: false,
+                            isFollowedByAuthUser: false,
+                            groupIds: userData.groupIds
+                        )
+                    }
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    var isLiked = false
+                    if let userId = currentUserId {
+                        isLiked = post.likedByUsers.contains(userId)
+                    }
+
+                    // 업데이트된 정보로 새 PostModel 생성
+                    let updatedPost = PostModel(
+                        postID: post.postID,
+                        ownerUid: post.ownerUid,
+                        title: post.title,
+                        caption: post.caption,
+                        timestamp: post.timestamp,
+                        likes: post.likes,
+                        isLikedByAuthUser: isLiked,
+                        likedByUsers: post.likedByUsers,
+                        user: updatedUser,
+                        commentCount: post.commentCount,
+                        imageUrls: post.imageUrls,
+                        category: post.category
+                    )
+                    posts.append(updatedPost)
                 } catch {
                     continue
                 }
@@ -678,18 +826,55 @@ class BoardManager {
             for document in documents {
                 do {
                     var post = try document.data(as: PostModel.self)
-                    
-                    // 현재 사용자의 좋아요 상태 초기화
-                    if let userId = currentUserId {
-                        post.isLikedByAuthUser = post.likedByUsers.contains(userId)
-                    } else {
-                        post.isLikedByAuthUser = false
-                    }
-                    
+
                     // 클라이언트에서 다중 카테고리 필터링
-                    if categories.contains(post.category) {
-                        posts.append(post)
+                    if !categories.contains(post.category) {
+                        continue
                     }
+
+                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                    var updatedUser: UserModel? = post.user
+                    if let userDoc = try? await Firestore.firestore()
+                        .collection("users")
+                        .document(post.ownerUid)
+                        .getDocument(),
+                       let userData = try? userDoc.data(as: UserData.self) {
+                        // UserData를 UserModel로 변환
+                        updatedUser = UserModel(
+                            id: userData.id,
+                            email: userData.email,
+                            username: userData.name,
+                            profileImageUrl: userData.profileImageUrl,
+                            bio: userData.bio,
+                            link: nil,
+                            isPrivateProfile: false,
+                            isFollowedByAuthUser: false,
+                            groupIds: userData.groupIds
+                        )
+                    }
+
+                    // 현재 사용자의 좋아요 상태 초기화
+                    var isLiked = false
+                    if let userId = currentUserId {
+                        isLiked = post.likedByUsers.contains(userId)
+                    }
+
+                    // 업데이트된 정보로 새 PostModel 생성
+                    let updatedPost = PostModel(
+                        postID: post.postID,
+                        ownerUid: post.ownerUid,
+                        title: post.title,
+                        caption: post.caption,
+                        timestamp: post.timestamp,
+                        likes: post.likes,
+                        isLikedByAuthUser: isLiked,
+                        likedByUsers: post.likedByUsers,
+                        user: updatedUser,
+                        commentCount: post.commentCount,
+                        imageUrls: post.imageUrls,
+                        category: post.category
+                    )
+                    posts.append(updatedPost)
                 } catch {
                     // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
                     continue
