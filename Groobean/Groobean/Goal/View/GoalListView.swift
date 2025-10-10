@@ -69,6 +69,7 @@ struct GoalListView: View {
                     }
                     .padding(.top, 20)
                     .padding(.bottom, 110)
+                    .padding(.horizontal)
                 }
                 .scrollIndicators(.hidden)
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
