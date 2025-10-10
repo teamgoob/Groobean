@@ -136,7 +136,7 @@ class GoalListViewModel {
                         
                         for i in goal.sectionItems {
                             for item in i.items {
-                                tempGoalItems.append(i.id)
+                                tempGoalItems.append(item.id)
                             }
                         }
                         
