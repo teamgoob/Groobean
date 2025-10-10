@@ -34,9 +34,11 @@ struct MainTabView: View {
 //                            .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                     }
                 case 3:
-                    ScheduleListView() // 일정
-                        .environmentObject(listVM)
-//                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    GroupSelectingMenuView {
+                        ScheduleListView() // 일정
+                            .environmentObject(listVM)
+                        //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                    }
                 case 4:
                     GroupSelectingMenuView {
                         ProfileSettingView() // 프로필
