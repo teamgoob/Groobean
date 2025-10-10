@@ -73,7 +73,7 @@ struct ScheduleListView: View {
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
                 
                 // 일정 토글
-                ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)                //                    .padding(.top, 5)
+                ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
                     .padding(.horizontal)
                 
                 
@@ -141,6 +141,7 @@ struct ScheduleListView: View {
                         .foregroundStyle(Constants.Colors.textColor)
                 }
             }
+            .navigationBarTitleDisplayMode(.inline)
             // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
                 VStack {
