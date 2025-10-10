@@ -73,11 +73,7 @@ class PendingScheduleFormViewModel: ObservableObject {
             let db = Firestore.firestore()
 
             // 동일한 scheduleId를 두 경로에서 공유하기 위해 /schedules 문서 ID를 먼저 생성
-            // 그룹 내부 schedules 컬렉션에 문서 생성
-            let rootDoc = db.collection("groups")
-                .document(groupId)
-                .collection("schedules")
-                .document()
+            let rootDoc = db.collection("schedules").document()
             let docId = rootDoc.documentID
 
             // 서버 시간 사용(클라이언트 시간과 편차 방지)
@@ -99,25 +95,25 @@ class PendingScheduleFormViewModel: ObservableObject {
                 "updatedAt": nowServer                       // 수정 시각(서버 기준)
             ]
 
-            // (사용하지 않음) 루트 schedules 페이로드 — 모든 저장을 그룹 내부 /schedules 로 통일했으므로 필요 없다면 제거 가능
-//            let rootPayload: [String: Any] = [
-//                "id": docId,
-//                "groupId": groupId,
-//                "title": trimmed,
-//                "createdAt": nowServer,
-//                "updatedAt": nowServer
-//            ]
+            // 루트 schedules 페이로드 (투표/집계의 루트 컨테이너용, 최소 필드만 유지)
+            let rootPayload: [String: Any] = [
+                "id": docId,
+                "groupId": groupId,
+                "title": trimmed,
+                "createdAt": nowServer,
+                "updatedAt": nowServer
+            ]
 
-            // 경로 레퍼런스 구성 (그룹 내부 스케줄 문서로 단일화)
-            // 이유: 모든 읽기/쓰기를 /groups/{groupId}/schedules/{docId} 기준으로 통일하여 루트 /schedules 중복 생성을 방지
+            // 경로 레퍼런스 구성
             let groupRef = db.collection("groups").document(groupId)
-                .collection("schedules").document(docId)
+                .collection("pendingSchedules").document(docId)
+            let rootRef = db.collection("schedules").document(docId)
 
+            // 하나의 배치로 두 경로 모두 쓰기 → 원자적 반영 보장
             let batch = db.batch()
-            // 그룹 내부 schedules 문서에만 저장 (단일 경로)
             batch.setData(groupPayload, forDocument: groupRef, merge: false)
+            batch.setData(rootPayload, forDocument: rootRef, merge: true)
             try await batch.commit()
-
 
             // 업로드 성공: 입력값 초기화(필요 시 유지할 값은 제거)
             title = ""

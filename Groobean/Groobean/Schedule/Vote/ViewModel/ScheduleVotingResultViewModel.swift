@@ -49,12 +49,8 @@ final class ScheduleVotingResultViewModel: ObservableObject {
             result[day] = map
         }
 
-        // 안전하게 복사본 생성
-        let safeResult = result
-        
-        // 메인 스레드에서 UI 상태 업데이트
         await MainActor.run {
-            self.voteCountsByDate = safeResult
+            self.voteCountsByDate = result
         }
     }
     
