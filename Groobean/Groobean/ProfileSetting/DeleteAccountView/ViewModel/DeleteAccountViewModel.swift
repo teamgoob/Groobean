@@ -18,10 +18,12 @@ class DeleteAccountViewModel {
     
     var email = ""
     var password = ""
-    var identityVerificationView = true
+    var isIdentityVerificationView = false
     func onAppear() {
         Task {
             isLoading = true
+            self.groupDatas.removeAll()
+            self.isOwnerGroups.removeAll()
             await loadGroupData()
             checkGroupOwner()
             isLoading = false
