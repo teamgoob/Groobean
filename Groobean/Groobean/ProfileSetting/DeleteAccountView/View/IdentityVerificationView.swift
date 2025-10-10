@@ -75,7 +75,9 @@ struct IdentityVerificationView: View {
                 reauthenticateCurrentUser()
             } label: {
                 Text("본인 확인하기")
-                    .largeButtonStyle()
+//                    .largeButtonStyle()
+                    .floatingCapsuleStyle()
+                    .padding(.horizontal)
             }
         }
         .padding(.vertical)
