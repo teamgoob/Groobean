@@ -208,11 +208,4 @@ class GoalManager {
         }
     }
     
-//    func fetchMembersData(groupID: String) async -> [UserData] {
-//        let snapshot = try await Firestore.firestore()
-//            .collection("users")
-//            .whereField(FieldPath.documentID(), in: ids)   // ⬅️ id가 uid1 OR uid2 OR uid3
-//            .getDocuments()
-//        
-//    }
 }
