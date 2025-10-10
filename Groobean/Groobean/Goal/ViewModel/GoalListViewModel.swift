@@ -93,7 +93,7 @@ class GoalListViewModel {
             }
     }
     
-    // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 있으면 생성
+    // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 빠진게 있으면 생성 & 골 업데이트로 사라진 아이템이 진행도에 있다면 삭제
     func isUserDataCountMatchingGroupData() async {
         print("그룹 목표 및 사용자 데이터 매칭 함수 시작")
         guard let userID = AuthManager.shared.currentUser?.uid else { return }
@@ -109,13 +109,12 @@ class GoalListViewModel {
             }
             
             if matchCount == 0 {
-                print("그룹 목표 없음, 생성 시작")
+                print("\(goal.title)에 대한 사용자 진행도 없음, 생성 시작")
                 await GoalManager.shared.createUserProgressData(
                     groupID: selectedGroupId,
                     userID: userID,
                     goalID: goal.id,
                     progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
-                print("그룹 목표 생성 완료")
                 print("\(goal.title)에 대한 사용자 진행도 생성 완료")
                 creatingCouont += 1
             }
