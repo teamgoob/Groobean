@@ -16,6 +16,7 @@ struct LoginCheckingView: View {
             .resizable()
             .logoImageStyle(margin: 64)
             .background(Constants.Colors.backgroundColor)
+            .toolbarBackground(.hidden)
     }
 }
 

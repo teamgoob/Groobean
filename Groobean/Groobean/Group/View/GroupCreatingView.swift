@@ -97,7 +97,9 @@ struct GroupCreatingView: View {
                 }
             } label: {
                 Text("그룹 생성하기")
-                    .largeButtonStyle()
+//                    .largeButtonStyle()
+                    .floatingCapsuleStyle()
+                    .padding(.horizontal)
             }
         }
         .padding(.vertical)
