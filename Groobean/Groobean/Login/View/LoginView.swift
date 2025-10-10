@@ -12,51 +12,56 @@ struct LoginView: View {
     @State var loginViewModel = LoginViewModel()
     
     var body: some View {
-        VStack {
-            Spacer()
-            // 콩돌이 이미지
-            // LogoImageModifier 적용
-            Constants.Images.mainImage
-                .resizable()
-                .logoImageStyle(margin: 100)
-            
-            // 이메일, 비밀번호 입력 필드
-            VStack(spacing: 20) {
-                // 이메일 입력 텍스트필드
-                // LargeTextFieldModifier 적용
-                VStack(alignment: .leading) {
-                    Text("Email")
-                        .foregroundStyle(Constants.Colors.textColor)
-                        .padding(.horizontal, 20)
-                    TextField("이메일 입력", text: $loginViewModel.email)
-                        .largeTextFieldStyle()
+        ScrollView {
+            VStack {
+                Spacer()
+                // 콩돌이 이미지
+                // LogoImageModifier 적용
+                Constants.Images.mainImage
+                    .resizable()
+                    .logoImageStyle(margin: 100)
+                
+                // 이메일, 비밀번호 입력 필드
+                VStack(spacing: 20) {
+                    // 이메일 입력 텍스트필드
+                    // LargeTextFieldModifier 적용
+                    VStack(alignment: .leading) {
+                        Text("Email")
+                            .foregroundStyle(Constants.Colors.textColor)
+                            .padding(.horizontal, 20)
+                        TextField("이메일 입력", text: $loginViewModel.email)
+                            .largeTextFieldStyle()
+                    }
+                    // 비밀번호 입력 텍스트필드
+                    // LargeTextFieldModifier 적용
+                    VStack(alignment: .leading) {
+                        Text("Password")
+                            .foregroundStyle(Constants.Colors.textColor)
+                            .padding(.horizontal, 20)
+                        SecureField("비밀번호 입력", text: $loginViewModel.password)
+                            .largeTextFieldStyle()
+                    }
                 }
-                // 비밀번호 입력 텍스트필드
-                // LargeTextFieldModifier 적용
-                VStack(alignment: .leading) {
-                    Text("Password")
-                        .foregroundStyle(Constants.Colors.textColor)
-                        .padding(.horizontal, 20)
-                    SecureField("비밀번호 입력", text: $loginViewModel.password)
-                        .largeTextFieldStyle()
+                .padding(.vertical)
+                Spacer()
+                // 로그인 버튼
+                // LargeButtonModifier 적용
+                Button {
+                    // 로그인 메서드 호출
+                    Task {
+                        await loginViewModel.signIn()
+                    }
+                } label: {
+                    Text("로그인")
+//                        .largeButtonStyle()
+                        .floatingCapsuleStyle()
+                        .padding(.horizontal)
                 }
-            }
-            .padding(.vertical)
-            Spacer()
-            // 로그인 버튼
-            // LargeButtonModifier 적용
-            Button {
-                // 로그인 메서드 호출
-                Task {
-                    await loginViewModel.signIn()
-                }
-            } label: {
-                Text("로그인")
-                    .largeButtonStyle()
             }
         }
         .padding(.vertical)
         .background(Constants.Colors.backgroundColor)
+        .toolbarBackground(.hidden)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
         .customBackButton()

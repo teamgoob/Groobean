@@ -394,4 +394,73 @@ final class GroupManager {
             print("DEBUG: Failed to set Nickname with error \(error.localizedDescription)")
         }
     }
+    
+    // MARK: - 그룹 정보 변경
+    // 그룹 정보를 변경하는 메서드
+    func updateGroupData(with newGroupData: GroupData, in groupId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 파이어베이스에 저장된 그룹 정보 수정
+            try db.collection("groups").document(groupId).setData(from: newGroupData, merge: true)
+            // 2. 정보를 변경한 그룹이 현재 선택한 그룹인 경우, 로컬에 저장된 현재 그룹 정보 변경
+            if self.currentGroupData?.id == groupId {
+                self.currentGroupData = newGroupData
+            }
+        } catch {
+            print("DEBUG: Failed to update Group Data with error \(error.localizedDescription)")
+        }
+    }
+    
+    // MARK: - 그룹 멤버 관리
+    // GroupMemberManagingData 형태로 그룹 멤버 목록을 불러오는 메서드
+    func getMemberList(in groupId: String) async -> [GroupMemberManagingData] {
+        let db = Firestore.firestore()
+        do {
+            // 그룹 정보 불러오기
+            let groupData = try await db.collection("groups")
+                .document(groupId)
+                .getDocument()
+                .data(as: GroupData.self)
+            // 반환할 배열
+            var memberList: [GroupMemberManagingData] = []
+            // 그룹 멤버 정보를 가공하여 반환할 배열 생성
+            for userId in groupData.members.keys {
+                guard userId != groupData.ownerId else { continue }
+                guard let userData = await AuthManager.shared.loadUserData(userId: userId) else { continue }
+                memberList.append(GroupMemberManagingData(id: userId, profileImageUrl: userData.profileImageUrl, nickname: groupData.members[userId] ?? userData.name))
+            }
+            return memberList
+        } catch {
+            print("DEBUG: Failed to get member list with error \(error.localizedDescription)")
+            return []
+        }
+    }
+    
+    // 멤버 추방하기
+    func removeMember(from groupId: String, userId: String) async {
+        let db = Firestore.firestore()
+        do {
+            // 1. 파이어베이스 그룹 정보 내 멤버 삭제
+            try await db.collection("groups").document(groupId).updateData([
+                "members.\(userId)": FieldValue.delete()
+            ])
+            // 2. 해당 멤버 정보 내 그룹 삭제
+            try await db.collection("users").document(userId).updateData([
+                "groupIds": FieldValue.arrayRemove([groupId])
+            ])
+            let userData = try await db.collection("users").document(userId).getDocument().data(as: UserData.self)
+            // 추방하는 그룹이 해당 멤버가 선택 중인 그룹인 경우 선택 중인 그룹을 nil로 변경
+            if userData.selectedGroupId == groupId {
+                try await db.collection("users").document(userId).updateData([
+                    "selectedGroupId": FieldValue.delete()
+                ])
+            }
+            // 3. 멤버를 추방한 그룹이 현재 선택한 그룹인 경우, 로컬에 저장된 현재 그룹 정보 변경
+            if currentGroupData?.id == groupId {
+                await loadCurrentGroupData()
+            }
+        } catch {
+            print("DEBUG: Failed to remove member from group with error \(error.localizedDescription)")
+        }
+    }
 }

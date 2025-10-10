@@ -64,7 +64,12 @@ struct GroupSelectingMenuView<Content: View>: View {
                                         viewModel.showToastMessage()
                                     }
                                 } label: {
-                                    GroupSelectingCellView(cellData: listData, showMenu: $viewModel.showMenu)
+                                    GroupSelectingCellView(cellData: listData, showMenu: $viewModel.showMenu) {
+                                        // 그룹 설정에서 돌아오면, 그룹 목록 새로 불러오기
+                                        Task {
+                                            await viewModel.loadGroupDataList()
+                                        }
+                                    }
                                 }
                             }
                             

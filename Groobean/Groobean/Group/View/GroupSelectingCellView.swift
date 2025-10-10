@@ -14,6 +14,9 @@ struct GroupSelectingCellView: View {
     @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     let cellData: GroupSelectingData
     @Binding var showMenu: Bool
+    // 그룹 설정 뷰에서 뒤로 돌아갈 때 수행할 메서드를 저장
+    // nil인 경우 수행하지 않음
+    var onDismiss: (() -> Void)?
     
     var body: some View {
         HStack {
@@ -37,6 +40,10 @@ struct GroupSelectingCellView: View {
                         withAnimation {
                             showMenu = false
                         }
+                    }
+                    .onDisappear {
+                        // 그룹 목록 다시 불러오기
+                        onDismiss?()
                     }
                     // 커스텀 뒤로 가기 버튼 - 플로팅 탭 바 표시
                     .customBackButton(hideTabBar: false)
