@@ -169,5 +169,48 @@ class GoalListViewModel {
         }
         return nil
     }
+    
+    // MARK: - 골 데이터를 넣으면 해당 골에 대한 그룹의 세부 목표를 리턴하는 메서드
+    func returnDetailGoal(goal: Goal) -> String? {
+        for sectionItems in goal.sectionItems {
+            for item in sectionItems.items {
+                if item.id == goal.groupGoal {
+                    return item.title
+                } else {
+                    continue
+                }
+            }
+        }
+        return nil
+    }
+    
+    // 총 몇개를 받아야 그룹 목표가 존재하는 목표 세개를 받을 수 있는지 리턴하는 메서드
+    func returnIsGroupGoalPrefix3Count() -> Int {
+        var notNilCount = 0
+        var nilCount = 0
+        for goal in self.goals {
+            if goal.groupGoal != nil {
+             notNilCount += 1
+            } else {
+                nilCount += 1
+            }
+            if notNilCount == 3 {
+                return notNilCount + nilCount
+            }
+        }
+        return notNilCount + nilCount
+    }
+    
+    // 그룹 목표가 있는 목표가 없는지 확인하는 메서드
+    func isGroupGoalCehcking() -> Bool {
+        for goal in goals {
+            if goal.groupGoal != nil {
+                return true
+            } else {
+                continue
+            }
+        }
+        return false
+    }
 }
 

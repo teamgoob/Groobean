@@ -9,7 +9,8 @@ import SwiftUI
 
 struct GoalListView: View {
     
-    @State var viewModel = GoalListViewModel()
+//    @State var viewModel = GoalListViewModel()
+    @Binding var viewModel: GoalListViewModel
     
     var body: some View {
                 ScrollView {
@@ -105,5 +106,5 @@ struct GoalListView: View {
 }
 
 #Preview {
-    GoalListView()
+    GoalListView(viewModel: .constant(GoalListViewModel()))
 }
