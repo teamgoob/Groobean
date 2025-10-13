@@ -18,7 +18,7 @@ struct GroupInvitationBoxModifier: ViewModifier {
                     NavigationLink {
                         GroupInvitationListView()
                     } label: {
-                        Image(systemName: "tray")
+                        Image("accept_filled")
                             .tint(Constants.Colors.tintColor)
                     }
                 }
