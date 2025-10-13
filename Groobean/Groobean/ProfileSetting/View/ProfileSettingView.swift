@@ -46,10 +46,9 @@ struct ProfileSettingView: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-//                        .padding(.top, 120)
-                        .padding(.top, 104)
-//                        .padding(.bottom, 36)
-                        .padding(.bottom, 20)
+                        .padding(.top, 120)
+                        .padding(.bottom, 36)
+                        .padding(.horizontal)
                 }
                 .background(Constants.Colors.primaryColor)
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))

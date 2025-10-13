@@ -18,19 +18,28 @@ struct GoalView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 VStack(alignment: .center) {
-                    Spacer()
-                        .frame(height: 90)
+//                    Spacer()
+//                        .frame(height: 120)
                     Button {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                             groupGoalListNotPrefix.toggle()
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("목표 내역")
-                                .font(.subheadline)
-                                .bold()
-                                .foregroundStyle(Constants.Colors.textColor)
-                                .padding(.bottom, 3)
+                            HStack(spacing: 0) {
+                                Image(systemName: "flag.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 12, height: 12)
+                                    .foregroundStyle(Constants.Colors.redColor)
+                                
+                                Text("세부목표 내역")
+                                    .font(.subheadline)
+                                    .bold()
+                                    .foregroundStyle(Constants.Colors.textColor)
+                                    
+                            }
+                            .padding(.bottom, 5)
                             if viewModel.isGroupGoalCehcking() == true {
                                 if groupGoalListNotPrefix == false {
                                     ForEach(viewModel.goals.prefix(viewModel.returnIsGroupGoalPrefix3Count())) { goal in
@@ -40,6 +49,12 @@ struct GoalView: View {
                                                 .bold()
                                                 .foregroundStyle(Constants.Colors.textColor)
                                         }
+                                    }
+                                    if viewModel.returnIsGroupGoalCount() > 3 {
+                                        Text("...더보기")
+                                            .font(.caption)
+                                            .bold()
+                                            .foregroundStyle(Constants.Colors.lightGrayColor)
                                     }
                                 } else {
                                     ForEach(viewModel.goals) { goal in
@@ -51,6 +66,7 @@ struct GoalView: View {
                                         }
                                     }
                                 }
+                                
                             } else {
                                 Text("현재 세부 목표가 없습니다.")
                                     .font(.caption)
@@ -63,12 +79,15 @@ struct GoalView: View {
                         .background(Constants.Colors.backgroundColor)
                         .cornerRadius(Constants.CornerRadius.block)
                         .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
-                        .padding()
-                        .padding()
+                        .padding(.horizontal)
+                        .padding(.horizontal)
+                        .padding(.bottom)
+                        .padding(.bottom)
                     }
-                    .disabled(viewModel.goals.count > 3 ? false : true)
+                    .disabled(viewModel.returnIsGroupGoalCount() > 3 ? false : true)
                     
                 }
+                .padding(.top, 120)
                 .frame(maxWidth: .infinity)
                 .background(Constants.Colors.primaryColor)
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))

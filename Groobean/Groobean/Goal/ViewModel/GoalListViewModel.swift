@@ -200,6 +200,18 @@ class GoalListViewModel {
         }
         return notNilCount + nilCount
     }
+    func returnIsGroupGoalCount() -> Int {
+        var count = 0
+        
+        for goal in self.goals {
+            if goal.groupGoal != nil {
+             count += 1
+            } else {
+                continue
+            }
+        }
+        return count
+    }
     
     // 그룹 목표가 있는 목표가 없는지 확인하는 메서드
     func isGroupGoalCehcking() -> Bool {
