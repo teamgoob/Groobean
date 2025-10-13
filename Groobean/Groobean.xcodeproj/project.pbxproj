@@ -277,7 +277,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 8JYJ5G29NY;
+				DEVELOPMENT_TEAM = 278MBP86M3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "이미지를 디바이스에 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.";
@@ -310,7 +310,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 8JYJ5G29NY;
+				DEVELOPMENT_TEAM = 278MBP86M3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "이미지를 디바이스에 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.";
