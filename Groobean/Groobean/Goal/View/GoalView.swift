@@ -51,6 +51,7 @@ struct GoalView: View {
                                                         .font(.caption)
                                                         .bold()
                                                         .foregroundStyle(Constants.Colors.textColor)
+                                                        .lineLimit(1)
                                                         .frame(width: totalWidth * 0.25, alignment: .leading)
                                                     Divider()
                                                         .frame(height: 15) // 높이 설정
@@ -61,6 +62,7 @@ struct GoalView: View {
                                                         .font(.caption)
                                                         .bold()
                                                         .foregroundStyle(Constants.Colors.textColor)
+                                                        .lineLimit(1)
                                                         .frame(width: totalWidth * 0.7, alignment: .leading)
                                                 }
                                                 
@@ -100,6 +102,7 @@ struct GoalView: View {
                                                         .font(.caption)
                                                         .bold()
                                                         .foregroundStyle(Constants.Colors.textColor)
+                                                        .lineLimit(1)
                                                         .frame(width: totalWidth * 0.25, alignment: .leading)
                                                     Divider()
                                                         .frame(height: 15) // 높이 설정
@@ -110,6 +113,7 @@ struct GoalView: View {
                                                         .font(.caption)
                                                         .bold()
                                                         .foregroundStyle(Constants.Colors.textColor)
+                                                        .lineLimit(1)
                                                         .frame(width: totalWidth * 0.7, alignment: .leading)
                                                 }
                                                 
@@ -188,6 +192,29 @@ struct GoalView: View {
 //                }
 //            }
         }
+        .overlay(
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    NavigationLink {
+                        CreatingGoalView(updateGoalData: viewModel.afterGoalUpdate)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                            .frame(width: 56, height: 56)
+                            .background(Constants.Colors.primaryColor)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+                    }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 150) // 플로팅 탭바 위에 위치
+                }
+            }
+        )
+        .background(Color.white)
     }
 }
 
