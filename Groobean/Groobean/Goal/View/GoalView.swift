@@ -18,8 +18,6 @@ struct GoalView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 VStack(alignment: .center) {
-//                    Spacer()
-//                        .frame(height: 120)
                     Button {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                             groupGoalListNotPrefix.toggle()
@@ -27,43 +25,118 @@ struct GoalView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 0) {
-                                Image(systemName: "flag.fill")
+                                Image(systemName: "bookmark.fill")
                                     .resizable()
                                     .scaledToFit()
-                                    .frame(width: 12, height: 12)
-                                    .foregroundStyle(Constants.Colors.redColor)
+                                    .frame(width: 15, height: 15)
+                                    .foregroundStyle(Constants.Colors.lightGrayColor)
                                 
-                                Text("세부목표 내역")
-                                    .font(.subheadline)
-                                    .bold()
+                                Text("세부목표")
+                                    .font(.headline)
+//                                    .bold()
                                     .foregroundStyle(Constants.Colors.textColor)
+                                Spacer()
                                     
                             }
                             .padding(.bottom, 5)
                             if viewModel.isGroupGoalCehcking() == true {
                                 if groupGoalListNotPrefix == false {
                                     ForEach(viewModel.goals.prefix(viewModel.returnIsGroupGoalPrefix3Count())) { goal in
-                                        if goal.groupGoal != nil {
-                                            Text("\(goal.title) - \(viewModel.returnDetailGoal(goal: goal) ?? "")")
-                                                .font(.caption)
-                                                .bold()
-                                                .foregroundStyle(Constants.Colors.textColor)
+                                        if goal.groupGoal != nil, let detailGoal = viewModel.returnDetailGoal(goal: goal) {
+                                            GeometryReader { geo in
+                                                let totalWidth = geo.size.width
+                                                
+                                                HStack {
+                                                    Text(goal.title)
+                                                        .font(.caption)
+                                                        .bold()
+                                                        .foregroundStyle(Constants.Colors.textColor)
+                                                        .frame(width: totalWidth * 0.25, alignment: .leading)
+                                                    Divider()
+                                                        .frame(height: 15) // 높이 설정
+                                                        .frame(width: 1.5)   // 세로선 두께 설정
+                                                        .background(Color.black)
+                                                        .frame(width: totalWidth * 0.05)
+                                                    Text(detailGoal)
+                                                        .font(.caption)
+                                                        .bold()
+                                                        .foregroundStyle(Constants.Colors.textColor)
+                                                        .frame(width: totalWidth * 0.7, alignment: .leading)
+                                                }
+                                                
+                                            }
+                                            .frame(height: 20)
+                                            .padding(.horizontal, 15)
+                                            .padding(.top, 7)
+                                            
                                         }
                                     }
                                     if viewModel.returnIsGroupGoalCount() > 3 {
-                                        Text("...더보기")
-                                            .font(.caption)
-                                            .bold()
-                                            .foregroundStyle(Constants.Colors.lightGrayColor)
+                                        HStack {
+                                            Spacer()
+                                            Image(systemName: "chevron.down")
+                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+                                                .frame(width: 10, height: 10)
+                                            Spacer()
+//                                            Divider()
+//                                            Text("더보기")
+//                                                .font(.system(size: 8))
+//                                                .bold()
+//                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+//                                                .padding(.horizontal, 20)
+                                        }
+                                        .padding(.top, 7)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(height: 10)
                                     }
                                 } else {
                                     ForEach(viewModel.goals) { goal in
-                                        if goal.groupGoal != nil {
-                                            Text("\(goal.title) - \(viewModel.returnDetailGoal(goal: goal) ?? "")")
-                                                .font(.caption)
-                                                .bold()
-                                                .foregroundStyle(Constants.Colors.textColor)
+                                        if goal.groupGoal != nil, let detailGoal = viewModel.returnDetailGoal(goal: goal) {
+                                            GeometryReader { geo in
+                                                let totalWidth = geo.size.width
+                                                
+                                                HStack {
+                                                    Text(goal.title)
+                                                        .font(.caption)
+                                                        .bold()
+                                                        .foregroundStyle(Constants.Colors.textColor)
+                                                        .frame(width: totalWidth * 0.25, alignment: .leading)
+                                                    Divider()
+                                                        .frame(height: 15) // 높이 설정
+                                                        .frame(width: 1.5)   // 세로선 두께 설정
+                                                        .background(Color.black)
+                                                        .frame(width: totalWidth * 0.05)
+                                                    Text(detailGoal)
+                                                        .font(.caption)
+                                                        .bold()
+                                                        .foregroundStyle(Constants.Colors.textColor)
+                                                        .frame(width: totalWidth * 0.7, alignment: .leading)
+                                                }
+                                                
+                                            }
+                                            .frame(height: 20)
+                                            .padding(.horizontal, 15)
+                                            .padding(.top, 7)
+                                            
                                         }
+                                    }
+                                    if viewModel.returnIsGroupGoalCount() > 3 {
+                                        HStack {
+                                            Spacer()
+                                            Image(systemName: "chevron.up")
+                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+                                                .frame(width: 10, height: 10)
+                                            Spacer()
+//                                            Divider()
+//                                            Text("더보기")
+//                                                .font(.system(size: 8))
+//                                                .bold()
+//                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+//                                                .padding(.horizontal, 20)
+                                        }
+                                        .padding(.top, 7)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(height: 10)
                                     }
                                 }
                                 
