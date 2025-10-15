@@ -7,6 +7,7 @@
 
 import SwiftUI
 import PhotosUI
+import Kingfisher
 
 struct BoardEditingView: View {
     @Environment(\.dismiss) private var dismiss
@@ -333,18 +334,22 @@ struct ImageSelectionGridView: View {
                 // 기존 이미지들 표시
                 ForEach(Array(existingImages.enumerated()), id: \.offset) { index, imageUrl in
                     ZStack(alignment: .topTrailing) {
-                        AsyncImage(url: URL(string: imageUrl)) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Rectangle()
-                                .fill(Constants.Colors.lightGrayColor.opacity(0.3))
-                        }
-                        .frame(width: 80, height: 80)
-                        .clipped()
-                        .cornerRadius(Constants.CornerRadius.smallButton)
-                        .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+                        KFImage(URL(string: imageUrl))
+                            .placeholder {
+                                Rectangle()
+                                    .fill(Constants.Colors.lightGrayColor.opacity(0.3))
+                                    .overlay(
+                                        ProgressView()
+                                            .progressViewStyle(CircularProgressViewStyle())
+                                            .scaleEffect(0.7)
+                                    )
+                            }
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 80, height: 80)
+                            .clipped()
+                            .cornerRadius(Constants.CornerRadius.smallButton)
+                            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         
                         Button(action: {
                             existingImages.remove(at: index)
