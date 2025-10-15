@@ -133,7 +133,22 @@ class BoardManager {
             
             // 댓글 수 업데이트
             try await updateCommentCount(groupId: groupId, postId: post.postID)
-            
+
+            // 새글 알림 전송 (비동기로 실행하여 게시글 업로드 응답 속도에 영향 없도록)
+            Task {
+                do {
+                    let _ = try await NotificationAPI.shared.sendNewPostNotification(
+                        postId: postToUpload.postID,
+                        postTitle: postToUpload.title,
+                        authorName: postToUpload.user?.username ?? "사용자",
+                        groupId: groupId
+                    )
+                    print("✅ 새글 알림 전송 완료")
+                } catch {
+                    print("❌ 새글 알림 전송 실패: \(error)")
+                }
+            }
+
             return .success(postToUpload)
         } catch {
             return .failure(.network)
@@ -440,7 +455,35 @@ class BoardManager {
             
             // 게시글의 댓글 수 업데이트
             try await updateCommentCount(groupId: groupId, postId: comment.postID)
-            
+
+            // 댓글 알림 전송 (비동기로 실행하여 댓글 업로드 응답 속도에 영향 없도록)
+            Task {
+                // 게시글 정보 가져오기
+                let postResult = await fetchPost(groupId: groupId, postId: comment.postID)
+
+                switch postResult {
+                case .success(let post):
+                    // 게시글 작성자와 댓글 작성자가 다를 때만 알림 전송 (본인 댓글 제외)
+                    if post.ownerUid != commentToUpload.ownerUid {
+                        do {
+                            let _ = try await NotificationAPI.shared.sendCommentNotification(
+                                postId: comment.postID,
+                                postTitle: post.title,
+                                commentContent: commentToUpload.content,
+                                commenterName: commentToUpload.user?.username ?? "사용자",
+                                postAuthorId: post.ownerUid,
+                                groupId: groupId
+                            )
+                            print("✅ 댓글 알림 전송 완료")
+                        } catch {
+                            print("❌ 댓글 알림 전송 실패: \(error)")
+                        }
+                    }
+                case .failure(let error):
+                    print("❌ 게시글 정보 조회 실패로 댓글 알림 전송 불가: \(error)")
+                }
+            }
+
             return .success(commentToUpload)
         } catch {
             return .failure(.network)
