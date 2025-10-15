@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import FirebaseFirestore
 
 // MARK: - 검색 옵션 열거형
 /**
@@ -58,6 +59,27 @@ class BoardListViewModel: ObservableObject {
     var isSearching: Bool {
         return !searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
+
+    // MARK: - Pagination Properties (페이지네이션 관련)
+
+    /// 추가 데이터 로딩 중 상태 (스피너 표시용)
+    @Published var isLoadingMore = false
+
+    /// 더 로드할 게시글이 있는지 여부 (false면 "더 보기" 안내 숨김)
+    @Published var hasMorePosts = true
+
+    /// 마지막으로 로드한 공지사항 문서 스냅샷
+    private var lastNoticeDocumentSnapshot: DocumentSnapshot?
+
+    /// 마지막으로 로드한 일반글 문서 스냅샷
+    private var lastGeneralDocumentSnapshot: DocumentSnapshot?
+
+    /// 모든 공지사항 로드 완료 여부
+    private var allNoticesLoaded = false
+
+    /// 📌 페이지 크기 설정
+    /// 초기 로딩 및 추가 로딩 시 가져올 게시글 개수 (40개)
+    private let pageSize = 40
 
     // MARK: - Private Properties
     
@@ -141,20 +163,83 @@ class BoardListViewModel: ObservableObject {
     }
     
     // MARK: - Load Posts
+    /**
+     * 📌 초기 게시글 로딩 (페이지네이션 리셋)
+     * - 페이지네이션 상태를 초기화하고 처음부터 게시글을 로드합니다
+     * - pageSize 만큼 게시글을 가져옵니다 (현재: 40개)
+     */
     func loadPosts() {
         isLoading = true
-        
+        // 페이지네이션 상태 초기화
+        lastNoticeDocumentSnapshot = nil
+        lastGeneralDocumentSnapshot = nil
+        allNoticesLoaded = false
+        hasMorePosts = true
+
         Task {
-            let result = await BoardManager.shared.fetchPosts(groupId: groupId)
-            
+            let result = await BoardManager.shared.fetchPosts(
+                groupId: groupId,
+                limit: pageSize,
+                lastNoticeDocument: nil,
+                lastGeneralDocument: nil
+            )
+
             await MainActor.run {
                 switch result {
-                case .success(let fetchedPosts):
+                case .success(let (fetchedPosts, lastNoticeDoc, lastGeneralDoc, noticesCompleted)):
                     self.posts = fetchedPosts
+                    self.lastNoticeDocumentSnapshot = lastNoticeDoc
+                    self.lastGeneralDocumentSnapshot = lastGeneralDoc
+                    self.allNoticesLoaded = noticesCompleted
+
+                    // 📌 가져온 게시글 수가 페이지 크기보다 작으면 더 이상 로드할 게시글이 없음
+                    if fetchedPosts.count < self.pageSize {
+                        self.hasMorePosts = false
+                    }
                 case .failure(let error):
                     self.showError(error.localizedDescription)
                 }
                 self.isLoading = false
+            }
+        }
+    }
+
+    /**
+     * 📌 추가 게시글 로딩 (무한 스크롤)
+     * - 사용자가 스크롤을 끝까지 내리면 호출됩니다
+     * - pageSize 만큼 게시글을 추가로 가져옵니다 (현재: 40개)
+     */
+    func loadMorePosts() {
+        // 이미 로딩 중이거나, 더 이상 로드할 게시글이 없거나, 검색 중이면 리턴
+        guard !isLoadingMore, hasMorePosts, !isSearching else { return }
+
+        isLoadingMore = true
+
+        Task {
+            let result = await BoardManager.shared.fetchPosts(
+                groupId: groupId,
+                limit: pageSize,
+                lastNoticeDocument: allNoticesLoaded ? nil : lastNoticeDocumentSnapshot,
+                lastGeneralDocument: lastGeneralDocumentSnapshot
+            )
+
+            await MainActor.run {
+                switch result {
+                case .success(let (fetchedPosts, lastNoticeDoc, lastGeneralDoc, noticesCompleted)):
+                    // 📌 기존 게시글에 새로운 게시글을 추가
+                    self.posts.append(contentsOf: fetchedPosts)
+                    self.lastNoticeDocumentSnapshot = lastNoticeDoc
+                    self.lastGeneralDocumentSnapshot = lastGeneralDoc
+                    self.allNoticesLoaded = noticesCompleted
+
+                    // 📌 가져온 게시글 수가 페이지 크기보다 작으면 더 이상 로드할 게시글이 없음
+                    if fetchedPosts.count < self.pageSize {
+                        self.hasMorePosts = false
+                    }
+                case .failure(let error):
+                    self.showError(error.localizedDescription)
+                }
+                self.isLoadingMore = false
             }
         }
     }

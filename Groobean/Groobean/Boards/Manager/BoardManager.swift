@@ -141,97 +141,181 @@ class BoardManager {
     }
     
     /**
-     * 그룹의 게시글 목록을 최신 순으로 조회
-     * 
+     * 그룹의 게시글 목록을 최신 순으로 조회 (페이지네이션 지원)
+     *
      * 특징:
-     * - timestamp 기준 내림차순 정렬
+     * - 공지사항 우선 로딩 후 일반글 로딩
+     * - 인덱스 불필요 (category 필터를 서버가 아닌 클라이언트에서 처리)
      * - 사용자별 좋아요 상태 자동 계산
-     * - 개별 게시글 디코딩 실패 시 건너뛰기 (전체 로드 중단 안함)
-     * - 기본 20개 제한, 필요 시 더 많이 조회 가능
-     * 
+     *
+     * 📌 로딩 전략:
+     * 1. 공지사항: whereField("category", isEqualTo: "공지사항") 사용 (인덱스 불필요)
+     * 2. 일반글: timestamp만으로 조회 후 클라이언트에서 공지사항 제외 (인덱스 불필요)
+     * 3. 초기 로딩: 공지사항 먼저, 부족하면 일반글로 채움
+     * 4. 추가 로딩: 남은 공지사항 먼저, 부족하면 일반글로 채움
+     *
      * - Parameters:
      *   - groupId: 게시글을 조회할 그룹 ID
-     *   - limit: 최대 조회 개수 (기본값: 20)
-     * - Returns: 성공 시 PostModel 배열, 실패 시 BoardError
+     *   - limit: 최대 조회 개수 (기본값: 40)
+     *   - lastNoticeDocument: 마지막 공지사항 스냅샷
+     *   - lastGeneralDocument: 마지막 일반글 스냅샷
+     * - Returns: (게시글 배열, 마지막 공지 스냅샷, 마지막 일반 스냅샷, 공지 완료 여부)
      */
-    func fetchPosts(groupId: String, limit: Int = 20) async -> Result<[PostModel], BoardError> {
+    func fetchPosts(
+        groupId: String,
+        limit: Int = 40,
+        lastNoticeDocument: DocumentSnapshot? = nil,
+        lastGeneralDocument: DocumentSnapshot? = nil
+    ) async -> Result<([PostModel], DocumentSnapshot?, DocumentSnapshot?, Bool), BoardError> {
         do {
-            let documents = try await Firestore.firestore()
-                .collection("groups")
-                .document(groupId)
-                .collection("posts")
-                .order(by: "timestamp", descending: true)
-                .limit(to: limit)
-                .getDocuments()
-                .documents
-            
-            var posts: [PostModel] = []
             let currentUserId = AuthManager.shared.currentUser?.uid
-            
-            for document in documents {
-                do {
-                    var post = try document.data(as: PostModel.self)
+            var allPosts: [PostModel] = []
+            var newLastNoticeDoc: DocumentSnapshot? = lastNoticeDocument
+            var newLastGeneralDoc: DocumentSnapshot? = lastGeneralDocument
+            var noticesCompleted = false
 
-                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-                    var updatedUser: UserModel? = post.user
-                    if let userDoc = try? await Firestore.firestore()
-                        .collection("users")
-                        .document(post.ownerUid)
-                        .getDocument(),
-                       let userData = try? userDoc.data(as: UserData.self) {
-                        // UserData를 UserModel로 변환
-                        updatedUser = UserModel(
-                            id: userData.id,
-                            email: userData.email,
-                            username: userData.name,
-                            profileImageUrl: userData.profileImageUrl,
-                            bio: userData.bio,
-                            link: nil,
-                            isPrivateProfile: false,
-                            isFollowedByAuthUser: false,
-                            groupIds: userData.groupIds
-                        )
+            // 📌 STEP 1: 공지사항 로딩
+            if lastNoticeDocument != nil {
+                // 추가 로딩: 남은 공지사항
+                var noticeQuery = Firestore.firestore()
+                    .collection("groups")
+                    .document(groupId)
+                    .collection("posts")
+                    .whereField("category", isEqualTo: "공지사항")
+                    .order(by: "timestamp", descending: true)
+                    .limit(to: limit)
+                    .start(afterDocument: lastNoticeDocument!)
+
+                let noticeDocuments = try await noticeQuery.getDocuments().documents
+
+                for document in noticeDocuments {
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                        allPosts.append(post)
                     }
+                }
 
-                    // 현재 사용자의 좋아요 상태 초기화
-                    var isLiked = false
-                    if let userId = currentUserId {
-                        isLiked = post.likedByUsers.contains(userId)
+                if noticeDocuments.count < limit {
+                    noticesCompleted = true
+                    newLastNoticeDoc = nil
+                } else {
+                    newLastNoticeDoc = noticeDocuments.last
+                }
+            } else if lastNoticeDocument == nil && lastGeneralDocument == nil {
+                // 📌 초기 로딩: 공지사항 먼저
+                let noticeQuery = Firestore.firestore()
+                    .collection("groups")
+                    .document(groupId)
+                    .collection("posts")
+                    .whereField("category", isEqualTo: "공지사항")
+                    .order(by: "timestamp", descending: true)
+                    .limit(to: limit)
+
+                let noticeDocuments = try await noticeQuery.getDocuments().documents
+
+                for document in noticeDocuments {
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                        allPosts.append(post)
                     }
+                }
 
-                    // 업데이트된 정보로 새 PostModel 생성
-                    let updatedPost = PostModel(
-                        postID: post.postID,
-                        ownerUid: post.ownerUid,
-                        title: post.title,
-                        caption: post.caption,
-                        timestamp: post.timestamp,
-                        likes: post.likes,
-                        isLikedByAuthUser: isLiked,
-                        likedByUsers: post.likedByUsers,
-                        user: updatedUser,
-                        commentCount: post.commentCount,
-                        viewCount: post.viewCount,
-                        imageUrls: post.imageUrls,
-                        category: post.category
-                    )
+                if noticeDocuments.count < limit {
+                    noticesCompleted = true
+                    newLastNoticeDoc = nil
+                } else {
+                    newLastNoticeDoc = noticeDocuments.last
+                }
+            } else {
+                noticesCompleted = true
+            }
 
-                    posts.append(updatedPost)
-                } catch {
-                    // 개별 게시글 디코딩 실패는 전체 실패로 처리하지 않고 해당 게시글만 건너뜀
-                    continue
+            // 📌 STEP 2: 일반글로 채우기 (인덱스 불필요)
+            let remainingCount = limit - allPosts.count
+            if remainingCount > 0 {
+                // 일반글은 timestamp로만 조회 (인덱스 불필요!)
+                var generalQuery = Firestore.firestore()
+                    .collection("groups")
+                    .document(groupId)
+                    .collection("posts")
+                    .order(by: "timestamp", descending: true)
+                    .limit(to: remainingCount * 2) // 여유있게 조회 (공지사항 제외 위해)
+
+                if let lastGeneralDocument = lastGeneralDocument {
+                    generalQuery = generalQuery.start(afterDocument: lastGeneralDocument)
+                }
+
+                let generalDocuments = try await generalQuery.getDocuments().documents
+                var generalPostsAdded = 0
+
+                for document in generalDocuments {
+                    if generalPostsAdded >= remainingCount { break }
+
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                        // 📌 클라이언트에서 공지사항 제외
+                        if post.category != "공지사항" {
+                            allPosts.append(post)
+                            generalPostsAdded += 1
+                            newLastGeneralDoc = document
+                        }
+                    }
                 }
             }
-            
-            // 공지사항과 일반글을 분리하여 정렬
-            let sortedPosts = sortPostsByCategory(posts)
 
-            return .success(sortedPosts)
+            return .success((allPosts, newLastNoticeDoc, newLastGeneralDoc, noticesCompleted))
         } catch {
             return .failure(.network)
         }
     }
-    
+
+    /**
+     * 📌 게시글 문서를 PostModel로 변환하는 헬퍼 메서드
+     * - 사용자 정보 로드 및 좋아요 상태 계산 포함
+     */
+    private func processPost(document: DocumentSnapshot, currentUserId: String?) async throws -> PostModel {
+        let post = try document.data(as: PostModel.self)
+
+        // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+        var updatedUser: UserModel? = post.user
+        if let userDoc = try? await Firestore.firestore()
+            .collection("users")
+            .document(post.ownerUid)
+            .getDocument(),
+           let userData = try? userDoc.data(as: UserData.self) {
+            updatedUser = UserModel(
+                id: userData.id,
+                email: userData.email,
+                username: userData.name,
+                profileImageUrl: userData.profileImageUrl,
+                bio: userData.bio,
+                link: nil,
+                isPrivateProfile: false,
+                isFollowedByAuthUser: false,
+                groupIds: userData.groupIds
+            )
+        }
+
+        // 현재 사용자의 좋아요 상태 초기화
+        var isLiked = false
+        if let userId = currentUserId {
+            isLiked = post.likedByUsers.contains(userId)
+        }
+
+        return PostModel(
+            postID: post.postID,
+            ownerUid: post.ownerUid,
+            title: post.title,
+            caption: post.caption,
+            timestamp: post.timestamp,
+            likes: post.likes,
+            isLikedByAuthUser: isLiked,
+            likedByUsers: post.likedByUsers,
+            user: updatedUser,
+            commentCount: post.commentCount,
+            viewCount: post.viewCount,
+            imageUrls: post.imageUrls,
+            category: post.category
+        )
+    }
+
     func fetchPost(groupId: String, postId: String) async -> Result<PostModel, BoardError> {
         do {
             let document = try await Firestore.firestore()

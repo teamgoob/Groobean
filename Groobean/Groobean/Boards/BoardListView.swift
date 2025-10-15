@@ -151,6 +151,37 @@ struct BoardListView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())
+                .onAppear {
+                    // 📌 스크롤 끝 감지: 마지막 게시글이 화면에 나타나면 추가 로딩
+                    if post.postID == viewModel.posts.last?.postID {
+                        viewModel.loadMorePosts()
+                    }
+                }
+            }
+
+            // 📌 추가 로딩 중 인디케이터
+            if viewModel.isLoadingMore {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .padding()
+                    Spacer()
+                }
+            }
+
+            // 📌 "더 보기" 안내 문구 (글이 더 있을 때만 표시)
+            if viewModel.hasMorePosts && !viewModel.isLoadingMore && !viewModel.posts.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.title3)
+                        .foregroundColor(Constants.Colors.lightGrayColor)
+
+                    Text("위로 스크롤하여 새 글 보기")
+                        .font(.caption)
+                        .foregroundColor(Constants.Colors.lightGrayColor)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
             }
         }
     }

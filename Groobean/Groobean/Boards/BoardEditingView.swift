@@ -417,7 +417,7 @@ struct ImageSelectionGridView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 16혀)  // X 버튼이 잘리지 않도록 상단 여백 추가
+            .padding(.top, 16)  // X 버튼이 잘리지 않도록 상단 여백 추가
             .padding(.bottom, 40)  // 그림자가 잘리지 않도록 하단 여백 추가
         }
     }
