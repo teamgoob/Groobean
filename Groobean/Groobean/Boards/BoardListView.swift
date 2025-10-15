@@ -32,25 +32,22 @@ struct BoardListView: View {
     private let categoryFilterHeight: CGFloat = 46
     
     var body: some View {
-        NavigationStack {
-            ZStack {
-                // MARK: - Layer 1: 배경
-                backgroundLayer
+        ZStack {
+            // MARK: - Layer 1: 배경
+            backgroundLayer
 
-                // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
-                contentScrollView
+            // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
+            contentScrollView
 
-                // MARK: - Layer 3: 카테고리 필터
-                categoryFilterLayer
+            // MARK: - Layer 3: 카테고리 필터
+            categoryFilterLayer
 
-                // MARK: - Layer 4: 헤더
-                headerLayer
+            // MARK: - Layer 4: 헤더
+            headerLayer
 
-                // MARK: - Layer 5: 플로팅 액션 버튼
-                floatingActionButton
-            }
+            // MARK: - Layer 5: 플로팅 액션 버튼
+            floatingActionButton
         }
-        .customBackButton()
         .alert("오류", isPresented: $viewModel.showError) {
             Button("확인") { }
         } message: {
@@ -285,7 +282,7 @@ struct BoardListView: View {
             Spacer().frame(height: 60)
 
             // 제목
-            Text("스터디이야기")
+            Text("게시판")
                 .font(.title2)
                 .foregroundColor(Constants.Colors.textColor)
 
