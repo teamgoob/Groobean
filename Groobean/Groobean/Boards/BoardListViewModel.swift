@@ -308,7 +308,14 @@ class BoardListViewModel: ObservableObject {
     func getViewCount(for postID: String) -> Int {
         return posts.first { $0.postID == postID }?.viewCount ?? 0
     }
-    
+
+    // MARK: - Update View Count
+    func updateViewCount(for postID: String, newViewCount: Int) {
+        if let index = posts.firstIndex(where: { $0.postID == postID }) {
+            posts[index].viewCount = newViewCount
+        }
+    }
+
     // MARK: - Refresh Posts
     func refreshPosts() {
         loadPostsByCategories()

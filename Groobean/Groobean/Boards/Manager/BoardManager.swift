@@ -211,6 +211,7 @@ class BoardManager {
                         likedByUsers: post.likedByUsers,
                         user: updatedUser,
                         commentCount: post.commentCount,
+                        viewCount: post.viewCount,
                         imageUrls: post.imageUrls,
                         category: post.category
                     )
@@ -572,7 +573,7 @@ class BoardManager {
     }
     
     // MARK: - 조회수 업데이트
-    func incrementViewCount(groupId: String, postId: String) async -> Result<Void, BoardError> {
+    func incrementViewCount(groupId: String, postId: String) async -> Result<Int, BoardError> {
         do {
             // 먼저 현재 조회수를 가져옴
             let document = try await Firestore.firestore()
@@ -581,7 +582,7 @@ class BoardManager {
                 .collection("posts")
                 .document(postId)
                 .getDocument()
-            
+
             guard let data = document.data(),
                   let currentViewCount = data["viewCount"] as? Int else {
                 // viewCount가 없으면 1로 설정
@@ -593,20 +594,21 @@ class BoardManager {
                     .updateData([
                         "viewCount": 1
                     ])
-                return .success(())
+                return .success(1)
             }
-            
+
             // 조회수를 1 증가시킴
+            let newViewCount = currentViewCount + 1
             try await Firestore.firestore()
                 .collection("groups")
                 .document(groupId)
                 .collection("posts")
                 .document(postId)
                 .updateData([
-                    "viewCount": currentViewCount + 1
+                    "viewCount": newViewCount
                 ])
-            
-            return .success(())
+
+            return .success(newViewCount)
         } catch {
             return .failure(.network)
         }
@@ -673,6 +675,7 @@ class BoardManager {
                             likedByUsers: post.likedByUsers,
                             user: updatedUser,
                             commentCount: post.commentCount,
+                            viewCount: post.viewCount,
                             imageUrls: post.imageUrls,
                             category: post.category
                         )
@@ -789,6 +792,7 @@ class BoardManager {
                         likedByUsers: post.likedByUsers,
                         user: updatedUser,
                         commentCount: post.commentCount,
+                        viewCount: post.viewCount,
                         imageUrls: post.imageUrls,
                         category: post.category
                     )
@@ -871,6 +875,7 @@ class BoardManager {
                         likedByUsers: post.likedByUsers,
                         user: updatedUser,
                         commentCount: post.commentCount,
+                        viewCount: post.viewCount,
                         imageUrls: post.imageUrls,
                         category: post.category
                     )
@@ -880,7 +885,7 @@ class BoardManager {
                     continue
                 }
             }
-            
+
             // 공지사항과 일반글을 분리하여 정렬
             let sortedPosts = sortPostsByCategory(posts)
 
@@ -892,7 +897,7 @@ class BoardManager {
             return .failure(.network)
         }
     }
-    
+
     // MARK: - 내부 헬퍼 메서드들
     
     /**

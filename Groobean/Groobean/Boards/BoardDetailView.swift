@@ -266,8 +266,8 @@ struct BoardDetailView: View {
             loadCommentCount()
         }
         .onDisappear {
-            // 화면이 사라질 때 리스트를 새로고침
-            viewModel.refreshPosts()
+            // 화면이 사라질 때 ViewModel의 조회수만 업데이트 (효율적)
+            viewModel.updateViewCount(for: post.postID, newViewCount: post.viewCount)
         }
         .onChange(of: viewModel.posts) { _, posts in
             // ViewModel의 posts가 업데이트되면 현재 게시글도 업데이트
@@ -280,10 +280,23 @@ struct BoardDetailView: View {
     // MARK: - 헬퍼 메서드들
     private func incrementViewCount() {
         Task {
+            // 낙관적 UI 업데이트: 즉시 조회수 증가
+            await MainActor.run {
+                post.viewCount = post.viewCount + 1
+            }
+
             // 조회수 증가는 실패해도 상세 페이지 표시에는 영향을 주지 않도록 함
             let result = await BoardManager.shared.incrementViewCount(groupId: groupId, postId: post.postID)
-            if case .failure(let error) = result {
-                // 조회수 증가 실패는 무시
+
+            await MainActor.run {
+                switch result {
+                case .success(let newViewCount):
+                    // 서버에서 받은 실제 조회수로 업데이트
+                    post.viewCount = newViewCount
+                case .failure:
+                    // 실패 시 낙관적 업데이트를 되돌림
+                    post.viewCount = max(0, post.viewCount - 1)
+                }
             }
         }
     }
