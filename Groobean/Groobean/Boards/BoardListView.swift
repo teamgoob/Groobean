@@ -25,11 +25,9 @@ import SwiftUI
 struct BoardListView: View {
     /// 게시판 데이터 및 상태 관리를 담당하는 ViewModel
     @StateObject private var viewModel = BoardListViewModel()
-    
+
     /// 상단 고정 헤더의 높이 (검색바까지만 포함, 스크롤 시 겹침 방지용)
-    private let headerHeight: CGFloat = 170
-    /// 카테고리 필터 버튼 영역 높이
-    private let categoryFilterHeight: CGFloat = 46
+    private let headerHeight: CGFloat = 190
     
     var body: some View {
         ZStack {
@@ -39,13 +37,10 @@ struct BoardListView: View {
             // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
             contentScrollView
 
-            // MARK: - Layer 3: 카테고리 필터
-            categoryFilterLayer
-
-            // MARK: - Layer 4: 헤더
+            // MARK: - Layer 3: 헤더
             headerLayer
 
-            // MARK: - Layer 5: 플로팅 액션 버튼
+            // MARK: - Layer 4: 플로팅 액션 버튼
             floatingActionButton
         }
         .alert("오류", isPresented: $viewModel.showError) {
@@ -68,7 +63,7 @@ struct BoardListView: View {
     private var contentScrollView: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                if viewModel.selectedCategories.isEmpty {
+                if viewModel.posts.isEmpty && !viewModel.isSearching {
                     emptyStateView
                 } else if viewModel.isSearching && viewModel.posts.isEmpty {
                     emptySearchResultView
@@ -80,37 +75,11 @@ struct BoardListView: View {
         }
         .safeAreaInset(edge: .top) {
             Color.clear
-                .frame(height: headerHeight + categoryFilterHeight)
-        }
-    }
-
-    // MARK: - Layer 3: 카테고리 필터
-    private var categoryFilterLayer: some View {
-        VStack(spacing: 0) {
-            Spacer()
                 .frame(height: headerHeight)
-
-            ZStack {
-                Constants.Colors.backgroundColor
-                    .shadow(color: Constants.Colors.lightGrayColor.opacity(0.08), radius: 1, x: 0, y: 1)
-
-                categoryFilterView
-                    .padding(.horizontal, 16)
-            }
-            .frame(height: categoryFilterHeight)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Constants.Colors.lightGrayColor.opacity(0.15))
-                    .frame(height: 0.5)
-            }
-
-            Spacer()
         }
-        .ignoresSafeArea(edges: .top)
     }
 
-    // MARK: - Layer 4: 헤더
+    // MARK: - Layer 3: 헤더
     private var headerLayer: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -126,7 +95,7 @@ struct BoardListView: View {
         }
     }
 
-    // MARK: - Layer 5: 플로팅 액션 버튼
+    // MARK: - Layer 4: 플로팅 액션 버튼
     private var floatingActionButton: some View {
         VStack {
             Spacer()
@@ -160,15 +129,10 @@ struct BoardListView: View {
                 .font(.system(size: 48))
                 .foregroundColor(Constants.Colors.lightGrayColor)
 
-            Text("카테고리가 선택되어있지 않습니다")
+            Text("게시글이 없습니다")
                 .font(.headline)
                 .fontWeight(.medium)
                 .foregroundColor(Constants.Colors.textColor)
-
-            Text("글을 확인하려면 위의 카테고리 버튼을 눌러주세요")
-                .font(.body)
-                .foregroundColor(Constants.Colors.lightGrayColor)
-                .multilineTextAlignment(.center)
 
             Spacer()
         }
@@ -245,40 +209,9 @@ struct BoardListView: View {
         .background(Constants.Colors.lightGrayColor.opacity(0.1))
     }
     
-    // MARK: - 카테고리 필터 뷰
-    var categoryFilterView: some View {
-        HStack(spacing: 12) {
-            ForEach(["일반", "공지사항"], id: \.self) { category in
-                Button(action: {
-                    viewModel.toggleCategory(category)
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: category == "공지사항" ? "megaphone" : "doc.text")
-                            .font(.caption)
-                        Text(category)
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
-                    .foregroundColor(Constants.Colors.textColor)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
-                    .background(
-                        viewModel.isCategorySelected(category) ? 
-                        (category == "공지사항" ? Constants.Colors.redColor : Constants.Colors.primaryColor) : 
-                        (viewModel.selectedCategories.isEmpty ? Constants.Colors.lightGrayColor.opacity(0.1) : Constants.Colors.lightGrayColor.opacity(0.1))
-                    )
-                    .cornerRadius(Constants.CornerRadius.longButton)
-                }
-                .buttonStyle(PlainButtonStyle())
-            }
-            
-            Spacer()
-        }
-    }
-    
     // MARK: - 헤더 뷰 (검색바 포함)
     var headerView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 20) {
             Spacer().frame(height: 60)
 
             // 제목
@@ -463,10 +396,10 @@ struct PostListCellView: View {
     }
 }
 
-// MARK: - 하단 탭 열거형 
+// MARK: - 하단 탭 열거형
 enum BottomTab: CaseIterable {
     case home, board, progress, schedule, settings
-    
+
     var title: String {
         switch self {
         case .home: return "HOME"
