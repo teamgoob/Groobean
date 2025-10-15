@@ -447,6 +447,7 @@ struct BoardCommentListView: View {
                                     .frame(width: 60, height: 60)
                                     .clipped()
                                     .cornerRadius(Constants.CornerRadius.smallButton)
+                                    .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
 
                                 Button(action: {
                                     viewModel.selectedImages.remove(at: index)
@@ -456,15 +457,15 @@ struct BoardCommentListView: View {
                                 }) {
                                     Image(systemName: "xmark.circle.fill")
                                         .foregroundColor(Constants.Colors.redColor)
-                                        .font(.caption)
+                                        .font(.body)
                                         .background(Constants.Colors.backgroundColor.clipShape(Circle()))
                                 }
-                                .offset(x: 4, y: -4)
+                                .offset(x: 6, y: -6)
                             }
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)  // X 버튼이 잘리지 않도록 상단 여백 추가
+                    .padding(.top, 12)  // X 버튼이 잘리지 않도록 상단 여백 추가
                 }
                 .padding(.vertical, 8)
                 .background(Constants.Colors.backgroundColor)

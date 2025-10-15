@@ -41,6 +41,15 @@ struct BoardDetailView: View {
     
     var body: some View {
         VStack(spacing: 0) {
+            // MARK: - 헤더 오버레이
+            Color.clear
+                .frame(height: 0)
+                .padding(.top, 80)
+                .padding(.bottom, 36)
+                .background(Constants.Colors.primaryColor)
+                .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+
+            // MARK: - 스크롤뷰 (게시글 상세)
             ScrollViewReader { proxy in
                 ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -56,24 +65,6 @@ struct BoardDetailView: View {
                                     }
                                 }
                             }
-
-                        // 더보기 버튼 (게시글 작성자만 표시)
-                        if let currentUser = AuthManager.shared.currentUser,
-                           currentUser.uid == post.ownerUid {
-                            HStack {
-                                Spacer()
-
-                                Button(action: {
-                                    showingActionSheet = true
-                                }) {
-                                    Image(systemName: "ellipsis")
-                                        .font(.title2)
-                                        .foregroundColor(Constants.Colors.tintColor)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 8)
-                        }
 
                         // 프로필 헤더
                         HStack(alignment: .top, spacing: 12) {
@@ -158,6 +149,7 @@ struct BoardDetailView: View {
                                                 .frame(width: 150, height: 150)
                                                 .clipped()
                                                 .cornerRadius(Constants.CornerRadius.block)
+                                                .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                                                 .onTapGesture {
                                                     showingImageViewer = FullScreenImageViewer(
                                                         imageUrls: post.imageUrls ?? [],
@@ -167,8 +159,10 @@ struct BoardDetailView: View {
                                         }
                                     }
                                     .padding(.horizontal, 16)
+                                    .padding(.top, 12)
+                                    .padding(.bottom, 20)
                                 }
-                                .padding(.vertical, 12)
+                                .padding(.vertical, 8)
                             }
 
                             // 본문 내용
@@ -239,11 +233,28 @@ struct BoardDetailView: View {
             BoardCommentListView(viewModel: commentViewModel)
                 .commentInputView
         }
+        .ignoresSafeArea(edges: .top)
+        .background(Constants.Colors.backgroundColor)
         .background(EnableSwipeBack())  // 스와이프 제스처 활성화
         .navigationBarTitleDisplayMode(.inline)
         .customBackButton()
         //탭바 숨김
         .hideFloatingTabBarStacked()
+        .toolbar {
+            // 더보기 버튼 (게시글 작성자만 표시)
+            if let currentUser = AuthManager.shared.currentUser,
+               currentUser.uid == post.ownerUid {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        showingActionSheet = true
+                    }) {
+                        Image(systemName: "ellipsis")
+                            .font(.title3)
+                            .foregroundColor(Constants.Colors.textColor)
+                    }
+                }
+            }
+        }
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }

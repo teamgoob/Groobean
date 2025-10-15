@@ -100,6 +100,7 @@ struct BoardCommentListCellView: View {
                                         .frame(width: 120, height: 120)
                                         .clipped()
                                         .cornerRadius(Constants.CornerRadius.smallButton)
+                                        .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                                         .onTapGesture {
                                             showingImageViewer = FullScreenImageViewer(
                                                 imageUrls: thread.imageUrls ?? [],
@@ -108,8 +109,9 @@ struct BoardCommentListCellView: View {
                                         }
                                 }
                             }
+                            .padding(.top, 4)
+                            .padding(.bottom, 12)
                         }
-                        .padding(.bottom, 8)
                     }
                     
                     // Thread content (답글인 경우 @username 포함)
