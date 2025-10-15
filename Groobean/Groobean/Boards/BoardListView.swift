@@ -26,23 +26,42 @@ struct BoardListView: View {
     /// 게시판 데이터 및 상태 관리를 담당하는 ViewModel
     @StateObject private var viewModel = BoardListViewModel()
 
-    /// 상단 고정 헤더의 높이 (검색바까지만 포함, 스크롤 시 겹침 방지용)
-    private let headerHeight: CGFloat = 190
-    
     var body: some View {
-        ZStack {
-            // MARK: - Layer 1: 배경
-            backgroundLayer
+        VStack(spacing: 0) {
+            // MARK: - 헤더 (상단 고정)
+            headerView
+                .padding(.horizontal, 32)
+                .padding(.top, 120)
+                .padding(.bottom, 36)
+                .background(Constants.Colors.primaryColor)
+                .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
 
-            // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
-            contentScrollView
-
-            // MARK: - Layer 3: 헤더
-            headerLayer
-
-            // MARK: - Layer 4: 플로팅 액션 버튼
-            floatingActionButton
+            // MARK: - 스크롤뷰 (게시글 목록)
+            ScrollView(showsIndicators: true) {
+                LazyVStack(spacing: 0) {
+                    if viewModel.posts.isEmpty && !viewModel.isSearching {
+                        emptyStateView
+                    } else if viewModel.isSearching && viewModel.posts.isEmpty {
+                        emptySearchResultView
+                    } else {
+                        postListContent
+                    }
+                }
+//                .padding(.top, 8)
+                .padding(.bottom, 100)
+            }
+            .background(Constants.Colors.backgroundColor)
         }
+        .ignoresSafeArea(edges: .top)
+        .background(Constants.Colors.backgroundColor)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("게시판")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         .alert("오류", isPresented: $viewModel.showError) {
             Button("확인") { }
         } message: {
@@ -51,72 +70,29 @@ struct BoardListView: View {
         .refreshable {
             viewModel.refreshPosts()
         }
-    }
-
-    // MARK: - Layer 1: 배경
-    private var backgroundLayer: some View {
-        Constants.Colors.backgroundColor
-            .ignoresSafeArea()
-    }
-
-    // MARK: - Layer 2: 스크롤뷰 (게시글 목록)
-    private var contentScrollView: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                if viewModel.posts.isEmpty && !viewModel.isSearching {
-                    emptyStateView
-                } else if viewModel.isSearching && viewModel.posts.isEmpty {
-                    emptySearchResultView
-                } else {
-                    postListContent
-                }
-            }
-            .padding(.bottom, 100)
-        }
-        .safeAreaInset(edge: .top) {
-            Color.clear
-                .frame(height: headerHeight)
-        }
-    }
-
-    // MARK: - Layer 3: 헤더
-    private var headerLayer: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Constants.Colors.primaryColor
-                headerView
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: headerHeight)
-            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-            .ignoresSafeArea(edges: .top)
-
-            Spacer()
-        }
-    }
-
-    // MARK: - Layer 4: 플로팅 액션 버튼
-    private var floatingActionButton: some View {
-        VStack {
-            Spacer()
-            HStack {
+        // MARK: - 플로팅 액션 버튼
+        .overlay(
+            VStack {
                 Spacer()
-                NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
-                    viewModel.addNewPost(newPost)
-                })) {
-                    Image(systemName: "plus")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(Constants.Colors.backgroundColor)
-                        .frame(width: 56, height: 56)
-                        .background(Constants.Colors.primaryColor)
-                        .clipShape(Circle())
-                        .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
+                HStack {
+                    Spacer()
+                    NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
+                        viewModel.addNewPost(newPost)
+                    })) {
+                        Image(systemName: "plus")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(Constants.Colors.backgroundColor)
+                            .frame(width: 56, height: 56)
+                            .background(Constants.Colors.primaryColor)
+                            .clipShape(Circle())
+                            .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
+                    }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 150)
                 }
-                .padding(.trailing, 20)
-                .padding(.bottom, 150)
             }
-        }
+        )
     }
 
     // MARK: - 컨텐츠 뷰들
@@ -177,7 +153,7 @@ struct BoardListView: View {
                 }
 
                 NavigationLink(destination: BoardDetailView(post: post, viewModel: viewModel)) {
-                    PostListCellView(post: post, viewModel: viewModel)
+                    BoardListCellView(post: post, viewModel: viewModel)
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
                         .padding(.bottom, 12)
@@ -210,15 +186,8 @@ struct BoardListView: View {
     }
     
     // MARK: - 헤더 뷰 (검색바 포함)
-    var headerView: some View {
-        VStack(spacing: 20) {
-            Spacer().frame(height: 60)
-
-            // 제목
-            Text("게시판")
-                .font(.title2)
-                .foregroundColor(Constants.Colors.textColor)
-
+    private var headerView: some View {
+        VStack(spacing: 16) {
             // 검색바
             HStack(spacing: 0) {
                 // 드롭다운 메뉴
@@ -285,113 +254,7 @@ struct BoardListView: View {
             .frame(height: 44)
             .background(Constants.Colors.backgroundColor)
             .cornerRadius(Constants.CornerRadius.longButton)
-            .shadow(color: Constants.Colors.lightGrayColor.opacity(0.2), radius: 2, x: 0, y: 1)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 20)
-        }
-    }
-}
-
-// MARK: - 게시글 셀 뷰
-struct PostListCellView: View {
-    let post: PostModel
-    @ObservedObject var viewModel: BoardListViewModel
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // 제목과 카테고리 아이콘, 시간
-            HStack(alignment: .top, spacing: 8) {
-                // 공지사항일 때만 아이콘 표시
-                if post.category == "공지사항" {
-                    Image(systemName: "megaphone")
-                        .font(.caption)
-                        .foregroundColor(Constants.Colors.backgroundColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
-                        .background(Constants.Colors.redColor)
-                        .cornerRadius(Constants.CornerRadius.smallButton)
-                }
-                
-                // 제목
-                Text(post.title)
-                    .font(.headline)
-                    .fontWeight(.bold)
-                    .foregroundColor(Constants.Colors.textColor)
-                    .lineLimit(2)
-                
-                Spacer()
-                
-                // 시간
-                Text(post.timestamp.timeAgoDisplay())
-                    .font(.caption)
-                    .foregroundColor(Constants.Colors.lightGrayColor)
-            }
-            
-            // 중간: 설명
-            Text(getDescription(for: post))
-                .font(.body)
-                .foregroundColor(Constants.Colors.textColor)
-                .lineLimit(2)
-            
-            // 하단: 좋아요, 댓글, 조회수
-            HStack {
-                // 좋아요와 댓글
-                HStack(spacing: 16) {
-                    Button(action: {
-                        viewModel.toggleLike(for: post.postID)
-                    }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: post.isLikedByAuthUser ? "heart.fill" : "heart")
-                                .foregroundColor(post.isLikedByAuthUser ? Constants.Colors.redColor : Constants.Colors.lightGrayColor)
-                                .font(.caption)
-                            Text("\(post.likes)")
-                                .font(.caption)
-                                .foregroundColor(Constants.Colors.lightGrayColor)
-                        }
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    
-                    HStack(spacing: 4) {
-                        Image(systemName: "bubble.left")
-                            .foregroundColor(Constants.Colors.lightGrayColor)
-                            .font(.caption)
-                        Text("\(post.commentCount)")
-                            .font(.caption)
-                            .foregroundColor(Constants.Colors.lightGrayColor)
-                    }
-                }
-                
-                Spacer()
-                
-                // 조회수
-                Text("조회 \(max(0, post.viewCount))")
-                    .font(.caption)
-                    .foregroundColor(Constants.Colors.lightGrayColor)
-            }
-        }
-        .padding(.vertical, 4)
-    }
-    
-    // MARK: - 헬퍼 메서드들
-    private func getDescription(for post: PostModel) -> String {
-        // 실제 포스트 내용에서 앞부분을 가져옴
-        let content = post.caption
-        
-        // 줄바꿈을 공백으로 변경하여 한 줄로 만들기
-        let singleLineContent = content.replacingOccurrences(of: "\n", with: " ")
-        
-        // 연속된 공백을 하나로 줄이기
-        let cleanedContent = singleLineContent.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-        
-        // 최대 길이 설정 (약 80자)
-        let maxLength = 80
-        
-        if cleanedContent.count <= maxLength {
-            return cleanedContent
-        } else {
-            // maxLength까지 자르고 "..." 추가
-            let index = cleanedContent.index(cleanedContent.startIndex, offsetBy: maxLength)
-            return String(cleanedContent[..<index]) + "..."
+            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
         }
     }
 }
