@@ -233,6 +233,8 @@ struct BoardDetailView: View {
         .background(EnableSwipeBack())  // 스와이프 제스처 활성화
         .navigationBarTitleDisplayMode(.inline)
         .customBackButton()
+        //탭바 숨김
+        .hideFloatingTabBarStacked()
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
