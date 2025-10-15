@@ -174,7 +174,7 @@ struct GoalAchievementDetailView: View {
                                 viewModel.showDeleteAlert = true
                             } label: {
                                 HStack {
-                                    Text("삭제")
+                                    Text("삭제하기")
                                         .font(.caption)
                                         .padding(.leading, 8)
                                     Image(systemName: "trash")
