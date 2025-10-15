@@ -47,7 +47,7 @@ struct BoardListView: View {
                         postListContent
                     }
                 }
-//                .padding(.top, 8)
+                .padding(.top, 4) // 게시판 셀 최상단 패딩
                 .padding(.bottom, 100)
             }
             .background(Constants.Colors.backgroundColor)
@@ -145,25 +145,12 @@ struct BoardListView: View {
                 searchResultHeader
             }
 
-            ForEach(Array(viewModel.posts.enumerated()), id: \.element.postID) { index, post in
-                if index == 0 {
-                    Divider()
-                        .padding(.horizontal, 16)
-                        .background(Constants.Colors.lightGrayColor.opacity(0.1))
-                }
-
+            ForEach(viewModel.posts, id: \.postID) { post in
                 NavigationLink(destination: BoardDetailView(post: post, viewModel: viewModel)) {
                     BoardListCellView(post: post, viewModel: viewModel)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
-                        .padding(.bottom, 12)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())
-
-                Divider()
-                    .padding(.horizontal, 16)
-                    .background(Constants.Colors.lightGrayColor.opacity(0.1))
             }
         }
     }

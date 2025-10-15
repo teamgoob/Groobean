@@ -13,18 +13,18 @@ struct BoardListCellView: View {
     @ObservedObject var viewModel: BoardListViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .center, spacing: 4) {
             // 제목과 카테고리 아이콘, 시간
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 // 공지사항일 때만 아이콘 표시
                 if post.category == "공지사항" {
-                    Image(systemName: "megaphone")
-                        .font(.caption)
+                    Image(systemName: "megaphone.fill")
+                        .font(.system(size: 10))
                         .foregroundColor(Constants.Colors.backgroundColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 3)
                         .background(Constants.Colors.redColor)
-                        .cornerRadius(Constants.CornerRadius.smallButton)
+                        .cornerRadius(4)
                 }
 
                 // 제목
@@ -32,7 +32,7 @@ struct BoardListCellView: View {
                     .font(.headline)
                     .fontWeight(.bold)
                     .foregroundColor(Constants.Colors.textColor)
-                    .lineLimit(2)
+                    .lineLimit(1)
 
                 Spacer()
 
@@ -41,15 +41,10 @@ struct BoardListCellView: View {
                     .font(.caption)
                     .foregroundColor(Constants.Colors.lightGrayColor)
             }
-
-            // 중간: 설명
-            Text(getDescription(for: post))
-                .font(.body)
-                .foregroundColor(Constants.Colors.textColor)
-                .lineLimit(2)
+            .padding(.bottom, 4)
 
             // 하단: 좋아요, 댓글, 조회수
-            HStack {
+            HStack(alignment: .center) {
                 // 좋아요와 댓글
                 HStack(spacing: 16) {
                     Button(action: {
@@ -74,6 +69,13 @@ struct BoardListCellView: View {
                             .font(.caption)
                             .foregroundColor(Constants.Colors.lightGrayColor)
                     }
+
+                    // 사진 첨부 표시
+                    if let imageUrls = post.imageUrls, !imageUrls.isEmpty {
+                        Image(systemName: "photo")
+                            .foregroundColor(Constants.Colors.lightGrayColor)
+                            .font(.caption)
+                    }
                 }
 
                 Spacer()
@@ -84,29 +86,10 @@ struct BoardListCellView: View {
                     .foregroundColor(Constants.Colors.lightGrayColor)
             }
         }
-        .padding(.vertical, 4)
-    }
-
-    // MARK: - 헬퍼 메서드들
-    private func getDescription(for post: PostModel) -> String {
-        // 실제 포스트 내용에서 앞부분을 가져옴
-        let content = post.caption
-
-        // 줄바꿈을 공백으로 변경하여 한 줄로 만들기
-        let singleLineContent = content.replacingOccurrences(of: "\n", with: " ")
-
-        // 연속된 공백을 하나로 줄이기
-        let cleanedContent = singleLineContent.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-
-        // 최대 길이 설정 (약 80자)
-        let maxLength = 80
-
-        if cleanedContent.count <= maxLength {
-            return cleanedContent
-        } else {
-            // maxLength까지 자르고 "..." 추가
-            let index = cleanedContent.index(cleanedContent.startIndex, offsetBy: maxLength)
-            return String(cleanedContent[..<index]) + "..."
-        }
+        .padding(12)
+        .background(Constants.Colors.backgroundColor)
+        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+        .padding(.horizontal)
+        .padding(.vertical, 5) // 셀 간의 간격
     }
 }
