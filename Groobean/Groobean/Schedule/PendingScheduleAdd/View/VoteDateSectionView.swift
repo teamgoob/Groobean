@@ -15,7 +15,7 @@ struct VoteDateSectionView: View {
 
     var body: some View {
         VStack {
-            Text("투표 일정")
+            Text("투표 가능 기간")
                 .foregroundColor(Constants.Colors.textColor)
 
             HStack(alignment: .center, spacing: 16) {
@@ -34,6 +34,8 @@ struct VoteDateSectionView: View {
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
+                
+                Text(" ~ ")
 
                 // 투표 마감일 박스
                 Button(action: { isShowingVoteEndPicker = true }) {

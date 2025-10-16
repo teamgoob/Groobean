@@ -25,16 +25,16 @@ enum ScheduleSegmentedCategory: String, CaseIterable, Identifiable, Codable {
     // UI 표시용 텍스트
     var title: String {
         switch self {
-        case .pending: return "조율일정"
-        case .confirmed: return "확정일정"
+        case .pending: return "조율 중인 일정"
+        case .confirmed: return "확정된 일정"
         }
     }
     
     // 내부적으로 식별값 필요하면 추가 (rawValue 대신)
     var rawValue: String {
         switch self {
-        case .pending: return "조율일정"
-        case .confirmed: return "확정일정"
+        case .pending: return "조율 중인 일정"
+        case .confirmed: return "확정된 일정"
         }
     }
 }

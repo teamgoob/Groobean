@@ -48,12 +48,12 @@ struct PendingScheduleDetailView: View {
     @ViewBuilder
     private func ExpectedDatesSection(_ dates: [String]) -> some View {
         VStack(alignment: .center, spacing: 12) {
-            Text("예정일자")
+            Text("약속 날짜 후보")
                 .foregroundColor(Constants.Colors.textColor)
 
             VStack(spacing: 12) {
                 if dates.isEmpty {
-                    Text("등록된 예정일자가 없습니다")
+                    Text("등록된 약속 날짜 후보가 없습니다")
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 12)
                         .padding(.horizontal, 16)
@@ -160,7 +160,7 @@ struct PendingScheduleDetailView: View {
                         
                         // MARK: - 투표기간 섹션
                         VStack {
-                            Text("투표 일정")
+                            Text("투표 가능 기간")
                                 .foregroundColor(Constants.Colors.textColor)
                             
                             HStack(alignment: .center, spacing: 16) {
@@ -176,6 +176,9 @@ struct PendingScheduleDetailView: View {
                                     RoundedRectangle(cornerRadius: 12)
                                         .fill(Color(Constants.Colors.primaryColor))
                                 )
+                                
+                                Text(" ~ ")
+                                
                                 // 투표 마감일 박스
                                 HStack(spacing: 8) {
                                     Text("\(viewModel.voteEndText)")
@@ -202,7 +205,7 @@ struct PendingScheduleDetailView: View {
                         
                         // MARK: - 내용 섹션
                         VStack {
-                            Text("일정 내용")
+                            Text("일정 소개")
                                 .foregroundColor(Constants.Colors.textColor)
                             
                             ZStack(alignment: .topLeading) {
@@ -239,7 +242,7 @@ struct PendingScheduleDetailView: View {
                 }
                 .padding(.horizontal, 30) // ✅ 내부 섹션도 동일한 좌우 여백 유지
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top) // ✅ 세로 중앙 정렬 방지: 화면 상단부터 시작하도록 고정
-                .navigationTitle("조율 일정")
+                .navigationTitle("조율 중인 일정")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Color.white, for: .navigationBar)
                 .toolbarColorScheme(.light, for: .navigationBar)

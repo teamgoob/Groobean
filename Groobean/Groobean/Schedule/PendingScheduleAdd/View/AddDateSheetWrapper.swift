@@ -16,7 +16,7 @@ struct AddDateSheetWrapper: View {
     
     var body: some View {
         DatePickerSheetView(
-            title: "예정일자",
+            title: "날짜 후보",
             date: $tempSelection,
             isPresented: $isPresented,
             onConfirm: { picked in

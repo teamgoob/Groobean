@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 // 24시간 타임라인을 인라인으로 표시하는 공용 리스트 뷰
 // - 시간 라벨(오전/오후 h시)과 디바이더 라인을 수평 정렬
@@ -16,14 +17,18 @@ struct InlineTimeList: View {
     let date: Date
     let counts: [TimeSlot: Int]          // 슬롯별 집계 맵
     let mySelection: Set<TimeSlot>       // 내가 선택한 슬롯(강조용)
+    let votersBySlot: [TimeSlot: [String]]   // 슬롯별 투표자 프로필 이미지 URL 배열
     
     // 기본값 제공: 이전 코드가 date만 넘겨도 컴파일되도록 호환성 유지
     init(date: Date,
          counts: [TimeSlot: Int] = [:],
-         mySelection: Set<TimeSlot> = []) {
+         mySelection: Set<TimeSlot> = [],
+         votersBySlot: [TimeSlot: [String]] = [:]) {
+        //  날짜/집계/내 선택/슬롯별 투표자 아바타(URL) 주입
         self.date = date
         self.counts = counts
         self.mySelection = mySelection
+        self.votersBySlot = votersBySlot
     }
     
     var body: some View {
