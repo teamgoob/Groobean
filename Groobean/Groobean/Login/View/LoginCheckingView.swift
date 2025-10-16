@@ -16,6 +16,8 @@ struct LoginCheckingView: View {
             .resizable()
             .logoImageStyle(margin: 64)
             .background(Constants.Colors.backgroundColor)
+            // 네비게이션 바 색상 숨기기
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbarBackground(.hidden)
     }
 }

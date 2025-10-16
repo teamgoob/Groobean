@@ -104,6 +104,8 @@ struct GroupCreatingView: View {
         }
         .padding(.vertical)
         .background(Constants.Colors.backgroundColor)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
         // 그룹 이름 입력 필요 토스트 메세지

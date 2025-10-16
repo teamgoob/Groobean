@@ -70,7 +70,17 @@ struct SignUpView: View {
         }
         .padding(.vertical)
         .background(Constants.Colors.backgroundColor)
-        .toolbarBackground(.hidden)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
+        // 뷰 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("회원 가입")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
         .customBackButton()
