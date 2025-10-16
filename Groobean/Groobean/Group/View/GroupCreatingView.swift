@@ -110,6 +110,15 @@ struct GroupCreatingView: View {
         .toastMessage(isPresented: $viewModel.showToastDisabled, message: .constant("그룹 이름을 입력해주세요"))
         // 화면 빈 공간 터치 시 입력 키보드 내리기
         .hideKeyboardOnTap()
+        // 뷰 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("새로운 그룹 생성하기")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
