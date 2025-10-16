@@ -17,6 +17,10 @@ struct GroupSelectingCellView: View {
     // 그룹 설정 뷰에서 뒤로 돌아갈 때 수행할 메서드를 저장
     // nil인 경우 수행하지 않음
     var onDismiss: (() -> Void)?
+    // 그룹 선택 여부를 반환하는 계산 속성
+    var isSelected: Bool {
+        AuthManager.shared.currentUserData?.selectedGroupId == cellData.id
+    }
     
     var body: some View {
         HStack {
@@ -56,7 +60,9 @@ struct GroupSelectingCellView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 12)
-        .background(Constants.Colors.backgroundColor)
+        // 그룹 선택 여부에 따라 배경 색상을 다르게 적용
+        .background(isSelected ? Constants.Colors.primaryColor.opacity(0.4) : Constants.Colors.backgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.block))
         .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
         .padding(.horizontal, 8)
         .padding(.top, 2)
