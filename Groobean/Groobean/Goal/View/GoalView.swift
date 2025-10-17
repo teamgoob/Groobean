@@ -24,7 +24,7 @@ struct GoalView: View {
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 0) {
+                            HStack {
                                 Image(systemName: "bookmark.fill")
                                     .resizable()
                                     .scaledToFit()
@@ -33,7 +33,6 @@ struct GoalView: View {
                                 
                                 Text("세부목표")
                                     .font(.headline)
-//                                    .bold()
                                     .foregroundStyle(Constants.Colors.textColor)
                                 Spacer()
                                     
@@ -66,8 +65,10 @@ struct GoalView: View {
                                                         .frame(width: totalWidth * 0.7, alignment: .leading)
                                                 }
                                                 
+                                                
                                             }
                                             .frame(height: 20)
+                                            .frame(maxWidth: .infinity)
                                             .padding(.horizontal, 15)
                                             .padding(.top, 7)
                                             
