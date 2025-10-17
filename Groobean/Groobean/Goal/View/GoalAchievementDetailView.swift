@@ -214,6 +214,7 @@ struct GoalAchievementDetailView: View {
             }
         }
         .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
+        .hideFloatingTabBarStacked()
     }
 }
 
