@@ -42,7 +42,8 @@ struct LoginSelectingView: View {
                 .padding(.vertical)
             }
             .background(Constants.Colors.backgroundColor)
-            .toolbarBackground(.hidden)
+            // 네비게이션 바 색상 숨기기
+            .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
 }

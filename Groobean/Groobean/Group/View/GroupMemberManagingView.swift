@@ -8,6 +8,8 @@
 import SwiftUI
 import Kingfisher
 
+// MARK: - 그룹 멤버 관리 뷰
+// 그룹장이 그룹 멤버를 확인하고 관리하는 뷰
 struct GroupMemberManagingView: View {
     @State var viewModel: GroupMemberManagingViewModel
     var body: some View {
@@ -77,6 +79,9 @@ struct GroupMemberManagingView: View {
             }
         }
         .padding(.top, 20)
+        .background(Constants.Colors.backgroundColor)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
         // 페이지 제목 설정
         .toolbar {
             ToolbarItem(placement: .principal) {

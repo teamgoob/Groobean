@@ -148,11 +148,31 @@ struct ProfileView: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 5) {
+                            if let email = viewModel.userData.wrappedValue?.email, viewModel.isMyProfile == .myProfile {
+                                Text("이메일")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Color(uiColor: .systemGray))
+                                    .background(Constants.Colors.backgroundColor)
+                                Text(email)
+                                    .frame(minHeight: 30)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(maxHeight: .infinity)
+                                    .foregroundStyle(Constants.Colors.textColor)
+                                    .background(Constants.Colors.backgroundColor)
+                                    .padding(10)
+                                    .padding(.horizontal, 5)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
+                                    )
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 5) {
                             Text(viewModel.checkisMyProfile() ? "소개글 변경" : "소개글")
-                                .font(.system(size: 15))
+                                .font(.system(size: 13))
                                 .foregroundStyle(Color(uiColor: .systemGray))
                                 .background(Constants.Colors.backgroundColor)
-                            HStack {
+                            VStack {
                                 if  viewModel.isMyProfile == .notMyProfile {
                                     Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
                                         .frame(minHeight: 30)

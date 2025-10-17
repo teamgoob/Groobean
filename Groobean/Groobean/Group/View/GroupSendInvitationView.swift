@@ -26,7 +26,8 @@ struct GroupSendInvitationView: View {
                     .padding(.horizontal, 20)
                 HStack {
                     TextField("", text: $viewModel.email)
-                        .largeTextFieldStyle()
+                        .textInputAutocapitalization(.never)
+                        .padding(12)
                     // 이메일 글자 수가 설정한 제한을 넘지 않도록 구현
                     // 제한을 넘을 경우 추가로 입력되는 내용 자르기
                         .onChange(of: viewModel.email) { oldValue, newValue in
@@ -43,16 +44,21 @@ struct GroupSendInvitationView: View {
                         // 초대 전송 버튼
                         Image(systemName: "paperplane")
                             .foregroundStyle(Constants.Colors.tintColor.opacity(0.7))
-                            .padding(12)
+                            .padding(14)
                             .background(Constants.Colors.primaryColor)
-                            .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
-                            .padding(.trailing)
                     }
                 }
+                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField))
+                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                    .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                .padding(.horizontal)
                 Spacer()
             }
         }
         .padding(.top, 20)
+        .background(Constants.Colors.backgroundColor)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
         // 페이지 제목 설정
         .toolbar {
             ToolbarItem(placement: .principal) {

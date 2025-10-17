@@ -26,29 +26,76 @@ struct SignUpView: View {
                     // 이메일 입력 텍스트필드
                     // LargeTextFieldModifier 적용
                     VStack(alignment: .leading) {
-                        Text("Email")
+                        Text("이메일")
                             .foregroundStyle(Constants.Colors.textColor)
                             .padding(.horizontal, 20)
                         TextField("이메일 입력", text: $signUpViewModel.email)
                             .largeTextFieldStyle()
+                        // 이메일 글자 수가 설정한 제한을 넘지 않도록 구현
+                        // 제한을 넘을 경우 추가로 입력되는 내용 자르기
+                            .onChange(of: signUpViewModel.email) { oldValue, newValue in
+                                if newValue.count > signUpViewModel.emailLengthLimit {
+                                    signUpViewModel.email = String(newValue.prefix(signUpViewModel.emailLengthLimit))
+                                }
+                            }
                     }
                     // 비밀번호 입력 텍스트필드
                     // LargeTextFieldModifier 적용
                     VStack(alignment: .leading) {
-                        Text("Password")
+                        Text("비밀번호")
                             .foregroundStyle(Constants.Colors.textColor)
                             .padding(.horizontal, 20)
-                        SecureField("비밀번호 입력", text: $signUpViewModel.password)
-                            .largeTextFieldStyle()
+                        ZStack(alignment: .trailing) {
+                            // 비밀번호 표시 여부에 따라 SecureField 혹은 TextField 표시
+                            if signUpViewModel.isSecure {
+                                SecureField("비밀번호 입력", text: $signUpViewModel.password)
+                                    .padding(.vertical, 1)
+                                    .largeTextFieldStyle()
+                                // 비밀번호 글자 수가 설정한 제한을 넘지 않도록 구현
+                                // 제한을 넘을 경우 추가로 입력되는 내용 자르기
+                                .onChange(of: signUpViewModel.password) { oldValue, newValue in
+                                    if newValue.count > signUpViewModel.passwordLengthLimit {
+                                        signUpViewModel.password = String(newValue.prefix(signUpViewModel.passwordLengthLimit))
+                                    }
+                                }
+                            } else {
+                                TextField("비밀번호 입력", text: $signUpViewModel.password)
+                                    .largeTextFieldStyle()
+                                // 비밀번호 글자 수가 설정한 제한을 넘지 않도록 구현
+                                // 제한을 넘을 경우 추가로 입력되는 내용 자르기
+                                .onChange(of: signUpViewModel.password) { oldValue, newValue in
+                                    if newValue.count > signUpViewModel.passwordLengthLimit {
+                                        signUpViewModel.password = String(newValue.prefix(signUpViewModel.passwordLengthLimit))
+                                    }
+                                }
+                            }
+                            
+                            // 비밀번호 표시 여부 변경 버튼
+                            Button {
+                                signUpViewModel.isSecure.toggle()
+                            } label: {
+                                Image(systemName: signUpViewModel.isSecure ? "eye.slash.fill" : "eye.fill")
+                                    .foregroundStyle(Constants.Colors.lightGrayColor)
+                            }
+                            .padding(.trailing, 26)
+                            
+                        }
                     }
                     // 이름 입력 텍스트 필드
                     // LargeTextFieldModifier 적용
                     VStack(alignment: .leading) {
-                        Text("Name")
+                        Text("이름")
                             .foregroundStyle(Constants.Colors.textColor)
                             .padding(.horizontal, 20)
                         TextField("이름 입력", text: $signUpViewModel.name)
                             .largeTextFieldStyle()
+                        // 이름 글자 수가 설정한 제한을 넘지 않도록 구현
+                        // 제한을 넘을 경우 추가로 입력되는 내용 자르기
+                        .onChange(of: signUpViewModel.name) { oldValue, newValue in
+                            if newValue.count > signUpViewModel.nameLengthLimit {
+                                signUpViewModel.name = String(newValue.prefix(signUpViewModel.nameLengthLimit))
+                            }
+                        }
                     }
                 }
                 .padding(.vertical)
@@ -70,12 +117,24 @@ struct SignUpView: View {
         }
         .padding(.vertical)
         .background(Constants.Colors.backgroundColor)
-        .toolbarBackground(.hidden)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
+        // 뷰 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("회원 가입")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
         .customBackButton()
         // 화면 빈 공간 터치 시 입력 키보드 내리기
         .hideKeyboardOnTap()
+        // 토스트 메세지 기능 추가
+        .toastMessage(isPresented: $signUpViewModel.showToast, message: $signUpViewModel.toastMessageString)
     }
 }
 

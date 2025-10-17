@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct FAQFeedbackView: View {
-    let FAQFeedbackURL: URL = URL(string: "https://ubiquitous-angelfish-b58.notion.site/FAQ-Feedback-243535be31d380d08567cf479a014e66")!
+    let FAQFeedbackURL: URL = URL(string: "https://interesting-amount-1e3.notion.site/FAQ-Feedback-28b82e4b6cdd807f883df6f0960a3d23?source=copy_link")!
     
     var body: some View {
         WebViewScreen(url: FAQFeedbackURL, title: "FAQ/Feedback")

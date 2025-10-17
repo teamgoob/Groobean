@@ -26,7 +26,9 @@ struct MainTabView: View {
                     }
 //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 1:
-                    BoardListView()   // 게시판
+                    GroupSelectingMenuView {
+                        BoardListView()   // 게시판
+                    }
 //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 2:
                     GroupSelectingMenuView {
