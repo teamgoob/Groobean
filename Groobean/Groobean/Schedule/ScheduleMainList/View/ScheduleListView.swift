@@ -144,25 +144,15 @@ struct ScheduleListView: View {
             .navigationBarTitleDisplayMode(.inline)
             // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        
-                        NavigationLink(destination: PendingScheduleAddView(groupId: currentGroupId)) {
-                            Image(systemName: "plus")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white)
-                                .frame(width: 56, height: 56)
-                                .background(Constants.Colors.primaryColor)
-                                .clipShape(Circle())
-                                .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
-                        }
-                        .padding(.trailing, 20)
-                        .padding(.bottom, 150) // 하단 네비게이션 위에 위치
-                    }
-                }
+                FloatingPlusSpeedDial(
+                label1: "조율할 일정 만들기",
+                dest1: { PendingScheduleAddView(groupId: currentGroupId) },
+                label2: "바로 확정된 약속 만들기",
+                dest2: { ConfrimScheduleListView() }, // 필요 시 목적지 변경
+                size: 56,
+                trailing: 20,
+                bottom: 150
+            )
             )
             .background(Color.white)
             .onAppear {
@@ -246,7 +236,7 @@ struct ScheduleListView: View {
                         .bold()
                         .foregroundColor(Constants.Colors.textColor)
                     HStack {
-                        Image(systemName: "video")
+                        Image(systemName: "clerk")
                         Text("2025.07.28 월   09:00~13:00")
                             .font(.caption)
                     }

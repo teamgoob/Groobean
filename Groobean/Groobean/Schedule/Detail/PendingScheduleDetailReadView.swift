@@ -15,22 +15,6 @@ struct PendingScheduleDetailView: View {
     @ObservedObject var viewModel: PendingScheduleDetailViewModel
     @Environment(\.dismiss) private var dismiss  // 화면 닫기용
 
-    // MARK: - 내부 뷰 조각 및 유틸
-    // 복잡한 body를 쪼개어 컴파일러 타입체킹 부담을 줄이기 위함
-    private var backgroundGradient: LinearGradient {
-        // 배경 그라데이션을 별도 프로퍼티로 분리
-        LinearGradient(
-            stops: [
-                .init(color: .white, location: 0.0),
-                .init(color: .white, location: 0.3),
-                .init(color: Constants.Colors.primaryColor, location: 0.6),
-                .init(color: Constants.Colors.primaryColor, location: 1.0)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
     // 제목 섹션 (큰 텍스트 + 패딩) 분리
     @ViewBuilder
     private func TitleSection(_ text: String) -> some View {
@@ -109,14 +93,11 @@ struct PendingScheduleDetailView: View {
                 }
             } label: {
                 Text("확정하기")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .foregroundColor(Constants.Colors.redColor)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Constants.Colors.tintColor)
-                            .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 4)
+                    // 공통 플로팅 캡슐 스타일 적용
+                    .floatingCapsuleStyle(
+                        foreground: Constants.Colors.redColor,
+                        background: Constants.Colors.tintColor,
+                        cornerRadius: 16
                     )
             }
             
@@ -125,14 +106,11 @@ struct PendingScheduleDetailView: View {
                 ScheduleVotingResultView(schedule: viewModel.schedule) // 타입이 아니라 인스턴스를 넘겨야 함
             } label: {
                 Text("투표 화면 열기")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .foregroundColor(Constants.Colors.primaryColor)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Constants.Colors.tintColor)
-                            .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 4)
+                    // 공통 플로팅 캡슐 스타일 적용
+                    .floatingCapsuleStyle(
+                        foreground: Constants.Colors.primaryColor,
+                        background: Constants.Colors.tintColor,
+                        cornerRadius: 16
                     )
             }
         }

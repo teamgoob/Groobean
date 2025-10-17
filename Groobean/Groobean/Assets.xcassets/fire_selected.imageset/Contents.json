@@ -1,17 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "accessibility.png",
+      "filename" : "fire_selected.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "accessibility@2x.png",
+      "filename" : "fire_selected@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "accessibility@3x.png",
+      "filename" : "fire_selected@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

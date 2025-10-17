@@ -22,7 +22,7 @@ struct PendingScheduleListView: View {
             HStack {
                 Image(systemName: "clock")
                     .font(.caption2)
-                    .foregroundColor(Color(Constants.Colors.textColor))
+                    .foregroundColor(Constants.Colors.lightGrayColor)
                 Text("오늘 마감")
                     .font(.caption)
                     .foregroundColor(Color(Constants.Colors.redColor))
@@ -31,9 +31,10 @@ struct PendingScheduleListView: View {
             HStack {
                 Image(systemName: "alarm.fill")
                     .font(.caption2)
-                    .foregroundColor(Constants.Colors.textColor)
-                Text(viewModel.voteEndDateText)                    .font(.caption)
-                    .foregroundColor(Constants.Colors.textColor)
+                    .foregroundColor(Constants.Colors.lightGrayColor)
+                Text(viewModel.voteEndDateText)
+                    .font(.caption)
+                    .foregroundColor(Constants.Colors.lightGrayColor)
             }
         }
     }
@@ -63,6 +64,7 @@ struct PendingScheduleListView: View {
             Rectangle()
                 .frame(width: 1, height: 40)
                 .foregroundColor(Constants.Colors.primaryColor)
+            
             // 일정 내용 표시
             VStack(alignment: .leading, spacing: 4) {
                 Text(viewModel.schedule.title) // 일정 제목
