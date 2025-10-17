@@ -59,7 +59,7 @@ struct GoalAchievementDetailEditingView: View {
                             VStack(spacing: 0) {                                VStack(spacing: 1) {
                                 ForEach($section.items) { $item in
                                     HStack {
-                                        TextField("강의 제목", text: $item.title)
+                                        TextField("세부 목표", text: $item.title)
                                             .font(.system(size: 14))
                                             .frame(maxWidth: .infinity)
                                             .padding(10)
