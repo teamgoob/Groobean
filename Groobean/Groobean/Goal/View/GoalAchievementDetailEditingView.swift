@@ -224,6 +224,7 @@ struct GoalAchievementDetailEditingView: View {
                 }
             }
         }
+        .hideFloatingTabBarStacked()
     }
 }
 
