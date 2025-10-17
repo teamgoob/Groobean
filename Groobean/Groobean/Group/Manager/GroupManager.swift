@@ -313,11 +313,62 @@ final class GroupManager {
         let db = Firestore.firestore()
         do {
             // 1. 그룹 하위 컬렉션 삭제 - 출석, 게시글, 목표, 일정 정보 삭제
-            let snapshot = try await db.collection("groups")
+            // 출석 정보 삭제
+            let snapshotForAttendance = try await db.collection("groups")
                 .document(groupId)
                 .collection("attendance")
                 .getDocuments()
-            snapshot.documents.forEach { $0.reference.delete() }
+            snapshotForAttendance.documents.forEach { $0.reference.delete() }
+            
+            // 게시판 정보 삭제
+            let snapshotForPosts = try await db.collection("groups")
+                .document(groupId)
+                .collection("posts")
+                .getDocuments()
+            snapshotForPosts.documents.forEach { $0.reference.delete() }
+            
+            // 댓글 정보 삭제
+            let snapshotForComments = try await db.collection("groups")
+                .document(groupId)
+                .collection("comments")
+                .getDocuments()
+            snapshotForComments.documents.forEach { $0.reference.delete() }
+            
+            // 그룹 목표 정보 삭제
+            let snapshotForGroupGoals = try await db.collection("groups")
+                .document(groupId)
+                .collection("groupGoals")
+                .getDocuments()
+            snapshotForGroupGoals.documents.forEach { $0.reference.delete() }
+            
+            // 목표 달성 정보 삭제
+            let snapshotForGoalProgress = try await db.collection("groups")
+                .document(groupId)
+                .collection("UserGoalProgress")
+                .getDocuments()
+            snapshotForGoalProgress.documents.forEach { $0.reference.delete() }
+            
+            // 일정 정보 삭제
+            let snapshotForSchedules = try await db.collection("groups")
+                .document(groupId)
+                .collection("schedules")
+                .getDocuments()
+            snapshotForSchedules.documents.forEach { $0.reference.delete() }
+            
+            // 조율 중인 일정 정보 삭제
+            let snapshotForPendingSchedules = try await db.collection("groups")
+                .document(groupId)
+                .collection("pendingSchedules")
+                .getDocuments()
+            snapshotForPendingSchedules.documents.forEach { $0.reference.delete() }
+            
+            // 확정된 일정 정보 삭제
+//            let snapshotForConfirmedSchedules = try await db.collection("groups")
+//                .document(groupId)
+//                .collection("confirmedSchedules")
+//                .getDocuments()
+//            snapshotForConfirmedSchedules.documents.forEach { $0.reference.delete() }
+        
             
             // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
             guard let groupData = await loadGroupData(for: groupId) else { return }

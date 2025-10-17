@@ -33,6 +33,8 @@ struct NoGroupView: View {
                 }
             }
             .background(Constants.Colors.backgroundColor)
+            // 네비게이션 바 색상 숨기기
+            .toolbarBackground(.hidden, for: .navigationBar)
             // 우측 상단에 프로필 설정 버튼 추가
             .profileSettingButton()
         }

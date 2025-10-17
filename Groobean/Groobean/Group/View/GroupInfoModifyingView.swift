@@ -72,6 +72,9 @@ struct GroupInfoModifyingView: View {
             .padding(.top, 10)
         }
         .padding(.top, 20)
+        .background(Constants.Colors.backgroundColor)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
         // 페이지 제목 설정
         .toolbar {
             ToolbarItem(placement: .principal) {
