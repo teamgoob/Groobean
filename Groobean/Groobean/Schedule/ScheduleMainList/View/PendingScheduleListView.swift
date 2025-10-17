@@ -77,7 +77,7 @@ struct PendingScheduleListView: View {
         .padding()
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color("#B6F89A"), lineWidth: 1)
+                .stroke(Color(Constants.Colors.primaryColor), lineWidth: 1)
         )
         .padding(.vertical,2)
         // 최초 표시 시 내 투표 여부 동기화

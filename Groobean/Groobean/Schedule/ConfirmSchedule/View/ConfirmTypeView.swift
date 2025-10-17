@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - 일정 성격 아이콘 정의 (이 파일에서 사용되는 최소 정의)
-enum ScheduleIcon: String, CaseIterable, Identifiable {
+enum ScheduleIcon: String, CaseIterable, Identifiable, Codable {
     case book
     case cafe
     case gym

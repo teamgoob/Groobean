@@ -30,6 +30,8 @@ struct ScheduleListView: View {
     
     // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
     @State private var selectedScheduleForPush: PendingScheduleModel? = nil
+    // 확정 일정 디테일 전환용 상태 (확정은 모델이 다름)
+    @State private var selectedConfirmedForPush: ConfirmedScheduleModel? = nil
 
     // 탭 선택값에 따른 필터링 결과를 미리 계산하여 타입체커 부담을 줄임
     private var filteredSchedules: [PendingScheduleModel] {
@@ -56,6 +58,23 @@ struct ScheduleListView: View {
             }
         )
     }
+
+    // 확정 탭 전용 카드 Row를 한 줄로 호출하기 위한 헬퍼
+    @ViewBuilder
+    private func confirmedRowView(for schedule: ConfirmedScheduleModel) -> some View {
+        ConfrimScheduleRowView(
+            title: schedule.title,
+            icon: schedule.icon,               // Firestore에서 복원된 ScheduleIcon? (nil 허용)
+            startAt: schedule.finalDate,       // 확정 시작 시각
+            endAt: schedule.finalEndDate       // 확정 종료 시각(옵션)
+        )
+        .contentShape(Rectangle())             // 카드 전체 탭 영역 확장
+        .onTapGesture {
+            // 확정 일정 선택 → 확정 디테일로 이동
+            selectedConfirmedForPush = schedule
+            isShowingDetailView = true
+        }
+    }
     
     var body: some View {
 
@@ -80,7 +99,12 @@ struct ScheduleListView: View {
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
                 List {
                     ForEach(filteredSchedules, id: \.documentId) { schedule in
-                        scheduleRowView(for: schedule)
+                        // 확정 탭에서는 확정 카드 뷰(ConfrimScheduleListView)로 렌더링, 그 외에는 기존 조율용 Row 사용
+                        if listVM.selectedTab == .confirmed {
+                            confirmedRowView(for: schedule)
+                        } else {
+                            scheduleRowView(for: schedule)
+                        }
                     }
                     .onDelete { indexSet in
                         // 선택 시점의 스냅샷을 기반으로 안전하게 대상 문서를 뽑아낸다 (필터가 바뀌어도 인덱스 안전)
@@ -119,15 +143,29 @@ struct ScheduleListView: View {
                 // iOS 16+ 권장 네비게이션 API: Bool 바인딩 기반 목적지 매핑 (Identifiable 요구 없음)
                 // Identifiable 요구로 인한 컴파일 에러 예방용 안전장치
                 .navigationDestination(isPresented: $isShowingDetailView) {
-                    if let s = selectedScheduleForPush {
+                    // 한글 주석: 탭 상태에 따라 다른 상세 화면으로 분기
+                    if listVM.selectedTab == .confirmed, let c = selectedConfirmedForPush {
+                        // TODO: 확정 디테일 전용 뷰로 교체 예정
+                        ConfirmedScheduleDetailView(model: c)
+                    } else if let s = selectedScheduleForPush {
                         PendingScheduleDetailView(viewModel: .init(schedule: s))
                     } else {
-                        // 안전장치: 선택이 없을 때 빈 뷰
                         EmptyView()
                     }
                 }
             }
             .ignoresSafeArea(edges: .top)
+
+            //  ConfirmScheduleView에서 보낸 확정 완료 노티 수신
+            // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
+            .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
+                guard let payload = note.object as? ConfirmedSchedulePayload else { return }
+                Task {
+                    await listVM.confirmPendingSchedule(with: payload)
+                    listVM.selectedTab = .confirmed   // 확정 탭으로 전환
+                    refreshTick &+= 1                 // 리스트 강제 리빌드 트리거
+                }
+            }
         
             .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
                 // 투표 집계 변경됨 → 리스트 갱신
@@ -148,7 +186,7 @@ struct ScheduleListView: View {
                 label1: "조율할 일정 만들기",
                 dest1: { PendingScheduleAddView(groupId: currentGroupId) },
                 label2: "바로 확정된 약속 만들기",
-                dest2: { ConfrimScheduleListView() }, // 필요 시 목적지 변경
+                dest2: { PendingScheduleAddView(groupId: currentGroupId) }, // 필요 시 목적지 변경
                 size: 56,
                 trailing: 20,
                 bottom: 150
@@ -253,6 +291,37 @@ struct ScheduleListView: View {
     }
     
 
+}
+
+
+// MARK: - 임시 확정 디테일 뷰 (추후 실제 상세 화면으로 교체)
+struct ConfirmedScheduleDetailView: View {
+    let model: ConfirmedScheduleModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                (model.icon?.image ?? Image(systemName: "calendar"))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                Text(model.title)
+                    .font(.headline)
+            }
+            Text("시작: \(DateFormatter.pendingSchedule.string(from: model.finalDate)) \(DateFormatter.hm.string(from: model.finalDate))")
+                .font(.subheadline)
+            if let end = model.finalEndDate {
+                Text("종료: \(DateFormatter.pendingSchedule.string(from: end)) \(DateFormatter.hm.string(from: end))")
+                    .font(.subheadline)
+            }
+            if let desc = model.description, !desc.isEmpty {
+                Text(desc)
+            }
+            Spacer()
+        }
+        .padding()
+        .navigationTitle("확정 일정")
+        .navigationBarTitleDisplayMode(.inline)
+    }
 }
 
 //#Preview {
