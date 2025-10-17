@@ -25,9 +25,13 @@ struct ProfileSettingView: View {
         SettingSection(title: "앱 설정", items: [
             SettingItem(title: "알림 설정", destination: .notificationSetting),
             SettingItem(title: "서비스 공지사항", destination: .notice),
-            SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy),
-            SettingItem(title: "앱 정보", destination: .appInfo),
             SettingItem(title: "FAQ/Feedback", destination: .faqFeedback),
+        ]),
+        
+        // 앱 설정 섹션
+        SettingSection(title: "기타 정보", items: [
+            SettingItem(title: "앱 정보", destination: .appInfo),
+            SettingItem(title: "개인정보 처리방침", destination: .privacyPolicy)
         ]),
         
         // 로그아웃
@@ -157,12 +161,16 @@ struct ProfileSettingView: View {
             NoticeSettingView()
         case .notice:
             NoticeView()
+                .tint(.black)
         case .privacyPolicy:
             PrivacyPolicyView()
+                .tint(.black)
         case .appInfo:
-            ProgressView()
+            AppInfoView()
+                .tint(.black)
         case .faqFeedback:
             FAQFeedbackView()
+                .tint(.black)
         case .logout:
             EmptyView()
         case .deleteAccount:

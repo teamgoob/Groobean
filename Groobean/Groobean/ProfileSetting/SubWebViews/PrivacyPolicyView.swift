@@ -9,7 +9,7 @@ import SwiftUI
 
 
 struct PrivacyPolicyView: View {
-    let privacyPolicyURL:URL = URL(string: "https://ubiquitous-angelfish-b58.notion.site/e5bdfaa836f4481a8b8fdc9aa939ad6a")!
+    let privacyPolicyURL:URL = URL(string: "https://interesting-amount-1e3.notion.site/Groobean-28b82e4b6cdd80c090ecdc2ab61bda3d?source=copy_link")!
     
     var body: some View {
         WebViewScreen(url: privacyPolicyURL, title: "개인정보 처리방침")
