@@ -26,7 +26,9 @@ struct LoginSelectingView: View {
                     } label: {
                         // LargeButtonModifier 적용
                         Text("로그인하기")
-                            .largeButtonStyle()
+//                            .largeButtonStyle()
+                            .floatingCapsuleStyle()
+                            .padding(.horizontal)
                     }
                     // 회원 가입 화면 이동 버튼
                     NavigationLink {
@@ -40,6 +42,7 @@ struct LoginSelectingView: View {
                 .padding(.vertical)
             }
             .background(Constants.Colors.backgroundColor)
+            .toolbarBackground(.hidden)
         }
     }
 }

@@ -93,7 +93,7 @@ class GoalListViewModel {
             }
     }
     
-    // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 있으면 생성
+    // MARK: - Check: 그룹 목표와 목표와 관련된 사용자 데이터가 1대1 매칭이 되는지(빠진게 없는지 체크) -> 빠진게 있으면 생성 & 골 업데이트로 사라진 아이템이 진행도에 있다면 삭제
     func isUserDataCountMatchingGroupData() async {
         print("그룹 목표 및 사용자 데이터 매칭 함수 시작")
         guard let userID = AuthManager.shared.currentUser?.uid else { return }
@@ -109,18 +109,54 @@ class GoalListViewModel {
             }
             
             if matchCount == 0 {
-                print("그룹 목표 없음, 생성 시작")
+                print("\(goal.title)에 대한 사용자 진행도 없음, 생성 시작")
                 await GoalManager.shared.createUserProgressData(
                     groupID: selectedGroupId,
                     userID: userID,
                     goalID: goal.id,
                     progressData: UserGoalProgressModel(goalId: goal.id, userId: userID, groupId: goal.groupId))
-                print("그룹 목표 생성 완료")
+                print("\(goal.title)에 대한 사용자 진행도 생성 완료")
                 creatingCouont += 1
             }
         }
         if creatingCouont > 0 {
             await fetchUserProgressData()
+        }
+        
+        // 그룹 관리자가 세부 목표를 업데이트(삭제)한 경우 사용자가 완료한 세부 목표 배열에서 삭제하는 과정 - 필요한 이유: 랭킹 시스템이 완료 아이템 갯수로 판단하는데 영향
+        for goal in goals {
+            for dataIndex in userData.indices {
+                if goal.id == userData[dataIndex].id {
+                    if goal.sectionItemCount == userData[dataIndex].completedItems.count {
+                        continue
+                    } else {
+                        var deletedCount = 0
+                        var tempUserProgressData = userData[dataIndex].completedItems
+                        var tempGoalItems: [String] = []
+                        
+                        for i in goal.sectionItems {
+                            for item in i.items {
+                                tempGoalItems.append(item.id)
+                            }
+                        }
+                        
+                        for i in tempUserProgressData.indices {
+                            if !tempGoalItems.contains(tempUserProgressData[i]) {
+                                tempUserProgressData.remove(at: i)
+                                deletedCount = 1
+                            }
+                        }
+                        if deletedCount > 0 {
+                            await GoalManager.shared.updateUserProgressData(groupID: selectedGroupId, userID: userID , goalID: goal.id, progressItemArray: tempUserProgressData)
+                            self.userData[dataIndex].completedItems = tempUserProgressData
+                        }
+                    }
+                    
+                } else {
+                    continue
+                }
+            }
+            
         }
     }
     
@@ -132,6 +168,61 @@ class GoalListViewModel {
             }
         }
         return nil
+    }
+    
+    // MARK: - 골 데이터를 넣으면 해당 골에 대한 그룹의 세부 목표를 리턴하는 메서드
+    func returnDetailGoal(goal: Goal) -> String? {
+        for sectionItems in goal.sectionItems {
+            for item in sectionItems.items {
+                if item.id == goal.groupGoal {
+                    return item.title
+                } else {
+                    continue
+                }
+            }
+        }
+        return nil
+    }
+    
+    // 총 몇개를 받아야 그룹 목표가 존재하는 목표 세개를 받을 수 있는지 리턴하는 메서드
+    func returnIsGroupGoalPrefix3Count() -> Int {
+        var notNilCount = 0
+        var nilCount = 0
+        for goal in self.goals {
+            if goal.groupGoal != nil {
+             notNilCount += 1
+            } else {
+                nilCount += 1
+            }
+            if notNilCount == 3 {
+                return notNilCount + nilCount
+            }
+        }
+        return notNilCount + nilCount
+    }
+    func returnIsGroupGoalCount() -> Int {
+        var count = 0
+        
+        for goal in self.goals {
+            if goal.groupGoal != nil {
+             count += 1
+            } else {
+                continue
+            }
+        }
+        return count
+    }
+    
+    // 그룹 목표가 있는 목표가 없는지 확인하는 메서드
+    func isGroupGoalCehcking() -> Bool {
+        for goal in goals {
+            if goal.groupGoal != nil {
+                return true
+            } else {
+                continue
+            }
+        }
+        return false
     }
 }
 

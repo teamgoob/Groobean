@@ -40,106 +40,101 @@ struct ProfileSettingView: View {
             SettingItem(title: "회원탈퇴", destination: .deleteAccount)
         ])
     ]}
-    
-    var headerView: some View {
-        VStack {
-            Spacer().frame(height: 45)
-            Text("일정")
-                .font(.title2)
-                .foregroundColor(Constants.Colors.textColor)
-            
-        }
-        .padding()
-        .padding(.top,20)
-        .background(Color(Constants.Colors.primaryColor))
-    }
+
     var body: some View {
         NavigationStack {
-                    VStack(spacing: 10) {
-                        MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
-                            .padding(.top, 20)
-                            .padding(.bottom, 20)
-                    }
-                    .background(Constants.Colors.primaryColor)
-                    .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-            ScrollView {
-                // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
-                VStack(spacing: 8) {
-                    ForEach(sections) { section in
-                        VStack(spacing: 1) {
-                            ForEach(section.items) { item in
-                                if item.title == "로그아웃" {
-                                    Button {
-                                        showLogoutAlert = true
-                                    } label: {
-                                        HStack {
-                                            
-                                            Text(item.title)
-                                                .foregroundColor(Constants.Colors.textColor)
-                                            Spacer()
-                                            
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.gray)
-                                        }
-                                        .padding()
-                                        .background(Constants.Colors.backgroundColor)
-                                        .alert("로그아웃", isPresented: $showLogoutAlert) {
-                                            Button("로그아웃", role: .destructive) {
-                                                Task {
-                                                    print("로그아웃 처리 실행")
-                                                    await AuthManager.shared.signOut()
-                                                    print("로그아웃 처리 성공")
-                                                }
-                                            }
-                                            Button("취소", role: .cancel) {
-                                                print("취소 선택됨")
-                                            }
-                                        } message: {
-                                            Text("로그아웃 하시겠습니까?")
-                                        }
-                                    }
-                                } else {
-                                    let destinationView = viewFor(item.destination)
-                                    NavigationLink {
-                                        destinationView
-                                    } label: {
-                                        HStack {
-                                            if item.title == "회원탈퇴" {
-                                                Text(item.title)
-                                                    .foregroundColor(Constants.Colors.redColor)
-                                            } else {
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    MiniProfileView(userData: $viewModel.userData, isMyProfile: .myProfile)
+                        .padding(.top, 120)
+                        .padding(.bottom, 36)
+                        .padding(.horizontal)
+                }
+                .background(Constants.Colors.primaryColor)
+                .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+                ScrollView {
+                    // MARK: - 설정 리스트(스크롤뷰 사용으로 커스텀 구현)
+                    VStack(spacing: 8) {
+                        ForEach(sections) { section in
+                            VStack(spacing: 1) {
+                                ForEach(section.items) { item in
+                                    if item.title == "로그아웃" {
+                                        Button {
+                                            showLogoutAlert = true
+                                        } label: {
+                                            HStack {
+                                                
                                                 Text(item.title)
                                                     .foregroundColor(Constants.Colors.textColor)
+                                                Spacer()
+                                                
+                                                Image(systemName: "chevron.right")
+                                                    .foregroundColor(.gray)
                                             }
-                                            
-                                            Spacer()
-                                            
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.gray)
+                                            .padding()
+                                            .background(Constants.Colors.backgroundColor)
+                                            .alert("로그아웃", isPresented: $showLogoutAlert) {
+                                                Button("로그아웃", role: .destructive) {
+                                                    Task {
+                                                        print("로그아웃 처리 실행")
+                                                        await AuthManager.shared.signOut()
+                                                        print("로그아웃 처리 성공")
+                                                    }
+                                                }
+                                                Button("취소", role: .cancel) {
+                                                    print("취소 선택됨")
+                                                }
+                                            } message: {
+                                                Text("로그아웃 하시겠습니까?")
+                                            }
                                         }
-                                        .padding()
-                                        .background(Constants.Colors.backgroundColor)
+                                    } else {
+                                        let destinationView = viewFor(item.destination)
+                                        NavigationLink {
+                                            destinationView
+                                        } label: {
+                                            HStack {
+                                                if item.title == "회원탈퇴" {
+                                                    Text(item.title)
+                                                        .foregroundColor(Constants.Colors.redColor)
+                                                } else {
+                                                    Text(item.title)
+                                                        .foregroundColor(Constants.Colors.textColor)
+                                                }
+                                                
+                                                Spacer()
+                                                
+                                                Image(systemName: "chevron.right")
+                                                    .foregroundColor(.gray)
+                                            }
+                                            .padding()
+                                            .background(Constants.Colors.backgroundColor)
+                                        }
                                     }
                                 }
                             }
+                            .background(Color(UIColor.systemGray5))
+                            .cornerRadius(10)
+                            .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
+                            .padding(.horizontal)
+                            .padding(.bottom, 20)
                         }
-                        .background(Color(UIColor.systemGray5))
-                        .cornerRadius(10)
-                        .shadow(color: .black.opacity(0.03), radius: 2, x: 0, y: 1)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(UIColor.systemGray5),style: StrokeStyle(lineWidth: 1)))
-                        .padding(.horizontal)
-                        .padding(.bottom, 20)
                     }
+                    .background(Constants.Colors.backgroundColor)
+                    .padding(.bottom, 110)
+                    .padding(.top, 20)
                 }
-                .padding(.bottom, 110)
-                .padding(.top ,20)
             }
             .ignoresSafeArea(edges: .top)
-            .navigationTitle(Text("프로필"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Constants.Colors.primaryColor, for: .navigationBar)
-            // 스크롤할 때도 항상 유지
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("프로필")
+                        .font(.title2)
+                        .foregroundStyle(Constants.Colors.textColor)
+                }
+            }
 
             // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
             .groupInvitationBox()

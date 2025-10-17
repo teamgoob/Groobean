@@ -13,7 +13,7 @@ struct GroupSelectingData: Identifiable {
     // 해당 셀이 나타내는 그룹 ID
     let id: String
     // 해당 셀이 나타내는 그룹 이름
-    let name: String
+    var name: String
     // 사용자의 해당 그룹 그룹장 여부
     let isOwner: Bool
 }

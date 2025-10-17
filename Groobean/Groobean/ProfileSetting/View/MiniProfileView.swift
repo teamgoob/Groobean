@@ -83,9 +83,10 @@ struct MiniProfileView: View {
                 }
                 .padding()
                 .background(Constants.Colors.backgroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.block))
                 .padding(.horizontal)
             }
+            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
         }
         
     }

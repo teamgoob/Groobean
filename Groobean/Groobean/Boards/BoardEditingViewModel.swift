@@ -144,13 +144,13 @@ class BoardEditingViewModel: ObservableObject {
                 id: currentUser.uid,
                 email: currentUser.email ?? "",
                 username: AuthManager.shared.currentUserData?.name ?? "Unknown User",
-                profileImageUrl: nil,
-                bio: nil,
+                profileImageUrl: AuthManager.shared.currentUserData?.profileImageUrl,
+                bio: AuthManager.shared.currentUserData?.bio,
                 link: nil,
                 isPrivateProfile: false,
                 isFollowedByAuthUser: false
             )
-            
+
             // 새 게시글 생성
             let newPost = PostModel(
                 postID: UUID().uuidString,
@@ -164,8 +164,7 @@ class BoardEditingViewModel: ObservableObject {
                 user: userModel,
                 commentCount: 0,
                 imageUrls: imageUrls,
-                category: selectedCategory,
-                groupId: groupId
+                category: selectedCategory
             )
             
             // Firestore에 저장
@@ -207,13 +206,13 @@ class BoardEditingViewModel: ObservableObject {
                 id: currentUser.uid,
                 email: currentUser.email ?? "",
                 username: AuthManager.shared.currentUserData?.name ?? "Unknown User",
-                profileImageUrl: nil,
-                bio: nil,
+                profileImageUrl: AuthManager.shared.currentUserData?.profileImageUrl,
+                bio: AuthManager.shared.currentUserData?.bio,
                 link: nil,
                 isPrivateProfile: false,
                 isFollowedByAuthUser: false
             )
-            
+
             // 업데이트된 게시글 생성
             let updatedPost = PostModel(
                 postID: postToEdit.postID,
@@ -227,8 +226,7 @@ class BoardEditingViewModel: ObservableObject {
                 user: userModel,
                 commentCount: postToEdit.commentCount,
                 imageUrls: allImageUrls,
-                category: selectedCategory,
-                groupId: groupId
+                category: selectedCategory
             )
             
             // Firestore에 업데이트

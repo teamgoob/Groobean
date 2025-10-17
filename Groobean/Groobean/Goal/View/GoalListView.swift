@@ -9,7 +9,8 @@ import SwiftUI
 
 struct GoalListView: View {
     
-    @State var viewModel = GoalListViewModel()
+//    @State var viewModel = GoalListViewModel()
+    @Binding var viewModel: GoalListViewModel
     
     var body: some View {
                 ScrollView {
@@ -67,10 +68,11 @@ struct GoalListView: View {
                                 .padding(.horizontal, 5)
                             }
                     }
+                    .padding(.top, 20)
                     .padding(.bottom, 110)
+                    .padding(.horizontal)
                 }
                 .scrollIndicators(.hidden)
-                .padding()
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
                     viewModel.refresh()
                 }
@@ -104,5 +106,5 @@ struct GoalListView: View {
 }
 
 #Preview {
-    GoalListView()
+    GoalListView(viewModel: .constant(GoalListViewModel()))
 }
