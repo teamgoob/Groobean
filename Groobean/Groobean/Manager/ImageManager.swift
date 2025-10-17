@@ -69,6 +69,8 @@ class ImageManager {
             // 업로드가 성공하면 해당 파일의 다운로드 URL 가져오기
             let url = try await reference.downloadURL()
             
+            // MARK: TestCode - 사진 주소
+            print(url.absoluteString)
             // URL을 문자열로 반환
             return url.absoluteString
         } catch {
