@@ -85,15 +85,140 @@ final class ScheduleRepository {
             ])
         }
 
-        // 2️⃣ 읽은 데이터를 확정 일정 컬렉션으로 복사
+        // 2️⃣ 읽은 데이터를 확정 일정 컬렉션으로 복사(확정 전용 필드 보강 + 조율 전용 필드 정리)
+        var confirmedPayload = pendingData // 기존 조율 데이터 복사
+
+        confirmedPayload["id"] = pendingId
+        confirmedPayload["groupId"] = groupId
+        confirmedPayload["title"] = payload.title
+        confirmedPayload["description"] = payload.content
+        confirmedPayload["finalDate"] = Timestamp(date: payload.finalDate)
+
+        // 아이콘이 있으면 Firestore에 iconRaw로 저장
+        if let icon = payload.icon {
+            confirmedPayload["iconRaw"] = icon.rawValue
+        }
+
+        confirmedPayload["status"] = "confirmed"
+        confirmedPayload["updatedAt"] = FieldValue.serverTimestamp()
+
+        // 조율 전용 필드 삭제
+        confirmedPayload["expectedDates"] = FieldValue.delete()
+        confirmedPayload["voteStartDate"] = FieldValue.delete()
+        confirmedPayload["voteEndDate"] = FieldValue.delete()
+        confirmedPayload["tabRaw"] = FieldValue.delete()
+        confirmedPayload["styleRaw"] = FieldValue.delete()
+
         let confirmedRef = db.collection("groups")
             .document(groupId)
             .collection("confirmedSchedules")
             .document(pendingId)
 
-        try await confirmedRef.setData(pendingData)
+        try await confirmedRef.setData(confirmedPayload, merge: true)
+
+
 
         // 3️⃣ 기존 조율 일정 문서 삭제
         try await pendingRef.delete()
+
+    }
+    
+    // MARK: - 바로 확정 생성 (조율 없이 확정 일정 직접 추가)
+    func createConfirmedDirect(
+        groupId: String,
+        title: String,
+        description: String,
+        finalDate: Date,
+        finalEndDate: Date? = nil,
+        icon: ScheduleIcon? = nil
+    ) async throws {
+        let db = Firestore.firestore()
+        let ref = db.collection("groups")
+            .document(groupId)
+            .collection("confirmedSchedules")
+            .document() // 새 문서 ID 생성
+
+        let docId = ref.documentID
+        var payload: [String: Any] = [
+            "id": docId,
+            "groupId": groupId,
+            "title": title,
+            "description": description,
+            "finalDate": Timestamp(date: finalDate),
+            "status": "confirmed",
+            "createdAt": FieldValue.serverTimestamp(),
+            "updatedAt": FieldValue.serverTimestamp()
+        ]
+
+        if let end = finalEndDate {
+            payload["finalEndDate"] = Timestamp(date: end)
+        }
+        if let icon {
+            payload["iconRaw"] = icon.rawValue
+        }
+
+        try await ref.setData(payload, merge: false)
+
+        print("✅ [createConfirmedDirect] /groups/\(groupId)/confirmedSchedules/\(docId) 문서 생성 완료")
+    }
+    
+    
+}
+
+
+// MARK: - 1회성 백필: 오래된 확정 문서에 finalDate/status 채우고 pending 전용 필드 제거
+extension ConfirmedScheduleRepository {
+    func backfillLegacyConfirmedDocuments(groupId: String) async {
+        let col = Firestore.firestore()
+            .collection("groups").document(groupId)
+            .collection("confirmedSchedules")
+        do {
+            let snap = try await col.getDocuments()
+            var count = 0
+            let batch = Firestore.firestore().batch()
+
+            for doc in snap.documents {
+                let data = doc.data()
+                // finalDate가 없으면 백필 대상
+                if data["finalDate"] == nil {
+                    // 최선의 후보: expectedDates의 첫 값 → 없으면 voteStartDate → 없으면 createdAt → 마지막으로 현재 시각
+                    var chosen: Date? = nil
+                    if let arr = data["expectedDates"] as? [Timestamp], let first = arr.first {
+                        chosen = first.dateValue()
+                    }
+                    if chosen == nil, let ts = data["voteStartDate"] as? Timestamp {
+                        chosen = ts.dateValue()
+                    }
+                    if chosen == nil, let ts = data["createdAt"] as? Timestamp {
+                        chosen = ts.dateValue()
+                    }
+                    if chosen == nil { chosen = Date() }
+
+                    var patch: [String: Any] = [
+                        "finalDate": Timestamp(date: chosen!),
+                        "status": "confirmed",
+                        "updatedAt": FieldValue.serverTimestamp(),
+                        // 조율 전용 필드 정리
+                        "expectedDates": FieldValue.delete(),
+                        "voteStartDate": FieldValue.delete(),
+                        "voteEndDate": FieldValue.delete(),
+                        "tabRaw": FieldValue.delete(),
+                        "styleRaw": FieldValue.delete()
+                    ]
+                    // id, groupId 보강 (없는 경우에만)
+                    if data["id"] == nil { patch["id"] = doc.documentID }
+                    if data["groupId"] == nil { patch["groupId"] = groupId }
+
+                    batch.setData(patch, forDocument: doc.reference, merge: true)
+                    count += 1
+                }
+            }
+
+            if count > 0 {
+                try await batch.commit()
+            }
+        } catch {
+            print("백필 오류:", error.localizedDescription)
+        }
     }
 }

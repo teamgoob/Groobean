@@ -30,6 +30,7 @@ final class ConfirmedScheduleRepository {
             .collection("confirmedSchedules")
             .order(by: "finalDate", descending: false)
 
+
         listener = ref.addSnapshotListener { snapshot, error in
             if let error = error {
                 onError(error)
@@ -42,6 +43,7 @@ final class ConfirmedScheduleRepository {
 
             // 스냅샷을 모델 배열로 변환
             let items = docs.compactMap { ConfirmedScheduleModel.fromSnapshot($0) }
+
             onChange(items)
         }
     }
@@ -51,4 +53,39 @@ final class ConfirmedScheduleRepository {
         listener?.remove()
         listener = nil
     }
+    
+    // 바로 확정 생성
+    func createConfirmedDirect(
+        groupId: String,
+        title: String,
+        description: String,
+        finalDate: Date,
+        finalEndDate: Date? = nil,
+        icon: ScheduleIcon? = nil
+    ) async throws {
+        let db = Firestore.firestore()
+        let ref = db.collection("groups")
+            .document(groupId)
+            .collection("confirmedSchedules")
+            .document()                  // 새 문서 ID 생성
+        let docId = ref.documentID
+
+        var payload: [String: Any] = [
+            "id": docId,
+            "groupId": groupId,
+            "title": title,
+            "description": description,
+            "finalDate": Timestamp(date: finalDate),
+            "status": "confirmed",
+            "createdAt": FieldValue.serverTimestamp(),
+            "updatedAt": FieldValue.serverTimestamp()
+        ]
+        if let end = finalEndDate {
+            payload["finalEndDate"] = Timestamp(date: end)
+        }
+        if let icon { payload["iconRaw"] = icon.rawValue }
+
+        try await ref.setData(payload, merge: false)
+    }
+    
 }

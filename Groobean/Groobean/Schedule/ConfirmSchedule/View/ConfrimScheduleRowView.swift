@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Combine
 
 // 확정 일정용 카드형 Row
 struct ConfrimScheduleRowView: View {
@@ -15,8 +16,8 @@ struct ConfrimScheduleRowView: View {
     let endAt: Date?                   // 확정 종료(옵션)
 
     var body: some View {
-        VStack {
-            HStack(alignment: .center, spacing: 16) {
+
+            HStack {
                 ZStack(alignment: .center) {
                     
                     //  왼쪽 아이콘(일정 속성). 에셋이 없을 수도 있으니 기본값 처리
@@ -24,42 +25,47 @@ struct ConfrimScheduleRowView: View {
                         icon.image      // = Image(icon.assetNameForDisplay)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 22, height: 22)
+                            .frame(width: 40, height: 40)
                     } else {
                         Image(systemName: "calendar") // 프로젝트 기본 아이콘
                             .resizable()
                             .scaledToFit()
                             .frame(width: 22, height: 22)
+                            .padding(10)
+
                     }
                 }
                 // 세로선 추가
                 Rectangle()
                     .frame(width: 1, height: 40)
                     .foregroundColor(Constants.Colors.primaryColor)
-
+                
                 VStack(alignment: .leading, spacing: 4) {
                     // 일정 제목
                     Text(title)
                         .font(.subheadline)
-                        .bold()
                         .foregroundColor(Constants.Colors.textColor)
                         .lineLimit(1)
-
-                    HStack(spacing: 6) {
+                    
+                    HStack {
                         Image(systemName: "clock")
+                            .font(.caption2)
                         Text(ConfirmedTimeFormatter.dateAndTimeLine(date: startAt, end: endAt))
                             .font(.caption)
+                        
                     }
                     .foregroundColor(Constants.Colors.lightGrayColor)
                 }
-
+                .padding(.horizontal, 10)
                 Spacer()
             }
             .padding()
-            .background(Color.white)
-            .cornerRadius(Constants.CornerRadius.block)
-            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
-        }
-        .padding(.bottom, 35)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color(Constants.Colors.primaryColor), lineWidth: 1)
+            )
+            .padding(.vertical,0)
+
     }
 }
+

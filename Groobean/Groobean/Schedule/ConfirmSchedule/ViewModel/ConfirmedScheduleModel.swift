@@ -40,12 +40,16 @@ extension ConfirmedScheduleModel {
         // 필수값 복원
         let title = data["title"] as? String ?? ""
 
-        // 아이콘: String(rawValue) → Enum
-        let iconRaw = data["icon"] as? String
+        // 아이콘: String(rawValue) → Enum (확정 저장 스키마: iconRaw)
+        let iconRaw = data["iconRaw"] as? String
         let icon = iconRaw.flatMap { ScheduleIcon(rawValue: $0) }
 
-        // 날짜 필드 복원
-        let finalDate = (data["finalDate"] as? Timestamp)?.dateValue() ?? Date()
+        // 날짜 필드 복원 (필수)
+        guard let finalDateTS = data["finalDate"] as? Timestamp else {
+            print("⚠️ [ConfirmedScheduleModel] finalDate 누락: \(doc.documentID)")
+            return nil
+        }
+        let finalDate = finalDateTS.dateValue()
         let finalEndDate = (data["finalEndDate"] as? Timestamp)?.dateValue()
 
         // 기타 필드
@@ -82,7 +86,7 @@ extension ConfirmedScheduleModel {
             dict["description"] = desc
         }
         if let icon = icon?.rawValue {
-            dict["icon"] = icon
+            dict["iconRaw"] = icon
         }
         if let createdAt {
             dict["createdAt"] = Timestamp(date: createdAt)

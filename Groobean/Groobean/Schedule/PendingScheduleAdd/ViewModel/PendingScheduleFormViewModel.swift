@@ -70,7 +70,7 @@ class PendingScheduleFormViewModel: ObservableObject {
 
         do {
             
-            let docId = try await ScheduleRepository.shared.createPendingSchedule(
+            _ = try await ScheduleRepository.shared.createPendingSchedule(
                 groupId: groupId,
                 title: trimmed,
                 description: description,

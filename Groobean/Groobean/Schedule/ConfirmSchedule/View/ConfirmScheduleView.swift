@@ -310,6 +310,7 @@ struct ConfirmScheduleView: View {
                 DatePicker("", selection: $selectedTimeOnly, displayedComponents: [.hourAndMinute])
                     .datePickerStyle(.wheel)
                     .labelsHidden()
+                    .tint(Constants.Colors.primaryColor)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal)
                 

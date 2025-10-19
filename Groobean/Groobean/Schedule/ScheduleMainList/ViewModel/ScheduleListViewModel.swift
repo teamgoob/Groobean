@@ -70,6 +70,7 @@ final class ScheduleListViewModel: ObservableObject {
     }
     
     // 설명: Swift 6에서 EnvironmentObject 상태를 안전하게 변경
+    @MainActor
     func switchToConfirmedTab() async {
         selectedTab = .confirmed
     }

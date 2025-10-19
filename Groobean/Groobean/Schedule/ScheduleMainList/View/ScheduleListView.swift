@@ -15,7 +15,7 @@ struct ScheduleListView: View {
     
     // 리스트 리프레시 트리거 (노티 수신 시 증가시켜 강제 리빌드)
     @State private var refreshTick: Int = 0
-
+    
     // 리스트/탭 상태는 상위에서 주입한 ViewModel이 보유
     @EnvironmentObject private var listVM: ScheduleListViewModel // 상위 루트에서 .environmentObject(listVM)로 주입 필요
     @StateObject private var confirmedVM = ConfirmedScheduleListViewModel()
@@ -27,7 +27,7 @@ struct ScheduleListView: View {
     private var selectedGroupId: String { AuthManager.shared.currentUserData?.selectedGroupId ?? "" }
     
     @Namespace private var tabNamespace
-
+    
     
     @State private var isShowingDetailView = false
     
@@ -35,12 +35,12 @@ struct ScheduleListView: View {
     @State private var selectedScheduleForPush: PendingScheduleModel? = nil
     // 확정 일정 디테일 전환용 상태 (확정은 모델이 다름)
     @State private var selectedConfirmedForPush: ConfirmedScheduleModel? = nil
-
+    
     // 탭 선택값에 따른 필터링 결과 (타입 추론 안정화를 위해 간단한 표현으로 유지)
     private var filteredSchedules: [PendingScheduleModel] {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
-
+    
     // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
     @ViewBuilder
     private func scheduleRowView(for schedule: PendingScheduleModel) -> some View {
@@ -55,13 +55,13 @@ struct ScheduleListView: View {
                 // 서버(Firestore) 문서 삭제를 수행. 로컬 배열 수정은 하지 않음 (리스너가 반영분을 내려줌)
                 // 삭제 시 스냅샷 리스너가 내려주는 변경에만 의존하여 로컬 배열을 수정하지 않는 이유: 이중 삭제/레이스 방지
                 Task {
-                       // 실제 데이터 삭제는 뷰모델로 위임
-                       await listVM.deleteSchedule(schedule, groupId: currentGroupId)
-                   }
+                    // 실제 데이터 삭제는 뷰모델로 위임
+                    await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+                }
             }
         )
     }
-
+    
     // 확정 탭 전용 카드 Row를 한 줄로 호출하기 위한 헬퍼
     @ViewBuilder
     private func confirmedRowView(for schedule: ConfirmedScheduleModel) -> some View {
@@ -100,6 +100,35 @@ struct ScheduleListView: View {
         }
     }
     
+    private func handleDeleteConfirmed(_ indexSet: IndexSet) {
+        let snapshot = confirmedVM.confirmedSchedules
+        let targets: [ConfirmedScheduleModel] = indexSet.compactMap { idx in
+            guard snapshot.indices.contains(idx) else { return nil }
+            return snapshot[idx]
+        }
+        Task {
+            for item in targets {
+                await confirmedVM.deleteConfirmed(
+                    documentId: item.documentId,
+                    groupId: currentGroupId
+                )
+            }
+        }
+    }
+    
+    @ViewBuilder
+    var fixedScheduleCard: some View {
+        ConfirmedNextCardView(
+            schedules: confirmedVM.confirmedSchedules,
+            onTap: { model in
+                // 카드 탭 시 상세로 이동 + 확정 탭 전환 (기존 동작 유지)
+                selectedConfirmedForPush = model
+                isShowingDetailView = true
+                listVM.selectedTab = .confirmed
+            }
+        )
+    }
+    
     // 상세 화면 라우팅 전용 뷰: 분기 로직을 한 곳으로 모아 타입 추론 난이도를 낮춤
     private struct ScheduleDetailRouter: View {
         let selectedTab: ScheduleSegmentedCategory
@@ -119,179 +148,158 @@ struct ScheduleListView: View {
     }
     
     var body: some View {
-
-            VStack {
-                VStack(spacing: 16) {
-
-                    // 고정된 확정 일정 -> 나중에 확정일정 뷰 만들고 수정할 예정
-                    fixedScheduleCard
+        
+        VStack {
+            VStack(spacing: 16) {
+                // 임박한 확정일정
+                fixedScheduleCard
+            }
+            .padding(.horizontal, 32)
+            .padding(.top, 120)
+            .padding(.bottom,5)
+            .background(Color(Constants.Colors.primaryColor))
+            .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+            
+            // 일정 토글
+            ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
+                .padding(.horizontal)
+            
+            
+            // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
+            if listVM.selectedTab == .confirmed {
+                // 확정 탭: 확정일정 전용 리스트 (ConfirmedScheduleModel만 렌더링)
+                List {
+                    ForEach(confirmedVM.confirmedSchedules, id: \.documentId) { item in
+                        confirmedRowView(for: item)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("삭제", role: .destructive) {
+                                    Task {
+                                        await confirmedVM.deleteConfirmed(
+                                            documentId: item.documentId,
+                                            groupId: currentGroupId
+                                        )
+                                    }
+                                }
+                            }
+                    }
+                    .onDelete(perform: handleDeleteConfirmed)
                     
                 }
-                .padding(.horizontal, 32)
-                .padding(.top, 120)
-                .padding(.bottom,5)
-                .background(Color(Constants.Colors.primaryColor))
-                .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                
-                // 일정 토글
-                ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
-                    .padding(.horizontal)
-                
-                
-                // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
-                if listVM.selectedTab == .confirmed {
-                    // 확정 탭: 확정일정 전용 리스트 (ConfirmedScheduleModel만 렌더링)
-                    List {
-                        ForEach(confirmedVM.confirmedSchedules, id: \.documentId) { item in
-                            confirmedRowView(for: item)
-                        }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .listRowSeparator(.hidden)
+                .listSectionSeparator(.hidden, edges: .all)
+                .listRowSeparatorTint(.clear)
+                .id(refreshTick)
+            } else {
+                // 조율 탭: 기존 펜딩 리스트 (PendingScheduleModel만 렌더링)
+                List {
+                    ForEach(filteredSchedules, id: \.documentId) { schedule in
+                        scheduleRowView(for: schedule)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                     }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .listRowSeparator(.hidden)
-                    .listSectionSeparator(.hidden, edges: .all)
-                    .listRowSeparatorTint(.clear)
-                    .id(refreshTick)
-                } else {
-                    // 조율 탭: 기존 펜딩 리스트 (PendingScheduleModel만 렌더링)
-                    List {
-                        ForEach(filteredSchedules, id: \.documentId) { schedule in
-                            scheduleRowView(for: schedule)
-                        }
-                        .onDelete(perform: handleDelete)
-                    }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                    .listRowSeparator(.hidden)
-                    .listSectionSeparator(.hidden, edges: .all)
-                    .listRowSeparatorTint(.clear)
-                    .id(refreshTick)
+                    .onDelete(perform: handleDelete)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .listRowSeparator(.hidden)
+                .listSectionSeparator(.hidden, edges: .all)
+                .listRowSeparatorTint(.clear)
+                .id(refreshTick)
             }
-            .navigationDestination(isPresented: $isShowingDetailView) {
-                ScheduleDetailRouter(
-                    selectedTab: listVM.selectedTab,
-                    pending: selectedScheduleForPush,
-                    confirmed: selectedConfirmedForPush
-                )
-            }
-            .ignoresSafeArea(edges: .top)
-
-            //  ConfirmScheduleView에서 보낸 확정 완료 노티 수신
-            // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
-            .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
-                guard let payload = note.object as? ConfirmedSchedulePayload else { return }
-                Task {
-                    await listVM.confirmPendingSchedule(with: payload)
-                    await listVM.switchToConfirmedTab()
-                    refreshTick &+= 1
-                }
-            }
+        }
+        .navigationDestination(isPresented: $isShowingDetailView) {
+            ScheduleDetailRouter(
+                selectedTab: listVM.selectedTab,
+                pending: selectedScheduleForPush,
+                confirmed: selectedConfirmedForPush
+            )
+        }
+        .ignoresSafeArea(edges: .top)
         
-            .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
-                // 투표 집계 변경됨 → 리스트 갱신
+        //  ConfirmScheduleView에서 보낸 확정 완료 노티 수신
+        // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
+        .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
+            guard let payload = note.object as? ConfirmedSchedulePayload else { return }
+            Task {
+                await listVM.confirmPendingSchedule(with: payload)
+                await listVM.switchToConfirmedTab()
                 refreshTick &+= 1
             }
-            // 페이지 제목 설정
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("일정")
-                        .font(.title2)
-                        .foregroundStyle(Constants.Colors.textColor)
-                }
+        }
+        
+        .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
+            // 투표 집계 변경됨 → 리스트 갱신
+            refreshTick &+= 1
+        }
+        // 페이지 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("일정")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
             }
-            .navigationBarTitleDisplayMode(.inline)
-            // +버튼 띄우는 플로팅 액션 버튼
-            .overlay(
-                FloatingPlusSpeedDial(
-                    label1: "조율할 일정 만들기",
-                    dest1: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) },
-                    label2: "바로 확정된 약속 만들기",
-                    dest2: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) }, // 필요 시 목적지 변경
-                    size: 56,
-                    trailing: 20,
-                    bottom: 150
-                )
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        // +버튼 띄우는 플로팅 액션 버튼
+        .overlay(
+            FloatingPlusSpeedDial(
+                label1: "조율할 일정 만들기",
+                dest1: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) },
+                label2: "바로 확정된 약속 만들기",
+                dest2: {
+                    AnyView(DirectConfirmScheduleView(
+                        pendingDocumentId: "",
+                        initialTitle: "",
+                        expectedDates: [],
+                        initialContent: ""   // 부모 조율문서 없음 → 빈 문자열로 전달
+                    ))
+                }, // 필요 시 목적지 변경
+                size: 56,
+                trailing: 20,
+                bottom: 150
             )
-            .background(Color.white)
-            .onAppear {
-                // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
-                UITableView.appearance().separatorStyle = .none
-                UITableView.appearance().separatorColor = .clear
-                
-                let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
-                currentGroupId = seeded
-                
-                confirmedVM.bind(groupId: currentGroupId) // 확정일정 리스너 시작
-                
-                // 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
-                Task {
-                    await GroupManager.shared.loadCurrentGroupData()
-                }
-                
-                //화면 진입 시, 선택된 그룹 하위 컬렉션을 실시간 구독
-                //실시간 구독은 뷰모델에서 관리
-                listVM.startListening(groupId: currentGroupId)
-            }
-            .onDisappear {
-                listVM.stopListening()
-                confirmedVM.stop() // 확정일정 리스너 해제
-            }
-
-            .onChange(of: selectedGroupId) { newId in
-                let oldId = currentGroupId
-                if oldId == newId { return }
-                currentGroupId = newId
-                listVM.startListening(groupId: newId)
-                confirmedVM.bind(groupId: newId)
-            }
-}
-    
-    
-    // MARK: - 헤더의 "일정"
-    var headerView: some View {
-        VStack {
-            Spacer().frame(height: 45)
-            Text("일정")
-                .font(.title2)
-                .foregroundColor(Constants.Colors.textColor)
+        )
+        .background(Color.white)
+        .onAppear {
+            // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
+            UITableView.appearance().separatorStyle = .none
+            UITableView.appearance().separatorColor = .clear
             
-        }
-        .padding()
-        .padding(.top,20)
-        .background(Color(Constants.Colors.primaryColor))
-    }
-    // MARK: - 상단(수정중):가장 임박한 일정의 확정일정 카드뷰
-    var fixedScheduleCard: some View {
-        VStack{
-            HStack {
-                Image(systemName: "book.fill")
-                    .foregroundColor(Constants.Colors.textColor)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("기초강의 노트 정리 스터디")
-                        .font(.subheadline)
-                        .bold()
-                        .foregroundColor(Constants.Colors.textColor)
-                    HStack {
-                        Image(systemName: "clerk")
-                        Text("2025.07.28 월   09:00~13:00")
-                            .font(.caption)
-                    }
-                    .foregroundColor(.gray)
-                }
-                Spacer()
+            let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
+            currentGroupId = seeded
+            
+            confirmedVM.bind(groupId: currentGroupId) // 확정일정 리스너 시작
+            
+            // 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
+            Task {
+                await GroupManager.shared.loadCurrentGroupData()
             }
-            .padding()
-            .background(Color.white)
-            .cornerRadius(Constants.CornerRadius.block)
-            .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
+            
+            //화면 진입 시, 선택된 그룹 하위 컬렉션을 실시간 구독
+            //실시간 구독은 뷰모델에서 관리
+            listVM.startListening(groupId: currentGroupId)
         }
-        .padding(.bottom,35)
+        .onDisappear {
+            listVM.stopListening()
+            confirmedVM.stop() // 확정일정 리스너 해제
+        }
+        
+        .onChange(of: selectedGroupId) { newId in
+            let oldId = currentGroupId
+            if oldId == newId { return }
+            currentGroupId = newId
+            listVM.startListening(groupId: newId)
+            confirmedVM.bind(groupId: newId)
+        }
     }
-    
-
 }
-
+    
+  
 
 // MARK: - 임시 확정 디테일 뷰 (추후 실제 상세 화면으로 교체)
 struct ConfirmedScheduleDetailView: View {
@@ -330,7 +338,3 @@ struct ConfirmedScheduleDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
-
-//#Preview {
-//    ScheduleListView()
-//}
