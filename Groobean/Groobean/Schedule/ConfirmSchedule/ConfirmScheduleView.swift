@@ -147,10 +147,10 @@ struct ConfirmScheduleView: View {
                     // 확정 버튼 액션 시작부에 추가
                     let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
                     print("현재 선택된 그룹 ID:", currentGroupId.isEmpty ? "<빈 값>" : currentGroupId)
-                    
+
                     let finalDate = combinedDate(date: selectedDateOnly, time: selectedTimeOnly)
-                    
-                    
+
+
                     // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
                     let payload = ConfirmedSchedulePayload(
                         pendingDocumentId: pendingDocumentId,
@@ -160,8 +160,25 @@ struct ConfirmScheduleView: View {
                     )
                     NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
 
-                    
-                    
+                    // 일정 확정 알림 전송 (비동기로 실행하여 화면 닫힘 속도에 영향 없도록)
+                    Task {
+                        guard !currentGroupId.isEmpty else {
+                            print("❌ 일정 확정 알림 전송 실패: 그룹 ID 없음")
+                            return
+                        }
+
+                        do {
+                            let _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
+                                scheduleId: pendingDocumentId,
+                                scheduleTitle: title,
+                                groupId: currentGroupId
+                            )
+                            print("✅ 일정 확정 알림 전송 완료")
+                        } catch {
+                            print("❌ 일정 확정 알림 전송 실패: \(error)")
+                        }
+                    }
+
                     onConfirm?(finalDate, content)   // 부모에게 확정 결과 전달
                     dismiss()                        // 화면 닫기
                 } label: {

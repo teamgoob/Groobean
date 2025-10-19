@@ -55,7 +55,11 @@ class NotificationManager: ObservableObject {
 
     // MARK: - Private Properties
     private let userDefaults = UserDefaults.standard
-    private let settingsKey = "groobean_notification_settings"
+    private var settingsKey: String {
+        // 디바이스별로 설정 키 분리
+        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? "unknown_device"
+        return "groobean_notification_settings_\(deviceId)"
+    }
     private let center = UNUserNotificationCenter.current()
 
     // MARK: - Initialization
@@ -163,6 +167,11 @@ class NotificationManager: ObservableObject {
     }
 
     private func requestPermission() async -> Bool {
+        #if !ENABLE_PUSH_NOTIFICATIONS
+        print("🔕 개발 모드: 푸시 권한 요청 건너뜀")
+        return false
+        #endif
+
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
             return granted
@@ -218,6 +227,11 @@ class NotificationManager: ObservableObject {
     }
 
     private func registerForPushNotifications() async {
+        #if !ENABLE_PUSH_NOTIFICATIONS
+        print("🔕 개발 모드: 푸시 등록 건너뜀")
+        return
+        #endif
+
         await PushNotificationService.shared.registerForPushNotifications()
     }
 

@@ -118,6 +118,26 @@ class PendingScheduleFormViewModel: ObservableObject {
             batch.setData(groupPayload, forDocument: groupRef, merge: false)
             try await batch.commit()
 
+            // 조율일정 생성 알림 전송 (비동기로 실행하여 업로드 응답 속도에 영향 없도록)
+            Task {
+                // 현재 사용자 정보 가져오기
+                guard let currentUserData = AuthManager.shared.currentUserData else {
+                    print("❌ 조율일정 생성 알림 전송 실패: 사용자 정보 없음")
+                    return
+                }
+
+                do {
+                    let _ = try await NotificationAPI.shared.sendScheduleCreationNotification(
+                        scheduleId: docId,
+                        scheduleTitle: trimmed,
+                        schedulerName: currentUserData.name,
+                        groupId: groupId
+                    )
+                    print("✅ 조율일정 생성 알림 전송 완료")
+                } catch {
+                    print("❌ 조율일정 생성 알림 전송 실패: \(error)")
+                }
+            }
 
             // 업로드 성공: 입력값 초기화(필요 시 유지할 값은 제거)
             title = ""

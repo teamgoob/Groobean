@@ -7,6 +7,7 @@
 
 import SwiftUI
 import FirebaseCore
+import FirebaseMessaging
 import UserNotifications
 
  // MARK: - 파이어베이스 설정
@@ -15,8 +16,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         FirebaseApp.configure()
 
-        // Push Notification 설정
+        #if ENABLE_PUSH_NOTIFICATIONS
         setupPushNotifications(application)
+        #else
+        print("🔕 푸시 알림 비활성화 (개발 모드)")
+        #endif
 
         return true
     }
@@ -25,31 +29,27 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     private func setupPushNotifications(_ application: UIApplication) {
         let center = UNUserNotificationCenter.current()
         center.delegate = RemoteNotificationHandler.shared
-
-        // 알림 카테고리 설정
         RemoteNotificationHandler.shared.setupNotificationCategories()
     }
 
     // MARK: - Push Notification Delegate Methods
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        print("✅ APNs 토큰 등록 성공")
+        print("✅ APNs 토큰 등록됨")
 
         // FCM에 APNs 토큰 설정
-        // Messaging.messaging().apnsToken = deviceToken
+        Messaging.messaging().apnsToken = deviceToken
 
-        // PushNotificationService에 토큰 등록
-        Task {
-            await PushNotificationService.shared.registerForPushNotifications()
+        // APNs 토큰 설정 후 FCM 토큰 요청
+        Task { @MainActor in
+            await PushNotificationService.shared.requestFCMToken()
         }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("❌ APNs 토큰 등록 실패: \(error)")
+        print("❌ APNs 토큰 등록 실패: \(error.localizedDescription)")
     }
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        print("📱 백그라운드 원격 알림 수신")
-
         // 백그라운드에서 알림 처리
         Task { @MainActor in
             RemoteNotificationHandler.shared.handleRemoteNotification(userInfo: userInfo)
