@@ -7,8 +7,6 @@
 
 import SwiftUI
 
-import SwiftUI
-
 // 확정 일정용 카드형 Row
 struct ConfrimScheduleRowView: View {
     let title: String                  // 일정 제목
@@ -28,7 +26,7 @@ struct ConfrimScheduleRowView: View {
                             .scaledToFit()
                             .frame(width: 22, height: 22)
                     } else {
-                        Image("kongdol") // 프로젝트 기본 아이콘
+                        Image(systemName: "calendar") // 프로젝트 기본 아이콘
                             .resizable()
                             .scaledToFit()
                             .frame(width: 22, height: 22)

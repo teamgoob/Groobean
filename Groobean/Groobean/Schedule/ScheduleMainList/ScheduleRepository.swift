@@ -65,6 +65,11 @@ final class ScheduleRepository {
     
     // 조율 → 확정 이동 메서드
     func movePendingToConfirmed(payload: ConfirmedSchedulePayload) async throws {
+        // 안전 가드: 사용자가 확정 버튼을 눌러 보낸 페이로드만 처리
+        guard payload.confirmFlag == true else {
+            print("⛔️ movePendingToConfirmed skipped: confirmFlag is false or missing")
+            return
+        }
         let groupId = payload.groupId
         let pendingId = payload.documentId
 

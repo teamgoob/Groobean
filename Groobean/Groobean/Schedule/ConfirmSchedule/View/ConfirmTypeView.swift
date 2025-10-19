@@ -83,7 +83,7 @@ struct ConfirmTypeView: View {
     var body: some View {
         // 에셋 아이콘을 가로 스크롤로 나열, 선택 시 *_selected 에셋으로 강조
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
+            HStack {
                 ForEach(ScheduleIcon.allCases) { icon in
                     // 아이콘 이름(상단) + 아이콘(하단)을 세로로 배치하여 항상 라벨을 표시
                     VStack(spacing: 6) {
@@ -114,6 +114,7 @@ struct ConfirmTypeView: View {
                     .accessibilityLabel(Text(icon.displayName))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
             .padding(.horizontal, 30)
             .padding(.vertical, 6)
         }
