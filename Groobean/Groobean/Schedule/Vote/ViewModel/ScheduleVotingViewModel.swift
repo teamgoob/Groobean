@@ -8,6 +8,7 @@
 import SwiftUI
 
 // MARK: - ViewModel
+@MainActor
 final class ScheduleVotingViewModel: ObservableObject {
     // 선택된 15분 단위 슬롯 집합
     @Published var selected: Set<TimeSlot> = []
@@ -82,7 +83,6 @@ final class ScheduleVotingViewModel: ObservableObject {
     }
 
     // MARK: - Firestore 연동
-    /// 집계 로드: groups/{groupId}/schedules/{scheduleId}/voteAggregates/{dayKey} → [TimeSlot:Int]
     func loadAggregates(for date: Date) async {
         // 뷰에서 "n명" 배지를 표시하기 위해 집계 맵을 불러옴
         let map = await repository.fetchAggregatedCounts(groupId: groupId, scheduleId: scheduleId, date: date) // 그룹 경로 사용

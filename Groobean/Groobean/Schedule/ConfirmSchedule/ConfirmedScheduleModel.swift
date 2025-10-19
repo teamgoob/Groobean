@@ -9,6 +9,8 @@
 import Foundation
 import FirebaseFirestore
 
+//Firestore 문서 한 개를 표현하는 데이터 모델만 정의
+
 // MARK: - 확정일정 데이터 구조 (confirmedSchedules)
 // Firestore 경로: /groups/{groupId}/confirmedSchedules/{documentId}
 struct ConfirmedScheduleModel: Identifiable, Codable {

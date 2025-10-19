@@ -14,7 +14,10 @@ extension Notification.Name {
 
 /// 확정 완료 시 노티로 전달할 페이로드
 struct ConfirmedSchedulePayload {
-    let pendingDocumentId: String   // 조율일정의 문서 ID (삭제 대상)
+    // 필수 식별자
+    let groupId: String          // /groups/{groupId}
+    let documentId: String       // 기존 조율 문서 ID (확정에도 동일 ID 사용 권장)
+    
     let title: String               // 확정 제목
     let finalDate: Date             // 확정된 날짜+시간
     let content: String             // 확정 메모/내용
@@ -105,8 +108,11 @@ struct ConfirmScheduleView: View {
                 }
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
-                        .fill(Color.white)
+                        .fill(Color.white) // 배경 먼저 채움
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                        )
                 )
             }
             
@@ -159,9 +165,11 @@ struct ConfirmScheduleView: View {
                 .frame(maxWidth: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                         .fill(Color.white)
-                    
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                        )
                 )
                 .contentShape(Rectangle())
                 
@@ -177,9 +185,11 @@ struct ConfirmScheduleView: View {
                     .frame(minHeight: 200)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                             .fill(Color.white)
-                        
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
+                            )
                     )
                     .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 0))
             }
@@ -188,7 +198,7 @@ struct ConfirmScheduleView: View {
         
         
         
-        // 한글 주석: selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
+        //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
         // MARK: 확정 버튼
         Section {
             Button {
@@ -201,7 +211,8 @@ struct ConfirmScheduleView: View {
                 
                 // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
                 let payload = ConfirmedSchedulePayload(
-                    pendingDocumentId: pendingDocumentId,
+                    groupId: currentGroupId,             // 새 필드 추가
+                        documentId: pendingDocumentId,       // 이름 변경
                     title: title,
                     finalDate: finalDate,
                     content: content,

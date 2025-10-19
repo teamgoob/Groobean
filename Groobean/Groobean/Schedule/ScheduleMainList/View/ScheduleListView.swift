@@ -5,6 +5,7 @@
 //  Created by 김가은 on 8/7/25.
 //
 
+//조율일정과 확정일정을 한 탭 구조에서 전환해 보여주는 상위 컨테이너 뷰
 
 import SwiftUI
 import UIKit
@@ -17,14 +18,16 @@ struct ScheduleListView: View {
 
     // 리스트/탭 상태는 상위에서 주입한 ViewModel이 보유
     @EnvironmentObject private var listVM: ScheduleListViewModel // 상위 루트에서 .environmentObject(listVM)로 주입 필요
-
+    @StateObject private var confirmedVM = ConfirmedScheduleListViewModel()
+    
     // 현재 로그인 사용자의 선택된 그룹 ID (AuthManager의 currentUserData를 미러링)
     @State private var currentGroupId: String = ""
     
-    @Namespace private var tabNamespace
+    // 선택된 그룹 ID를 계산 프로퍼티로 노출하여 onChange 표현을 단순화
+    private var selectedGroupId: String { AuthManager.shared.currentUserData?.selectedGroupId ?? "" }
     
-    //뷰모델이 관리
-//    @State private var pendingListener: ListenerRegistration? = nil
+    @Namespace private var tabNamespace
+
     
     @State private var isShowingDetailView = false
     
@@ -33,7 +36,7 @@ struct ScheduleListView: View {
     // 확정 일정 디테일 전환용 상태 (확정은 모델이 다름)
     @State private var selectedConfirmedForPush: ConfirmedScheduleModel? = nil
 
-    // 탭 선택값에 따른 필터링 결과를 미리 계산하여 타입체커 부담을 줄임
+    // 탭 선택값에 따른 필터링 결과 (타입 추론 안정화를 위해 간단한 표현으로 유지)
     private var filteredSchedules: [PendingScheduleModel] {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
@@ -76,6 +79,45 @@ struct ScheduleListView: View {
         }
     }
     
+    // 리스트 onDelete 처리 분리: ViewBuilder 복잡도 완화
+    private func handleDelete(_ indexSet: IndexSet) {
+        let snapshot = filteredSchedules
+        let targets: [PendingScheduleModel] = indexSet.compactMap { idx in
+            guard snapshot.indices.contains(idx) else { return nil }
+            return snapshot[idx]
+        }
+        Task {
+            for schedule in targets {
+                print("[DEL] groups/\(currentGroupId)/schedules/\(schedule.documentId)")
+                await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+            }
+            if !listVM.isListening {
+                withAnimation {
+                    let targetIds = Set(targets.map { $0.documentId })
+                    listVM.pendingSchedules.removeAll { targetIds.contains($0.documentId) }
+                }
+            }
+        }
+    }
+    
+    // 상세 화면 라우팅 전용 뷰: 분기 로직을 한 곳으로 모아 타입 추론 난이도를 낮춤
+    private struct ScheduleDetailRouter: View {
+        let selectedTab: ScheduleSegmentedCategory
+        let pending: PendingScheduleModel?
+        let confirmed: ConfirmedScheduleModel?
+        var body: some View {
+            Group { // 분기별 서로 다른 뷰 타입을 AnyView로 지워서 ViewBuilder 제네릭 폭발 방지
+                if selectedTab == .confirmed, let c = confirmed {
+                    AnyView(ConfirmedScheduleDetailView(model: c))
+                } else if let s = pending {
+                    AnyView(PendingScheduleDetailView(viewModel: .init(schedule: s)))
+                } else {
+                    AnyView(EmptyView())
+                }
+            }
+        }
+    }
+    
     var body: some View {
 
             VStack {
@@ -97,62 +139,41 @@ struct ScheduleListView: View {
                 
                 
                 // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
-                List {
-                    ForEach(filteredSchedules, id: \.documentId) { schedule in
-                        // 확정 탭에서는 확정 카드 뷰(ConfrimScheduleListView)로 렌더링, 그 외에는 기존 조율용 Row 사용
-                        if listVM.selectedTab == .confirmed {
-                            confirmedRowView(for: schedule)
-                        } else {
+                if listVM.selectedTab == .confirmed {
+                    // 확정 탭: 확정일정 전용 리스트 (ConfirmedScheduleModel만 렌더링)
+                    List {
+                        ForEach(confirmedVM.confirmedSchedules, id: \.documentId) { item in
+                            confirmedRowView(for: item)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .listRowSeparator(.hidden)
+                    .listSectionSeparator(.hidden, edges: .all)
+                    .listRowSeparatorTint(.clear)
+                    .id(refreshTick)
+                } else {
+                    // 조율 탭: 기존 펜딩 리스트 (PendingScheduleModel만 렌더링)
+                    List {
+                        ForEach(filteredSchedules, id: \.documentId) { schedule in
                             scheduleRowView(for: schedule)
                         }
+                        .onDelete(perform: handleDelete)
                     }
-                    .onDelete { indexSet in
-                        // 선택 시점의 스냅샷을 기반으로 안전하게 대상 문서를 뽑아낸다 (필터가 바뀌어도 인덱스 안전)
-                        let snapshot = filteredSchedules
-                        let targets: [PendingScheduleModel] = indexSet.compactMap { idx in
-                            guard snapshot.indices.contains(idx) else { return nil }
-                            return snapshot[idx]
-                        }
-
-                        // Firestore 문서 삭제: 서버만 삭제하고, 리스트는 리스너의 .removed 이벤트로 반영
-                        // 리스너가 없을 때(예: 일시적 해제) 대비하여 로컬 삭제 폴백도 제공
-                        Task {
-                            for schedule in targets {
-                                // 경로 확인용 디버그 로그
-                                print("[DEL] groups/\(currentGroupId)/schedules/\(schedule.documentId)")
-                                await listVM.deleteSchedule(schedule, groupId: currentGroupId)
-                            }
-
-                            // 폴백: 실시간 리스너가 없는 경우(또는 일시 지연) 로컬에서도 제거해 UI를 즉시 반영
-                            if !listVM.isListening {
-                                withAnimation {
-                                    let targetIds = Set(targets.map { $0.documentId })
-                                    listVM.pendingSchedules.removeAll { targetIds.contains($0.documentId) }
-                                }
-                            }
-                        }
-                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .listRowSeparator(.hidden)
+                    .listSectionSeparator(.hidden, edges: .all)
+                    .listRowSeparatorTint(.clear)
+                    .id(refreshTick)
                 }
-                // 리스트 기본 크롬(배경/구분선)을 숨겨 커스텀 카드 디자인 유지
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden, edges: .all) // 리스트 섹션 구분선까지 숨김
-                .listRowSeparatorTint(.clear) // 구분선 틴트 컬러까지 제거
-                .id(refreshTick) // 노티 수신 시 리스트 강제 리빌드
-                // iOS 16+ 권장 네비게이션 API: Bool 바인딩 기반 목적지 매핑 (Identifiable 요구 없음)
-                // Identifiable 요구로 인한 컴파일 에러 예방용 안전장치
-                .navigationDestination(isPresented: $isShowingDetailView) {
-                    // 한글 주석: 탭 상태에 따라 다른 상세 화면으로 분기
-                    if listVM.selectedTab == .confirmed, let c = selectedConfirmedForPush {
-                        // TODO: 확정 디테일 전용 뷰로 교체 예정
-                        ConfirmedScheduleDetailView(model: c)
-                    } else if let s = selectedScheduleForPush {
-                        PendingScheduleDetailView(viewModel: .init(schedule: s))
-                    } else {
-                        EmptyView()
-                    }
-                }
+            }
+            .navigationDestination(isPresented: $isShowingDetailView) {
+                ScheduleDetailRouter(
+                    selectedTab: listVM.selectedTab,
+                    pending: selectedScheduleForPush,
+                    confirmed: selectedConfirmedForPush
+                )
             }
             .ignoresSafeArea(edges: .top)
 
@@ -162,8 +183,8 @@ struct ScheduleListView: View {
                 guard let payload = note.object as? ConfirmedSchedulePayload else { return }
                 Task {
                     await listVM.confirmPendingSchedule(with: payload)
-                    listVM.selectedTab = .confirmed   // 확정 탭으로 전환
-                    refreshTick &+= 1                 // 리스트 강제 리빌드 트리거
+                    await listVM.switchToConfirmedTab()
+                    refreshTick &+= 1
                 }
             }
         
@@ -183,40 +204,17 @@ struct ScheduleListView: View {
             // +버튼 띄우는 플로팅 액션 버튼
             .overlay(
                 FloatingPlusSpeedDial(
-                label1: "조율할 일정 만들기",
-                dest1: { PendingScheduleAddView(groupId: currentGroupId) },
-                label2: "바로 확정된 약속 만들기",
-                dest2: { PendingScheduleAddView(groupId: currentGroupId) }, // 필요 시 목적지 변경
-                size: 56,
-                trailing: 20,
-                bottom: 150
-            )
+                    label1: "조율할 일정 만들기",
+                    dest1: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) },
+                    label2: "바로 확정된 약속 만들기",
+                    dest2: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) }, // 필요 시 목적지 변경
+                    size: 56,
+                    trailing: 20,
+                    bottom: 150
+                )
             )
             .background(Color.white)
             .onAppear {
-//                // 네비게이션 타이틀을 조금 아래로 내리기 위한 전역 Appearance 조정 (이 화면 진입 시 적용)
-//                do {
-//                    let appearance = UINavigationBarAppearance()
-//                    appearance.configureWithOpaqueBackground()
-//                    // 상단 바 배경을 앱 브랜드 컬러로 설정
-//                    appearance.backgroundColor = UIColor(Constants.Colors.primaryColor)
-//                    // 타이틀 텍스트 속성(색상/폰트)
-//                    appearance.titleTextAttributes = [
-//                        .foregroundColor: UIColor(Constants.Colors.textColor),
-//                        .font: UIFont.systemFont(ofSize: 20, weight: .semibold)
-//                    ]
-//                    // ✅ 타이틀 수직 위치를 8pt 아래로 이동 (음수면 위로 이동)
-//                    appearance.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: 8)
-//                    // 큰 타이틀을 사용하는 화면 대비(현재는 inline이지만 안전하게 지정)
-//                    appearance.largeTitleTextAttributes = [
-//                        .foregroundColor: UIColor(Constants.Colors.textColor),
-//                        .font: UIFont.systemFont(ofSize: 34, weight: .bold)
-//                    ]
-//                    let navBar = UINavigationBar.appearance()
-//                    navBar.standardAppearance = appearance
-//                    navBar.scrollEdgeAppearance = appearance
-//                    navBar.compactAppearance = appearance
-//                }
                 // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
                 UITableView.appearance().separatorStyle = .none
                 UITableView.appearance().separatorColor = .clear
@@ -224,7 +222,9 @@ struct ScheduleListView: View {
                 let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
                 currentGroupId = seeded
                 
-                // 한국어: 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
+                confirmedVM.bind(groupId: currentGroupId) // 확정일정 리스너 시작
+                
+                // 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
                 Task {
                     await GroupManager.shared.loadCurrentGroupData()
                 }
@@ -235,16 +235,15 @@ struct ScheduleListView: View {
             }
             .onDisappear {
                 listVM.stopListening()
+                confirmedVM.stop() // 확정일정 리스너 해제
             }
 
-            .onChange(of: (AuthManager.shared.currentUserData?.selectedGroupId ?? ""), initial: false) { oldId, newId in
-                // 한국어: 값이 동일하면 불필요한 리스너 재구성을 건너뜀
+            .onChange(of: selectedGroupId) { newId in
+                let oldId = currentGroupId
                 if oldId == newId { return }
-                // 최신 값 보관
                 currentGroupId = newId
-
-                // 뷰모델 리스너 재시작
                 listVM.startListening(groupId: newId)
+                confirmedVM.bind(groupId: newId)
             }
 }
     
@@ -298,23 +297,31 @@ struct ScheduleListView: View {
 struct ConfirmedScheduleDetailView: View {
     let model: ConfirmedScheduleModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // 미리 계산해 ViewBuilder 내부 복잡도를 낮춤
+        let iconImage: Image = (model.icon?.image) ?? Image(systemName: "calendar")
+        let startDateText = DateFormatter.pendingSchedule.string(from: model.finalDate)
+        let startTimeText = DateFormatter.hm.string(from: model.finalDate)
+        let endDateText: String? = model.finalEndDate.map { DateFormatter.pendingSchedule.string(from: $0) }
+        let endTimeText: String? = model.finalEndDate.map { DateFormatter.hm.string(from: $0) }
+        let descriptionText: String = model.description ?? ""
+
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                (model.icon?.image ?? Image(systemName: "calendar"))
+                iconImage
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
                 Text(model.title)
                     .font(.headline)
             }
-            Text("시작: \(DateFormatter.pendingSchedule.string(from: model.finalDate)) \(DateFormatter.hm.string(from: model.finalDate))")
+            Text("시작: \(startDateText) \(startTimeText)")
                 .font(.subheadline)
-            if let end = model.finalEndDate {
-                Text("종료: \(DateFormatter.pendingSchedule.string(from: end)) \(DateFormatter.hm.string(from: end))")
+            if let endDateText, let endTimeText {
+                Text("종료: \(endDateText) \(endTimeText)")
                     .font(.subheadline)
             }
-            if let desc = model.description, !desc.isEmpty {
-                Text(desc)
+            if !descriptionText.isEmpty {
+                Text(descriptionText)
             }
             Spacer()
         }

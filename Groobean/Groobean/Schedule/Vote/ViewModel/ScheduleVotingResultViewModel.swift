@@ -96,7 +96,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         do {
             let membersRef = db
                 .collection("groups").document(groupId)
-                .collection("schedules").document(scheduleId)
+                .collection("pendingSchedules").document(scheduleId)
                 .collection("votes").document(dayKey)
                 .collection("members")
             let snapshot = try await membersRef.getDocuments()
@@ -173,7 +173,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         do {
             let membersRef = db
                 .collection("groups").document(groupId)
-                .collection("schedules").document(scheduleId)
+                .collection("pendingSchedules").document(scheduleId)
                 .collection("votes").document(dayKey)
                 .collection("members")
             let snapshot = try await membersRef.getDocuments()
@@ -229,8 +229,6 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     }
 
     // MARK: - 슬롯별 투표자 아바타 로딩
-    // 경로 가정:
-    // /groups/{groupId}/schedules/{scheduleId}/votes/{dayKey}/members/{uid}
     // 각 멤버 문서 필드 예:
     // - profileImageUrl: String
     // - slots: [[ "hour": Int, "quarter": Int ]]
@@ -243,7 +241,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
             do {
                 let membersRef = db
                     .collection("groups").document(groupId)
-                    .collection("schedules").document(scheduleId)
+                    .collection("pendingSchedules").document(scheduleId)
                     .collection("votes").document(dayKey)
                     .collection("members")
                 
