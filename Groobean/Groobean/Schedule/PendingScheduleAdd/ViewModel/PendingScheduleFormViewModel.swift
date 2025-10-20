@@ -70,7 +70,8 @@ class PendingScheduleFormViewModel: ObservableObject {
 
         do {
             
-            _ = try await ScheduleRepository.shared.createPendingSchedule(
+            // 생성된 문서 ID를 받아 알림 전송 등에 사용
+            let docId = try await ScheduleRepository.shared.createPendingSchedule(
                 groupId: groupId,
                 title: trimmed,
                 description: description,
