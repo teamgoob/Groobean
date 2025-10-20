@@ -19,9 +19,22 @@
 		64C067CA2E2F4C1700906F80 /* Groobean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Groobean.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		983CF7F82EA5D7A900CFFE45 /* Exceptions for "Groobean" folder in "Groobean" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Schedule/ConfirmSchedule/ConfirmScheduleView.swift,
+			);
+			target = 64C067C92E2F4C1700906F80 /* Groobean */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		64C067CC2E2F4C1700906F80 /* Groobean */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				983CF7F82EA5D7A900CFFE45 /* Exceptions for "Groobean" folder in "Groobean" target */,
+			);
 			path = Groobean;
 			sourceTree = "<group>";
 		};
@@ -274,6 +287,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Groobean/Groobean.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
