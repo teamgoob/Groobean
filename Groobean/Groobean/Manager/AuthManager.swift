@@ -37,6 +37,8 @@ final class AuthManager {
             self.currentUser = currentUser
             Task {
                 await loadCurrentUserData()
+                // 보류된 FCM 토큰이 있다면 재등록 시도 (앱 시작 시)
+                await PushNotificationService.shared.retryTokenRegistration()
                 // 앱의 로그인 상태 변경
                 await setLoginStatus(to: true)
             }
@@ -139,6 +141,12 @@ final class AuthManager {
             currentUser = user
             // 사용자 세부 정보 불러오기
             await loadCurrentUserData()
+
+            // 푸시 알림 재등록 (재로그인 시 FCM 토큰 활성화)
+            await PushNotificationService.shared.registerForPushNotifications()
+            // 보류된 FCM 토큰이 있다면 재등록 시도
+            await PushNotificationService.shared.retryTokenRegistration()
+
             // 앱의 로그인 상태 변경
             await setLoginStatus(to: true)
             return 0

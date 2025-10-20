@@ -303,6 +303,27 @@ final class GroupManager {
             let invitationData = GroupInvitationData(groupId: groupId, inviterId: currentUserData.id, inviteeId: userId, date: Date())
             // 파이어베이스에 초대 정보 저장
             try docRef.setData(from: invitationData)
+
+            // 그룹 초대 알림 전송 (비동기로 실행하여 초대 전송 응답 속도에 영향 없도록)
+            Task {
+                // 그룹 정보 가져오기
+                guard let groupData = await loadGroupData(for: groupId) else {
+                    print("❌ 그룹 초대 알림 전송 실패: 그룹 정보를 찾을 수 없음")
+                    return
+                }
+
+                do {
+                    let _ = try await NotificationAPI.shared.sendGroupInviteNotification(
+                        inviteId: docRef.documentID,
+                        groupName: groupData.name,
+                        inviterName: currentUserData.name,
+                        targetUserId: userId
+                    )
+                    print("✅ 그룹 초대 알림 전송 완료")
+                } catch {
+                    print("❌ 그룹 초대 알림 전송 실패: \(error)")
+                }
+            }
         } catch {
             print("DEBUG: Failed to send invitation with error \(error.localizedDescription)")
         }
