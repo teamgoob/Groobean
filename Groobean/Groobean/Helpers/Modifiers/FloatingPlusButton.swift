@@ -1,0 +1,197 @@
+//
+//  FloatingPlusButton.swift
+//  Groobean
+//
+//  Created by kaeun on 10/17/25.
+//
+
+import SwiftUI
+
+// MARK: - 플로팅 + 버튼 (액션용)
+struct FloatingPlusButton: View {
+    /// 탭 시 수행할 액션
+    var action: (() -> Void)?
+    
+    /// 버튼 시각 속성
+    var size: CGFloat = 56
+    var trailing: CGFloat = 20
+    var bottom: CGFloat = 150
+    var background: Color = Constants.Colors.primaryColor
+    var foreground: Color = .white
+    var shadowOpacity: Double = 0.2
+    
+    var body: some View {
+        // 레이아웃 포함된 완성형 플로팅 버튼
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                Button {
+                    action?()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(foreground)
+                        .frame(width: size, height: size)
+                        .background(background)
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                }
+                .padding(.trailing, trailing)
+                .padding(.bottom, bottom)
+            }
+        }
+    }
+}
+
+// MARK: - 플로팅 + 버튼 (NavigationLink 포함 버전)
+
+/**
+ 
+ FloatingPlusButtonLink(
+     destination: PendingScheduleAddView(groupId: currentGroupId)
+ )
+ 
+ **/
+
+struct FloatingPlusButtonLink<Destination: View>: View {
+    /// 이동할 목적지
+    let destination: Destination
+    
+    /// 버튼 시각 속성
+    var size: CGFloat = 56
+    var trailing: CGFloat = 20
+    var bottom: CGFloat = 150
+    var background: Color = Constants.Colors.primaryColor
+    var foreground: Color = .white
+    var shadowOpacity: Double = 0.2
+    
+    var body: some View {
+        // 레이아웃(.overlay) 포함, 버튼 위치 자동 고정
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                NavigationLink(destination: destination) {
+                    Image(systemName: "plus")
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(foreground)
+                        .frame(width: size, height: size)
+                        .background(background)
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                }
+                .padding(.trailing, trailing)
+                .padding(.bottom, bottom)
+            }
+        }
+    }
+}
+
+
+
+// MARK: - 재사용 플로팅 + 스피드 다이얼 (두 개 선택지)
+
+/*
+ 
+ .overlay(
+     FloatingPlusSpeedDial(
+         label1: "조율 일정 추가",
+         dest1: { 옵션 1},
+         label2: "확정 일정 만들기",
+         dest2: { 옵션 2 }, // 필요 시 다른 뷰로 교체 가능
+         size: 56, trailing: 20, bottom: 150
+     )
+ )
+ 
+ */
+struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
+    // 한글 주석: 각 선택지의 라벨과 목적지 뷰를 클로저로 주입받음 (네비게이션용)
+    let label1: String
+    let dest1: () -> Dest1
+    let label2: String
+    let dest2: () -> Dest2
+    
+    // 한글 주석: 버튼 비주얼/레이아웃 파라미터
+    var size: CGFloat = 56
+    var trailing: CGFloat = 20
+    var bottom: CGFloat = 150
+    var background: Color = Constants.Colors.primaryColor
+    var foreground: Color = .white
+    var shadowOpacity: Double = 0.2
+    var spacing: CGFloat = 14      // 펼침 시 각 옵션 간 간격
+    var labelPadding: CGFloat = 10 // 옵션 라벨 캡슐 내 패딩
+    
+    // 한글 주석: 펼침 상태
+    @State private var isOpen: Bool = false
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                // 버튼과 옵션을 같은 VStack에 넣어, 옵션이 버튼 "위"로 펼쳐지도록 구성
+                VStack(alignment: .trailing, spacing: spacing) {
+                    if isOpen {
+                        // 펼쳐진 옵션들 (버튼 위로 세로 스택)
+                        VStack(alignment: .trailing, spacing: spacing) {
+                            // 옵션 1
+                            NavigationLink(destination: dest1()) {
+                                HStack(spacing: 8) {
+                                    Text(label1)
+                                        .foregroundColor(Constants.Colors.primaryColor)
+                                        .padding()
+                                        .padding(.horizontal, labelPadding)
+                                        .background(
+                                            Capsule(style: .continuous)
+                                                .fill(Color(Constants.Colors.tintColor))
+                                                .opacity(0.8)
+                                        )
+                                }
+                            }
+                            
+                            // 옵션 2
+                            NavigationLink(destination: dest2()) {
+                                HStack(spacing: 8) {
+                                    Text(label2)
+                                        .foregroundColor(Constants.Colors.primaryColor)
+                                        .padding()
+                                        .padding(.horizontal, labelPadding)
+                                        .background(
+                                            Capsule(style: .continuous)
+                                                .fill(Color(Constants.Colors.tintColor))
+                                                .opacity(0.8)
+                                                
+                                        )
+                                }
+                            }
+                        }
+                        .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                        .transition(.move(edge: .bottom).combined(with: .opacity)) // 아래에서 위로 등장
+                        .padding(.bottom, 8)
+                    }
+                    
+                    // 메인 플로팅 + 버튼 (펼침/닫힘 토글) — 항상 마지막(아래)에 위치
+                    Button {
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                            isOpen.toggle()
+                        }
+                    } label: {
+                        Image(systemName: isOpen ? "xmark" : "plus")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(foreground)
+                            .frame(width: size, height: size)
+                            .background(isOpen ? Color(Constants.Colors.tintColor.opacity(0.8)) : background)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                    }
+                }
+                .padding(.trailing, trailing)
+                .padding(.bottom, bottom)
+            }
+        }
+    }
+}

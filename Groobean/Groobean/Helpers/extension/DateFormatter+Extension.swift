@@ -65,3 +65,28 @@ extension DateFormatter {
         return f
     }()
 }
+
+extension DateFormatter {
+    // 24시간제 시:분
+    static let hm: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+}
+
+struct ConfirmedTimeFormatter {
+    //시작/끝 시간이 모두 있으면 "HH:mm~HH:mm", 아니면 시작만
+    static func timeLine(start: Date, end: Date?) -> String {
+        if let end { return "\(DateFormatter.hm.string(from: start))~\(DateFormatter.hm.string(from: end))" }
+        return DateFormatter.hm.string(from: start)
+    }
+
+    // 한글 주석: "yyyy.MM.dd E   HH:mm~HH:mm" 형태로 합성
+    static func dateAndTimeLine(date: Date, end: Date?) -> String {
+        let d = DateFormatter.pendingSchedule.string(from: date)
+        let t = timeLine(start: date, end: end)
+        return "\(d)   \(t)"
+    }
+}

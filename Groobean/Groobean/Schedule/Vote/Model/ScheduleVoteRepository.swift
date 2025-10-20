@@ -72,7 +72,7 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
             // 경로: /groups/{groupId}/schedules/{scheduleId}
             db.collection("groups")
               .document(groupId)
-              .collection("schedules")
+              .collection("pendingSchedules")
               .document(scheduleId)
         }
     

@@ -48,7 +48,7 @@ class PendingScheduleFormViewModel: ObservableObject {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !expectedDates.isEmpty
     }
     
-    // 조율일정 추가 메서드 (작성 즉시 Firestore 업로드)
+    // MARK: - 조율일정 추가 메서드 (작성 즉시 Firestore 업로드)
     @MainActor
     func addPendingSchedule() async -> Bool {
         // 간단 유효성 검사 (제목/예정일자 필수)
@@ -69,54 +69,17 @@ class PendingScheduleFormViewModel: ObservableObject {
         defer { isSaving = false }
 
         do {
-            // Firestore 업로드 로직 (그룹 컬렉션 + 루트 schedules 동시 저장)
-            let db = Firestore.firestore()
-
-            // 동일한 scheduleId를 두 경로에서 공유하기 위해 /schedules 문서 ID를 먼저 생성
-            // 그룹 내부 schedules 컬렉션에 문서 생성
-            let rootDoc = db.collection("groups")
-                .document(groupId)
-                .collection("schedules")
-                .document()
-            let docId = rootDoc.documentID
-
-            // 서버 시간 사용(클라이언트 시간과 편차 방지)
-            let nowServer = FieldValue.serverTimestamp()
-
-            // 공통 페이로드 (그룹 리스트에 필요한 필드 중심)
-            let groupPayload: [String: Any] = [
-                "id": docId,                                 // 문서 ID 보관(앱 모델과 매칭)
-                "groupId": groupId,                          // 그룹 식별자(쿼리 편의)
-                "title": trimmed,                            // 제목
-                "description": description,                  // 설명(빈 문자열 허용)
-                "expectedDates": expectedDates.map { Timestamp(date: $0) },
-                "voteStartDate": Timestamp(date: voteStartDate),
-                "voteEndDate": Timestamp(date: voteEndDate),
-                // 열거형은 rawValue로 저장
-                "tabRaw": tab.rawValue,
-                "styleRaw": style.rawValue,
-                "createdAt": nowServer,                      // 생성 시각(서버 기준)
-                "updatedAt": nowServer                       // 수정 시각(서버 기준)
-            ]
-
-            // (사용하지 않음) 루트 schedules 페이로드 — 모든 저장을 그룹 내부 /schedules 로 통일했으므로 필요 없다면 제거 가능
-//            let rootPayload: [String: Any] = [
-//                "id": docId,
-//                "groupId": groupId,
-//                "title": trimmed,
-//                "createdAt": nowServer,
-//                "updatedAt": nowServer
-//            ]
-
-            // 경로 레퍼런스 구성 (그룹 내부 스케줄 문서로 단일화)
-            // 이유: 모든 읽기/쓰기를 /groups/{groupId}/schedules/{docId} 기준으로 통일하여 루트 /schedules 중복 생성을 방지
-            let groupRef = db.collection("groups").document(groupId)
-                .collection("schedules").document(docId)
-
-            let batch = db.batch()
-            // 그룹 내부 schedules 문서에만 저장 (단일 경로)
-            batch.setData(groupPayload, forDocument: groupRef, merge: false)
-            try await batch.commit()
+            
+            _ = try await ScheduleRepository.shared.createPendingSchedule(
+                groupId: groupId,
+                title: trimmed,
+                description: description,
+                expectedDates: expectedDates,
+                voteStartDate: voteStartDate,
+                voteEndDate: voteEndDate,
+                tabRaw: tab.rawValue,
+                styleRaw: style.rawValue
+            )
 
             // 조율일정 생성 알림 전송 (비동기로 실행하여 업로드 응답 속도에 영향 없도록)
             Task {
@@ -153,6 +116,8 @@ class PendingScheduleFormViewModel: ObservableObject {
             return false
         }
     }
+    
+    
     // MARK: - 예정일자 편의 메서드 (정렬/인덱스 보정 포함)
     /// 기존 인덱스 위치의 날짜를 변경하고, 정렬 후 새 인덱스를 반환합니다.
     @discardableResult

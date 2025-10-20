@@ -12,7 +12,7 @@ struct ScheduleDescriptionSectionView: View {
 
     var body: some View {
         VStack {
-            Text("일정 내용")
+            Text("일정 소개")
                 .foregroundColor(Constants.Colors.textColor)
 
             ZStack(alignment: .topLeading) {

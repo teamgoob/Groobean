@@ -20,12 +20,12 @@ struct ExpectedDateSectionView: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 12) {
-            Text("예정 일자")
+            Text("약속 날짜 후보")
                 .foregroundColor(Constants.Colors.textColor)
 
             VStack(spacing: 12) {
                 if formData.expectedDates.isEmpty {
-                    Text("예정 일자를 추가해 주세요.")
+                    Text("약속 날짜를 선택해주세요.")
                         .foregroundColor(Constants.Colors.lightGrayColor)
                         .padding(.vertical, 12)
                         .padding(.horizontal, 16)

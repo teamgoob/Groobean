@@ -64,40 +64,45 @@ struct ScheduleVotingResultView: View {
                 
                 // MARK: - 선택된 날짜의 24시간 리스트를 인라인으로 표시
                 if let selected {
-                    // 리스트는 화면을 가득 채우고, 버튼은 하단 중앙에 플로팅(오버레이)으로 표시
-                    ZStack(alignment: .bottom) {
-                        // 선택된 날짜의 집계 맵과, 내가 선택한 슬롯(mySelectionsByDate)을 함께 내려줌
-                        InlineTimeList(
-                            date: selected,
-                            counts: vm.voteCountsByDate[selected] ?? [:],
-                            mySelection: Set(vm.mySelectionsByDate[selected] ?? [])
-                        ) // 날짜가 바뀔 때 인스턴스를 재생성하여 스크롤/상태를 초기화
-                        .id(selected)     // ← 추가
-                        .padding(.top, 4)
-                        .frame(maxHeight: .infinity, alignment: .top) // 여백 없이 하단까지 꽉 채우기
-
-                        Button("투표하기") {
-                            // 시트 표시: 선택한 일정에 대한 투표 화면으로 이동
-                            isPresentingVotePicker = true
-                        }
-                        .floatingCapsuleStyle()
-                        .padding()
-                        .accessibilityLabel("투표하기")
-                        .accessibilityAddTraits(.isButton)
-                        
-                    }
-                    .frame(maxHeight: .infinity) // 부모가 허용하는 범위에서 최대 확장
+                    // 타입 명시로 타입체커 부담 완화
+                    let counts: [TimeSlot: Int] = vm.voteCountsByDate[selected] ?? [:]
+                    let mySel: Set<TimeSlot> = vm.mySelectionsByDate[selected] ?? []
+                    let voters: [TimeSlot: [String]] = vm.votersBySlot(for: selected)
+                    
+                    TimeListSection(
+                        date: selected,
+                        counts: counts,
+                        mySel: mySel,
+                        voters: voters,
+                        voteTapped: { isPresentingVotePicker = true }
+                    )
+                    .frame(maxHeight: .infinity)
                 }
                 
                 Spacer(minLength: 0)
             }
             .onAppear {
-                // 한국어: 최초 진입 시 첫 날짜를 자동 선택하여 24시간 리스트를 바로 보여줌
+                // 최초 진입 시 첫 날짜를 자동 선택하여 24시간 리스트를 바로 보여줌
                 if selected == nil { selected = vm.dates.first }
-                Task { await vm.loadAggregates(for: schedule) }   // ← 집계 초기 로드
             }
-            .onChange(of: vm.dates) { _, newValue in
-                // 한국어: 날짜 목록이 갱신되면 첫 날짜로 선택 동기화
+            // 선택된 날짜가 정해지면 해당 날짜만 증분 로딩 + 실시간 리스너 시작
+            .task {
+                if let day = selected {
+                    await vm.ensureData(for: day)          // 최초 증분 로딩
+                    await vm.reloadVotersBySlot(for: day)  // 아바타 최신화(1회 fetch)
+                }
+            }
+            // 날짜가 바뀔 때: 기존 리스너 전체 해제 → 새 날짜만 증분 로딩 + 리스너 시작
+            .onChange(of: selected) { oldValue, newValue in
+                if let day = newValue {
+                    Task {
+                        await vm.ensureData(for: day)
+                        await vm.reloadVotersBySlot(for: day)
+                    }
+                }
+            }
+            .onChange(of: vm.dates) { oldValue, newValue in
+                // 날짜 목록이 갱신되면 첫 날짜로 선택 동기화
                 if let first = newValue.first { selected = first }
             }
             .sheet(isPresented: $isPresentingVotePicker) {
@@ -109,7 +114,7 @@ struct ScheduleVotingResultView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
-            .customBackButton(title: "조율일정", color: Constants.Colors.primaryColor)
+            .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor)
             //스와이프-뒤로 제스처 활성화
             .background(EnableSwipeBack())
             .toolbarBackground(
@@ -123,6 +128,34 @@ struct ScheduleVotingResultView: View {
         }
     }
 
+// MARK: - 분리된 타임리스트 섹션(타입체커 부하 감소)
+private struct TimeListSection: View {
+    let date: Date
+    let counts: [TimeSlot: Int]
+    let mySel: Set<TimeSlot>
+    let voters: [TimeSlot: [String]]
+    let voteTapped: () -> Void
+    
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            InlineTimeList(
+                date: date,
+                counts: counts,
+                mySelection: mySel,
+                votersBySlot: voters
+            )
+            .id(date)
+            .padding(.top, 4)
+            .frame(maxHeight: .infinity, alignment: .top)
+            
+            Button("투표하기", action: voteTapped)
+                .floatingCapsuleStyle()
+                .padding()
+                .accessibilityLabel("투표하기")
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+}
 
 // MARK: - 투표 픽커 시트 (타입체커 부담 완화용으로 분리)
 private struct VoteSheet: View {
@@ -144,6 +177,10 @@ private struct VoteSheet: View {
 
                     //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
                     await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
+
+                    // 내 투표 직후: 낙관적 갱신으로 즉시 내 아바타 반영 + 한 번 더 서버에서 최신화
+                    await vm.applyOptimisticMyAvatar(for: dayKey, slots: slots)
+                    await vm.reloadVotersBySlot(for: dayKey)
 
                     // 그룹별로 집계/리스트를 갱신하기 위해 groupId를 함께 전달
                     NotificationCenter.default.post(
