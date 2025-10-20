@@ -7,48 +7,6 @@
 
 import SwiftUI
 
-// MARK: - 확정 알림 노티 이름 + 페이로드
-extension Notification.Name {
-    static let didConfirmSchedule = Notification.Name("didConfirmSchedule")
-}
-
-/// 확정 완료 시 노티로 전달할 페이로드
-struct ConfirmedSchedulePayload {
-
-    
-    // 필수 식별자
-    let groupId: String          // /groups/{groupId}
-    let documentId: String       // 기존 조율 문서 ID (확정에도 동일 ID 사용 권장)
-    
-    let title: String               // 확정 제목
-    let finalDate: Date             // 확정된 날짜+시간
-    let content: String             // 확정 메모/내용
-    let icon: ScheduleIcon?         // 일정 성격 아이콘 (선택 안 했으면 nil)
-    
-    /// 사용자가 실제 확정 버튼을 눌렀는지 명시하는 플래그 (기본값: false)
-    let confirmFlag: Bool
-    
-    
-    
-    // 명시적 멤버와이즈 이니셜라이저: confirmFlag를 호출부에서 전달할 수 있도록 정의
-    init(
-        groupId: String,
-        documentId: String,
-        title: String,
-        finalDate: Date,
-        content: String,
-        icon: ScheduleIcon?,
-        confirmFlag: Bool = false
-    ) {
-        self.groupId = groupId
-        self.documentId = documentId
-        self.title = title
-        self.finalDate = finalDate
-        self.content = content
-        self.icon = icon
-        self.confirmFlag = confirmFlag
-    }
-}
 
 
 
