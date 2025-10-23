@@ -28,6 +28,8 @@ final class SignUpViewModel {
     var toastMessageString: String = "."
     // 이메일 중복 여부
     var emailAvailable: Bool = false
+    // 인증 메일 전송 얼럿 창 표시 여부
+    var showVerificationSendedAlert: Bool = false
     
     // 이메일 형식 유효 여부를 반환하는 계산 속성
     var isValidEmail: Bool {
@@ -74,7 +76,7 @@ final class SignUpViewModel {
         // 0: 정상 동작, 1: 중복 이메일, 2: 회원 가입 오류
         switch result {
         case 0:
-            showToastMessage(message: "입력하신 이메일로 인증 메일을 전송했습니다.\n 확인 후 로그인해주세요.")
+            showVerificationSendedAlert = true
         case 1:
             showToastMessage(message: "이미 사용중인 이메일입니다.")
         default:
