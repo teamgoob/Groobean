@@ -54,6 +54,7 @@ struct SignUpView: View {
                         // 이메일 글자 수가 설정한 제한을 넘지 않도록 구현
                         // 제한을 넘을 경우 추가로 입력되는 내용 자르기
                             .onChange(of: signUpViewModel.email) { oldValue, newValue in
+                                signUpViewModel.emailAvailable = false
                                 if newValue.count > signUpViewModel.emailLengthLimit {
                                     signUpViewModel.email = String(newValue.prefix(signUpViewModel.emailLengthLimit))
                                 }
