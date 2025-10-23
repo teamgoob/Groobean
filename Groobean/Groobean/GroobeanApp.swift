@@ -15,13 +15,13 @@ import UserNotifications
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         FirebaseApp.configure()
-        
-#if ENABLE_PUSH_NOTIFICATIONS
-        setupPushNotifications(application)
-#else
+
+#if DISABLE_PUSH_NOTIFICATIONS
         print("🔕 푸시 알림 비활성화 (개발 모드)")
+#else
+        setupPushNotifications(application)
 #endif
-        
+
         return true
     }
     
@@ -30,6 +30,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         let center = UNUserNotificationCenter.current()
         center.delegate = RemoteNotificationHandler.shared
         RemoteNotificationHandler.shared.setupNotificationCategories()
+
+        // APNs 등록 (실제 기기에서만 작동)
+        application.registerForRemoteNotifications()
+        print("📱 APNs 등록 요청 완료")
     }
     
     // MARK: - Push Notification Delegate Methods

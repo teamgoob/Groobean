@@ -167,7 +167,7 @@ class NotificationManager: ObservableObject {
     }
 
     private func requestPermission() async -> Bool {
-        #if !ENABLE_PUSH_NOTIFICATIONS
+        #if DISABLE_PUSH_NOTIFICATIONS
         print("🔕 개발 모드: 푸시 권한 요청 건너뜀")
         return false
         #endif
@@ -227,7 +227,7 @@ class NotificationManager: ObservableObject {
     }
 
     private func registerForPushNotifications() async {
-        #if !ENABLE_PUSH_NOTIFICATIONS
+        #if DISABLE_PUSH_NOTIFICATIONS
         print("🔕 개발 모드: 푸시 등록 건너뜀")
         return
         #endif

@@ -34,6 +34,23 @@ class PushNotificationService: NSObject, ObservableObject {
     private let db = Firestore.firestore()
     private var fcmToken: String?
 
+    // deviceId를 캐싱하여 앱 재실행 시에도 동일한 ID 사용
+    private static let deviceIdKey = "groobean_device_id"
+
+    /// 안정적인 디바이스 ID 가져오기 (UserDefaults에 캐싱)
+    private var cachedDeviceId: String {
+        // 먼저 UserDefaults에 저장된 ID 확인
+        if let cached = UserDefaults.standard.string(forKey: Self.deviceIdKey) {
+            return cached
+        }
+
+        // 없으면 새로 생성
+        let newId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        UserDefaults.standard.set(newId, forKey: Self.deviceIdKey)
+        print("📱 새로운 디바이스 ID 생성 및 저장: \(newId)")
+        return newId
+    }
+
     // MARK: - Initialization
     override init() {
         super.init()
@@ -54,7 +71,7 @@ class PushNotificationService: NSObject, ObservableObject {
 
     /// APNs 등록 (권한 확인 후 토큰 요청만 수행)
     func registerForPushNotifications() async {
-        #if !ENABLE_PUSH_NOTIFICATIONS
+        #if DISABLE_PUSH_NOTIFICATIONS
         print("🔕 개발 모드: 푸시 등록 건너뜀")
         return
         #endif
@@ -73,7 +90,7 @@ class PushNotificationService: NSObject, ObservableObject {
         }
     }
 
-    /// FCM 토큰을 서버에 등록
+    /// FCM 토큰을 서버에 등록 (중복 토큰 자동 제거)
     private func registerTokenToServer(_ token: String) async {
         guard let userId = AuthManager.shared.currentUser?.uid else {
             print("⚠️ 사용자 로그인 전: FCM 토큰 등록 보류")
@@ -85,19 +102,22 @@ class PushNotificationService: NSObject, ObservableObject {
             return
         }
 
-        // 디바이스 고유 ID 생성 (같은 기기는 같은 ID 유지)
-        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
-
-        let deviceData: [String: Any] = [
-            "fcmToken": token,
-            "platform": "ios",
-            "deviceModel": UIDevice.current.model,
-            "systemVersion": UIDevice.current.systemVersion,
-            "lastUpdated": FieldValue.serverTimestamp(),
-            "isActive": true
-        ]
+        // 디바이스 고유 ID 가져오기 (캐싱됨)
+        let deviceId = cachedDeviceId
 
         do {
+            // 🔥 중복 토큰 제거: 같은 fcmToken을 가진 다른 deviceId 문서를 비활성화
+            await deactivateDuplicateTokens(userId: userId, currentDeviceId: deviceId, fcmToken: token)
+
+            let deviceData: [String: Any] = [
+                "fcmToken": token,
+                "platform": "ios",
+                "deviceModel": UIDevice.current.model,
+                "systemVersion": UIDevice.current.systemVersion,
+                "lastUpdated": FieldValue.serverTimestamp(),
+                "isActive": true
+            ]
+
             // 서브컬렉션에 저장: deviceTokens/{userId}/devices/{deviceId}
             try await db.collection("deviceTokens")
                 .document(userId)
@@ -116,14 +136,56 @@ class PushNotificationService: NSObject, ObservableObject {
         }
     }
 
+    /// 중복된 fcmToken을 가진 다른 디바이스 문서를 비활성화
+    private func deactivateDuplicateTokens(userId: String, currentDeviceId: String, fcmToken: String) async {
+        do {
+            // 1. 현재 사용자의 모든 활성 디바이스 조회
+            let devicesSnapshot = try await db.collection("deviceTokens")
+                .document(userId)
+                .collection("devices")
+                .whereField("isActive", isEqualTo: true)
+                .getDocuments()
+
+            // 2. 같은 fcmToken을 가진 다른 deviceId 찾기
+            let duplicates = devicesSnapshot.documents.filter { doc in
+                let deviceData = doc.data()
+                let storedToken = deviceData["fcmToken"] as? String
+                return storedToken == fcmToken && doc.documentID != currentDeviceId
+            }
+
+            guard !duplicates.isEmpty else {
+                print("✅ 중복 토큰 없음 - 정상 등록 진행")
+                return
+            }
+
+            print("⚠️ 중복 토큰 발견: \(duplicates.count)개 - 비활성화 진행")
+
+            // 3. 중복된 문서들을 비활성화
+            for duplicate in duplicates {
+                try await db.collection("deviceTokens")
+                    .document(userId)
+                    .collection("devices")
+                    .document(duplicate.documentID)
+                    .updateData([
+                        "isActive": false,
+                        "lastUpdated": FieldValue.serverTimestamp(),
+                        "deactivatedReason": "중복 토큰 (새 디바이스: \(currentDeviceId))"
+                    ])
+                print("🗑️ 중복 토큰 비활성화: 기기 ID = \(duplicate.documentID)")
+            }
+        } catch {
+            print("❌ 중복 토큰 제거 실패: \(error.localizedDescription)")
+        }
+    }
+
     /// 알림 설정을 서버에 동기화
     func syncNotificationSettings(_ settings: NotificationSettings) async {
         guard let userId = AuthManager.shared.currentUser?.uid else {
             return
         }
 
-        // 디바이스 고유 ID 생성 (같은 기기는 같은 ID 유지)
-        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        // 디바이스 고유 ID 가져오기 (캐싱됨)
+        let deviceId = cachedDeviceId
 
         let settingsData: [String: Any] = [
             "isAllEnabled": settings.isAllEnabled,
@@ -169,8 +231,24 @@ class PushNotificationService: NSObject, ObservableObject {
 
     /// 로그인 완료 후 보류된 FCM 토큰 재등록 시도
     func retryTokenRegistration() async {
+        // 1. FCM 토큰이 없으면 먼저 요청
+        if self.fcmToken == nil {
+            print("🔄 FCM 토큰이 없음 - 토큰 요청 시작")
+            await requestFCMToken()
+
+            // 2. 최대 5초 대기하며 토큰 확인
+            for attempt in 0..<10 {
+                if self.fcmToken != nil {
+                    print("✅ FCM 토큰 수신 성공 (시도 \(attempt + 1)회)")
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5초
+            }
+        }
+
+        // 3. 토큰 등록
         guard let token = self.fcmToken else {
-            print("⚠️ 등록할 FCM 토큰 없음")
+            print("⚠️ 등록할 FCM 토큰 없음 - 5초 대기 후에도 토큰 미발급")
             return
         }
 
@@ -182,8 +260,8 @@ class PushNotificationService: NSObject, ObservableObject {
     func unregisterToken() async {
         guard let userId = AuthManager.shared.currentUser?.uid else { return }
 
-        // 디바이스 고유 ID 가져오기
-        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        // 디바이스 고유 ID 가져오기 (캐싱됨)
+        let deviceId = cachedDeviceId
 
         do {
             // 서브컬렉션의 해당 기기만 비활성화
