@@ -180,6 +180,7 @@ struct GroupSettingView: View {
             }
             .padding(.top, 20)
         }
+        .padding(.top, 5)
         .background(Constants.Colors.backgroundColor)
         // 네비게이션 바 색상 숨기기
         .toolbarBackground(.hidden, for: .navigationBar)

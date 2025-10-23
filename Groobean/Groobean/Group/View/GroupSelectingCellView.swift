@@ -61,7 +61,7 @@ struct GroupSelectingCellView: View {
         .padding(.horizontal)
         .padding(.vertical, 12)
         // 그룹 선택 여부에 따라 배경 색상을 다르게 적용
-        .background(isSelected ? Constants.Colors.primaryColor.opacity(0.4) : Constants.Colors.backgroundColor)
+        .background(isSelected ? Constants.Colors.primaryColor.opacity(0.2) : Constants.Colors.backgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.block))
         .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
         .padding(.horizontal, 8)
