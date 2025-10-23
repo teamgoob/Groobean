@@ -30,6 +30,7 @@ struct SignUpView: View {
                             Text("이메일")
                                 .foregroundStyle(Constants.Colors.textColor)
                                 .padding(.leading, 20)
+                            // 이메일 중복 검사 버튼
                             Button {
                                 // 이메일 중복 검사 수행
                                 Task { await signUpViewModel.checkEmailAvailability()
@@ -44,6 +45,7 @@ struct SignUpView: View {
                                     .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton)
                                         .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                             }
+                            // 이메일 중복 검사 결과 이미지
                             Image(systemName: signUpViewModel.emailAvailable ? "checkmark.seal.fill" : "xmark.seal.fill")
                                 .resizable()
                                 .foregroundStyle(signUpViewModel.emailAvailable ? Constants.Colors.primaryColor : Constants.Colors.redColor)
@@ -54,6 +56,7 @@ struct SignUpView: View {
                         // 이메일 글자 수가 설정한 제한을 넘지 않도록 구현
                         // 제한을 넘을 경우 추가로 입력되는 내용 자르기
                             .onChange(of: signUpViewModel.email) { oldValue, newValue in
+                                // 입력한 이메일 변경 시 중복 검사 결과를 false로 설정
                                 signUpViewModel.emailAvailable = false
                                 if newValue.count > signUpViewModel.emailLengthLimit {
                                     signUpViewModel.email = String(newValue.prefix(signUpViewModel.emailLengthLimit))
