@@ -103,7 +103,7 @@ final class SignUpViewModel {
     }
     
     // 현재 SignUpViewModel에 저장된 정보 삭제
-    private func clearSignUpInfo() {
+    func clearSignUpInfo() {
         email = ""
         password = ""
         name = ""

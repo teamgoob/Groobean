@@ -48,7 +48,7 @@ final class LoginViewModel {
     }
     
     // 현재 LoginViewModel에 저장된 정보 삭제
-    private func clearLoginInfo() {
+    func clearLoginInfo() {
         email = ""
         password = ""
     }

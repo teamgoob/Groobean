@@ -92,7 +92,8 @@ struct LoginView: View {
         .navigationBarTitleDisplayMode(.inline)
         // 커스텀 돌아가기 버튼 적용
         // DismissButtonModifier 적용
-        .customBackButton()
+        // 뒤로 가기 전, 입력한 정보 삭제
+        .customBackButton(do: loginViewModel.clearLoginInfo)
         // 화면 빈 공간 터치 시 입력 키보드 내리기
         .hideKeyboardOnTap()
         // 토스트 메세지 기능 추가
