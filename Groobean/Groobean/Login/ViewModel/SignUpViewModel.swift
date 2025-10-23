@@ -26,6 +26,8 @@ final class SignUpViewModel {
     var showToast: Bool = false
     // 토스트 메세지 내용
     var toastMessageString: String = "."
+    // 이메일 중복 여부
+    var emailAvailable: Bool = false
     
     // 이메일 형식 유효 여부를 반환하는 계산 속성
     var isValidEmail: Bool {
@@ -62,19 +64,41 @@ final class SignUpViewModel {
             showToastMessage(message: "비밀번호는 최소 8자리를 입력해주세요.")
             return
         }
+        // 이메일 중복 검사 결과 확인
+        guard emailAvailable else {
+            showToastMessage(message: "이메일 중복 검사를 해주세요.")
+            return
+        }
         // 새로운 사용자 정보 생성 및 업로드, 인증 메일 전송
         let result = await AuthManager.shared.createUser(email: email, password: password, name: name)
         // 0: 정상 동작, 1: 중복 이메일, 2: 회원 가입 오류
         switch result {
         case 0:
             showToastMessage(message: "입력하신 이메일로 인증 메일을 전송했습니다.\n 확인 후 로그인해주세요.")
-            clearSignUpInfo()
         case 1:
             showToastMessage(message: "이미 사용중인 이메일입니다.")
-            clearSignUpInfo()
         default:
             showToastMessage(message: "회원 가입에 실패했습니다. 다시 시도해주세요.")
-            clearSignUpInfo()
+        }
+    }
+    
+    // 이메일 중복 검사
+    func checkEmailAvailability() async {
+        guard !email.isEmpty else {
+            emailAvailable = false
+            showToastMessage(message: "이메일을 입력해주세요.")
+            return
+        }
+        guard isValidEmail else {
+            emailAvailable = false
+            showToastMessage(message: "유효하지 않은 이메일 형식입니다.")
+            return
+        }
+        emailAvailable = await AuthManager.shared.checkEmailAvailability(email: email)
+        if emailAvailable {
+            showToastMessage(message: "사용 가능한 이메일입니다.")
+        } else {
+            showToastMessage(message: "이미 사용 중인 이메일입니다.")
         }
     }
     
