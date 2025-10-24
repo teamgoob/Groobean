@@ -74,6 +74,8 @@ struct GoalAchievementDetailView: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(Color.white, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                     Button {

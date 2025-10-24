@@ -13,66 +13,68 @@ struct GoalListView: View {
     @Binding var viewModel: GoalListViewModel
     
     var body: some View {
-                ScrollView {
-                    LazyVStack {
-                        if let msg = viewModel.errorMessage {    // 에러 메시지 표시
-                            Text(msg).foregroundStyle(Constants.Colors.redColor)
-                        }
-                        if viewModel.goals.isEmpty, viewModel.errorMessage == nil, !viewModel.isLoading {
-                            Text("목표가 없습니다.")
-                                .foregroundStyle(.secondary)
-                        }
-                        
-                        ForEach(viewModel.goals.indices, id: \.self) { index in
-                                VStack {
-                                    Text(viewModel.goals[index].title)
-                                        .foregroundStyle(Constants.Colors.textColor)
-                                        .font(.headline)
-                                        .padding(.vertical, 10)
-                                        .background(Constants.Colors.backgroundColor)
-                                    HStack(spacing: 20) {
-                                        NavigationLink {
-                                            GoalAchievementLeaderBoardView(viewModel: GoalAchievementLeaderBoardViewModel(goal: viewModel.goals[index]))
-                                        } label: {
-                                            Text("순위표")
-                                                .foregroundStyle(Constants.Colors.textColor)
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 5)
-                                                .background(Constants.Colors.primaryColor)
-                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
-                                        }
-                                        
-                                        NavigationLink {
-                                            if let i = viewModel.getGoalAndUserData(index: index) {
-                                                GoalAchievementDetailView(
-                                                    viewModel:
-                                                        GoalAchievementDetailViewModel(goal: viewModel.goals[index],userProgressData: $viewModel.userData[i]),updateUserProgressData: viewModel.updateUserProgressAfterfunc, updateGoalData: viewModel.afterGoalUpdate)
-                                            }
-                                        } label: {
-                                            Text("세부 목표")
-                                                .foregroundStyle(Constants.Colors.textColor)
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 5)
-                                                .background(Constants.Colors.primaryColor)
-                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
-                                        }
-                                    }
-                                    .background(Constants.Colors.backgroundColor)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
-                                .padding(.vertical, 10)
-                                .padding(.horizontal, 5)
-                            }
+        VStack {
+            ScrollView {
+                LazyVStack {
+                    if let msg = viewModel.errorMessage {    // 에러 메시지 표시
+                        Text(msg).foregroundStyle(Constants.Colors.redColor)
                     }
-                    .padding(.top, 20)
-                    .padding(.bottom, 110)
-                    .padding(.horizontal)
+                    if viewModel.goals.isEmpty, viewModel.errorMessage == nil, !viewModel.isLoading {
+                        Text("목표가 없습니다.")
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    ForEach(viewModel.goals.indices, id: \.self) { index in
+                        VStack {
+                            Text(viewModel.goals[index].title)
+                                .foregroundStyle(Constants.Colors.textColor)
+                                .font(.headline)
+                                .padding(.vertical, 10)
+                                .background(Constants.Colors.backgroundColor)
+                            HStack(spacing: 20) {
+                                NavigationLink {
+                                    GoalAchievementLeaderBoardView(viewModel: GoalAchievementLeaderBoardViewModel(goal: viewModel.goals[index]))
+                                } label: {
+                                    Text("순위표")
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(Constants.Colors.primaryColor)
+                                        .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
+                                }
+                                
+                                NavigationLink {
+                                    if let i = viewModel.getGoalAndUserData(index: index) {
+                                        GoalAchievementDetailView(
+                                            viewModel:
+                                                GoalAchievementDetailViewModel(goal: viewModel.goals[index],userProgressData: $viewModel.userData[i]),updateUserProgressData: viewModel.updateUserProgressAfterfunc, updateGoalData: viewModel.afterGoalUpdate)
+                                    }
+                                } label: {
+                                    Text("세부 목표")
+                                        .foregroundStyle(Constants.Colors.textColor)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(Constants.Colors.primaryColor)
+                                        .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
+                                }
+                            }
+                            .background(Constants.Colors.backgroundColor)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 5)
+                    }
                 }
-                .scrollIndicators(.hidden)
+                .padding(.top, 20)
+                .padding(.bottom, 110)
+                .padding(.horizontal)
+            }
+            .scrollIndicators(.hidden)
+        }
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
                     viewModel.refresh()
                 }
