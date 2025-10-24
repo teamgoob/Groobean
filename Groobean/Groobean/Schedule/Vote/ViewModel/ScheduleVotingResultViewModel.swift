@@ -200,8 +200,11 @@ final class ScheduleVotingResultViewModel: ObservableObject {
                 }
             }
             
+            // Swift 6 동시성 규칙 대응 — 변경 가능한 지역 변수(map)를 캡처하지 않도록
+            // 불변 스냅샷을 만든 뒤(MainActor 외부), MainActor에서 적용
+            let safeMap = map
             await MainActor.run {
-                self.votersByDate[day] = map
+                self.votersByDate[day] = safeMap
             }
         } catch {
             print("⚠️ [reloadVotersBySlot] \(dayKey) 실패:", error)

@@ -139,12 +139,9 @@ struct DirectConfirmScheduleView: View {
             // MARK: - 일정 타입 선택
             
             VStack(alignment: .center, spacing: 12){
-                Text("일정 속성 선택")
-                    .foregroundColor(Constants.Colors.textColor)
-                
                 VStack {
                     ConfirmTypeView(selectedIcon: $selectedIcon)
-                        .frame(height: 80)
+                        .frame(height: 100)
                 }
                 .background(
                     RoundedRectangle(cornerRadius: 12)

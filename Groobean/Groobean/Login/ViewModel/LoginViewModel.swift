@@ -45,11 +45,10 @@ final class LoginViewModel {
         default:
             showToastMessage(message: "잘못된 이메일 혹은 비밀번호입니다.")
         }
-        clearLoginInfo()
     }
     
     // 현재 LoginViewModel에 저장된 정보 삭제
-    private func clearLoginInfo() {
+    func clearLoginInfo() {
         email = ""
         password = ""
     }

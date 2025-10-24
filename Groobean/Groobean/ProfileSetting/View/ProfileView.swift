@@ -15,6 +15,7 @@ struct ProfileView: View {
     @State var showCancelAlert: Bool = false
     @State var showWaitingView: Bool = false
     @State var viewModel: ProfileViewModel
+    @State var fullScreenBio: Bool = false
     
     init(userData: Binding<UserData?>, isMyProfile: isMyProfile) {
         self.viewModel = ProfileViewModel(userData: userData, isMyProfile: isMyProfile)
@@ -67,48 +68,48 @@ struct ProfileView: View {
                                     .resizable()
                                     .frame(width: 112, height: 112)
                             }
-                                VStack(alignment: .leading, spacing: 10) {
-                                    HStack {
-                                        Spacer()
-                                        if viewModel.draftUserDataProfileImageUrl != nil || viewModel.selectedItem != nil {
-                                            Button {
-                                                withAnimation(.default){
-                                                    if viewModel.selectedItem != nil {
-                                                        viewModel.selectedItem = nil
-                                                        viewModel.profileImage = nil
-                                                        viewModel.uiImage = nil
-                                                    } else {
-                                                        viewModel.draftUserDataProfileImageUrl = nil
-                                                    }
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Spacer()
+                                    if viewModel.draftUserDataProfileImageUrl != nil || viewModel.selectedItem != nil {
+                                        Button {
+                                            withAnimation(.default){
+                                                if viewModel.selectedItem != nil {
+                                                    viewModel.selectedItem = nil
+                                                    viewModel.profileImage = nil
+                                                    viewModel.uiImage = nil
+                                                } else {
+                                                    viewModel.draftUserDataProfileImageUrl = nil
                                                 }
-                                            } label: {
-                                                Image(systemName: "minus.circle.fill")
-                                                    .resizable()
-                                                    .foregroundStyle(Constants.Colors.redColor)
-                                                    .background(Color.clear)
-                                                    .frame(width: 35, height: 35)
                                             }
-                                        }
-                                        PhotosPicker(selection: $viewModel.selectedItem) {
-                                            Image(systemName: "plus.circle.fill")
+                                        } label: {
+                                            Image(systemName: "minus.circle.fill")
                                                 .resizable()
-                                                .foregroundStyle(.black)
+                                                .foregroundStyle(Constants.Colors.redColor)
                                                 .background(Color.clear)
                                                 .frame(width: 35, height: 35)
                                         }
-                                        .onChange(of: viewModel.selectedItem) { oldValue, newValue in
-                                            Task {
-                                                await viewModel.convertImage(item: newValue)
-                                            }
+                                    }
+                                    PhotosPicker(selection: $viewModel.selectedItem) {
+                                        Image(systemName: "plus.circle.fill")
+                                            .resizable()
+                                            .foregroundStyle(.black)
+                                            .background(Color.clear)
+                                            .frame(width: 35, height: 35)
+                                    }
+                                    .onChange(of: viewModel.selectedItem) { oldValue, newValue in
+                                        Task {
+                                            await viewModel.convertImage(item: newValue)
                                         }
                                     }
-                                    .background(Color.clear)
-                                    .frame(maxWidth: .infinity)
-                                    .padding()
-                                    
-                                    Spacer()
                                 }
                                 .background(Color.clear)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                
+                                Spacer()
+                            }
+                            .background(Color.clear)
                         }
                         .frame(maxWidth: 300, maxHeight: 400)
                         .frame(minWidth: 200 ,minHeight: 300)
@@ -122,49 +123,39 @@ struct ProfileView: View {
                         if viewModel.isMyProfile == .notMyProfile {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("닉네임")
-                                    .font(.system(size: 15))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(Constants.Colors.lightGrayColor)
                                     .background(Constants.Colors.backgroundColor)
-                                HStack {
-                                    TextField(viewModel.checkisMyProfile() ? "변경할 닉네임을 입력해주세요." : "비어있습니다.", text: $viewModel.newNickName)
-                                        .frame(maxWidth: .infinity)
+
+                                Text(viewModel.newNickName)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(height: 30)
+                                    .padding(5)
+                                    .padding(.horizontal, 5)
+                                    .background(Constants.Colors.backgroundColor)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
+                                    )
+                            }
+                        } else if viewModel.isMyProfile == .myProfile {
+                            VStack(alignment: .leading, spacing: 5) {
+                                if let email = viewModel.userData.wrappedValue?.email, viewModel.isMyProfile == .myProfile {
+                                    Text("이메일")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(Color(uiColor: .systemGray))
+                                        .background(Constants.Colors.backgroundColor)
+                                    Text(email)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                         .frame(height: 30)
                                         .padding(5)
                                         .padding(.horizontal, 5)
-                                        .disabled(viewModel.checkisMyProfile() ? false : true)
                                         .background(Constants.Colors.backgroundColor)
                                         .overlay(
                                             RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                                                 .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
                                         )
-                                        .onChange(of: viewModel.newNickName) {
-                                            // 완성된 문자열 기준으로 글자 수 제한 (유니코드 그래프 클러스터 단위)
-                                            let limited = String(viewModel.newNickName.prefix(6)) //6글자 제한
-                                            if viewModel.newNickName != limited {
-                                                viewModel.newNickName = limited
-                                            }
-                                        }
                                 }
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: 5) {
-                            if let email = viewModel.userData.wrappedValue?.email, viewModel.isMyProfile == .myProfile {
-                                Text("이메일")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(Color(uiColor: .systemGray))
-                                    .background(Constants.Colors.backgroundColor)
-                                Text(email)
-                                    .frame(minHeight: 30)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .frame(maxHeight: .infinity)
-                                    .foregroundStyle(Constants.Colors.textColor)
-                                    .background(Constants.Colors.backgroundColor)
-                                    .padding(10)
-                                    .padding(.horizontal, 5)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
-                                            .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
-                                    )
                             }
                         }
                         VStack(alignment: .leading, spacing: 5) {
@@ -174,33 +165,69 @@ struct ProfileView: View {
                                 .background(Constants.Colors.backgroundColor)
                             VStack {
                                 if  viewModel.isMyProfile == .notMyProfile {
-                                    Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
-                                        .frame(minHeight: 30)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .frame(maxHeight: .infinity)
-                                        .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
-                                        .background(Constants.Colors.backgroundColor)
-                                        .padding(10)
-                                        .padding(.horizontal, 5)
+                                    Button {
+                                        fullScreenBio.toggle()
+                                    } label: {
+                                        HStack {
+                                            Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                                .frame(height: 30)
+                                                .padding(5)
+                                                .padding(.horizontal, 5)
+                                                .background(Constants.Colors.backgroundColor)
+//                                                .frame(maxWidth: .infinity, alignment: .leading)
+//                                                .frame(height: 30)
+                                                .lineLimit(1)
+                                                .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
+//                                                .background(Constants.Colors.backgroundColor)
+//                                                .padding(10)
+//                                                .padding(.leading, 5)
+                                            Text("자세히")
+                                                .padding(5)
+                                                .padding(.horizontal, 5)
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(.black)
+                                                .background(Constants.Colors.primaryColor)
+                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
+                                                .padding(.horizontal, 5)
+                                        }
                                         .overlay(
                                             RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                                                 .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
                                         )
+                                    }
                                 } else {
-                                    TextEditor(text: $viewModel.newBio)
-                                        .frame(minHeight: 28)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .frame(maxHeight: .infinity)
-                                        .padding(5)
-                                        .disabled(viewModel.checkisMyProfile() ? false : true)
+                                    Button {
+                                        fullScreenBio.toggle()
+                                    } label: {
+                                        HStack {
+                                            Text(viewModel.newBio == "" ? "소개글이 없습니다." : viewModel.newBio)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                                .frame(height: 30)
+                                                .padding(5)
+                                                .padding(.horizontal, 5)
+//                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                                .lineLimit(1)
+                                                .foregroundStyle(viewModel.newBio == "" ? Constants.Colors.lightGrayColor : Constants.Colors.textColor)
+                                                .background(Constants.Colors.backgroundColor)
+//                                                .padding(.vertical, 10)
+//                                                .padding(.leading, 10)
+                                            Text("자세히")
+                                                .padding(5)
+                                                .padding(.horizontal, 5)
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(.black)
+                                                .background(Constants.Colors.primaryColor)
+                                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton))
+                                                .padding(.horizontal, 10)
+                                        }
                                         .overlay(
                                             RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
                                                 .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
                                         )
+                                    }
                                 }
                             }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            
                         }
                         
                     }
@@ -219,11 +246,20 @@ struct ProfileView: View {
                 .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("프로필 업데이트 완료"))
             }
             .navigationBarBackButtonHidden()
+//            .toolbarBackground(.visible, for: .navigationBar)
+//            .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(Color.white, for: .navigationBar)
+            
             .toolbar {
                 if !showWaitingView {
+                    ToolbarItem(placement: .principal) {
+                            Text(viewModel.isMyProfile == .myProfile ? "내 프로필" : viewModel.newNickName + "님의 프로필")
+                                .foregroundStyle(Constants.Colors.textColor)
+                    }
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button {
-                                if viewModel.checkChangeValue {
+                            if viewModel.checkChangeValue {
                                 showCancelAlert = true
                             } else {
                                 dismiss()
@@ -288,10 +324,63 @@ struct ProfileView: View {
         }
         .background(EnableSwipeBack())
         .hideKeyboardOnTap()
+        .hideFloatingTabBarStacked()
+        .sheet(isPresented: $fullScreenBio) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image("kongdol")
+                        .resizable()
+                        .frame(width: 50, height: 50)
+                    Text(viewModel.isMyProfile == .myProfile ? "나의 소개" : viewModel.newNickName + "님의 소개")
+                        .font(.headline)
+                }
+                //                ScrollView {
+                if viewModel.isMyProfile == .myProfile {
+                    TextEditor(text: $viewModel.newBio)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxHeight: .infinity)
+                        .padding(5)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Constants.CornerRadius.textField)
+                                .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
+                        )
+                    
+                    Button {
+                        fullScreenBio.toggle()
+                    } label: {
+                        Text("완료")
+                            .frame(maxWidth: .infinity)
+                            .font(.caption)
+                            .padding()
+                            .background(Constants.Colors.primaryColor)
+                            .foregroundStyle(.black)
+                            .cornerRadius(Constants.CornerRadius.longButton)
+                    }
+                } else {
+                    Divider()
+                    ScrollView {
+                        Text(viewModel.newBio)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(nil)                              //  무제한 줄
+                            .fixedSize(horizontal: false, vertical: true) //  내용만큼 세로 확장
+                            .frame(maxWidth: .infinity, alignment: .leading) //  줄바꿈할 유효 너비 제공
+                            .padding(.horizontal, 2)                     // (옵션) 살짝 여백
+                    }
+                }
+                
+                
+            }
+            .hideKeyboardOnTap()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(alignment: .leading)
+            .padding()
+            .presentationDetents([.medium, .large])
+            
+        }
     }
     
 }
 
 #Preview {
-//    ProfileView(userData: AuthManager.shared.currentUserData!, isMyProfile: .notMyProfile)
+    //    ProfileView(userData: AuthManager.shared.currentUserData!, isMyProfile: .notMyProfile)
 }

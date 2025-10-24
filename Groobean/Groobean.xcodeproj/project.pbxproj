@@ -24,7 +24,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				Schedule/ConfirmSchedule/ConfirmScheduleView.swift,
 			);
 			target = 64C067C92E2F4C1700906F80 /* Groobean */;
 		};

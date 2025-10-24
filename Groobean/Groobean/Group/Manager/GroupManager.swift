@@ -362,33 +362,69 @@ final class GroupManager {
                 .getDocuments()
             snapshotForGroupGoals.documents.forEach { $0.reference.delete() }
             
+            // MARK: - 구조 수정 필요 ⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬇️⬆️
             // 목표 달성 정보 삭제
             let snapshotForGoalProgress = try await db.collection("groups")
                 .document(groupId)
                 .collection("UserGoalProgress")
                 .getDocuments()
-            snapshotForGoalProgress.documents.forEach { $0.reference.delete() }
             
-            // 일정 정보 삭제
-            let snapshotForSchedules = try await db.collection("groups")
-                .document(groupId)
-                .collection("schedules")
-                .getDocuments()
-            snapshotForSchedules.documents.forEach { $0.reference.delete() }
+            // 각 도큐먼트의 하위 컬렉션인 UsersGoalData의 도큐먼트 먼저 삭제, 이후 각 도큐먼트 삭제
+            for document in snapshotForGoalProgress.documents {
+                let snapshot = try await db.collection("groups").document(groupId).collection("UserGoalProgress").document(document.documentID).collection("UsersGoalData").getDocuments()
+                print("UserGoalData 삭제 중1")
+                for doc in snapshot.documents {
+                    try await doc.reference.delete()
+                }
+                print("UserGoalData 삭제 중2")
+                // UserGoalProgress 컬렉션 하위 도큐먼트 삭제
+                try await document.reference.delete()
+                print("UserGoalData 삭제 완료")
+            }
             
             // 조율 중인 일정 정보 삭제
             let snapshotForPendingSchedules = try await db.collection("groups")
                 .document(groupId)
                 .collection("pendingSchedules")
                 .getDocuments()
-            snapshotForPendingSchedules.documents.forEach { $0.reference.delete() }
+            print("조율 일정 삭제 시작")
             
+            // 각 도큐먼트의 하위 컬렉션인 voteAggregates, votes의 도큐먼트 먼저 삭제, 이후 각 도큐먼트 삭제
+            for document in snapshotForPendingSchedules.documents {
+                // voteAggregates 컬렉션 하위 도큐먼트 삭제
+                let snapshotForVoteAggregates = try await db.collection("groups").document(groupId).collection("pendingSchedules").document(document.documentID).collection("voteAggregates").getDocuments()
+                for voteAggregate in snapshotForVoteAggregates.documents {
+                    try await voteAggregate.reference.delete()
+                }
+                // votes 컬렉션 하위 members 컬렉션의 도큐먼트 삭제
+                let snapshotForVotes = try await db.collection("groups").document(groupId).collection("pendingSchedules").document(document.documentID).collection("votes").getDocuments()
+                for doc in snapshotForVotes.documents {
+                    let snapshotForMembers = try await db.collection("groups").document(groupId).collection("pendingSchedules").document(document.documentID).collection("votes").document(doc.documentID).collection("members").getDocuments()
+                    for member in snapshotForMembers.documents {
+                        try await member.reference.delete()
+                    }
+                    // votes 컬렉션 하위 도큐먼트 삭제
+                    try await doc.reference.delete()
+                }
+                // pendingSchedules 컬렉션 하위 도큐먼트 삭제
+                try await document.reference.delete()
+                print("조율 일정 삭제 중")
+            }
+            print("조율 일정 삭제 완료")
+            
+            // MARK: - 구조 수정 필요 ⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️
             // 확정된 일정 정보 삭제
-//            let snapshotForConfirmedSchedules = try await db.collection("groups")
-//                .document(groupId)
-//                .collection("confirmedSchedules")
-//                .getDocuments()
-//            snapshotForConfirmedSchedules.documents.forEach { $0.reference.delete() }
+            let snapshotForConfirmedSchedules = try await db.collection("groups")
+                .document(groupId)
+                .collection("confirmedSchedules")
+                .getDocuments()
+            snapshotForConfirmedSchedules.documents.forEach { $0.reference.delete() }
+            
+            // 해당 그룹에서 보낸 그룹 초대 정보 삭제
+            let snapshotForGroupInvitations = try await db.collection("group-invitations")
+                .whereField("groupId", isEqualTo: groupId)
+                .getDocuments()
+            snapshotForGroupInvitations.documents.forEach { $0.reference.delete() }
         
             
             // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
