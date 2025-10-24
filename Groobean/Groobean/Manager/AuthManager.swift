@@ -113,6 +113,17 @@ final class AuthManager {
         }
     }
     
+    // 이메일 중복 검사
+    func checkEmailAvailability(email: String) async -> Bool {
+        let db = Firestore.firestore()
+        do {
+            let snapshot = try await db.collection("users").whereField("email", isEqualTo: email).getDocuments()
+            return snapshot.isEmpty
+        } catch {
+            return false
+        }
+    }
+    
     // 회원 세부 정보 업로드
     // Firebase Firestore: UserId를 키 값으로 하는 사용자 세부 정보 저장
     private func uploadUserData(userData: UserData) async {
