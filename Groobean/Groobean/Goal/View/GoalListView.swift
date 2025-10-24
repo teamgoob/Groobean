@@ -87,8 +87,7 @@ struct GoalListView: View {
                         }
                         
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical)
+                    .padding()
                     .background(Constants.Colors.backgroundColor)
                     .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                     // MARK: -------------- 기존 코드 ----------------
@@ -137,11 +136,11 @@ struct GoalListView: View {
                     // MARK: ^^^^^^^^^^ 기존 코드 ^^^^^^^^^^^^
                 }
             }
+            .padding(.top, 20)
+            .padding(.bottom, 110)
+            .padding(.horizontal)
+            .scrollIndicators(.hidden)
         }
-        .padding(.top, 20)
-        .padding(.bottom, 110)
-        .padding(.horizontal)
-        .scrollIndicators(.hidden)
         .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
             viewModel.refresh()
         }
