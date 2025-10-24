@@ -19,6 +19,12 @@ final class ScheduleListViewModel: ObservableObject {
     // 필요한 경우 행들의 didVote 결과를 캐싱해 재계산을 줄일 수 있음
     @Published var didVoteCache: [UUID: Bool] = [:]
     
+    
+    @MainActor
+    func switchToConfirmedTab() {
+        selectedTab = .confirmed
+    }
+    
     // MARK: - Firestore 삭제 헬퍼
     @MainActor
         func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
@@ -37,7 +43,7 @@ final class ScheduleListViewModel: ObservableObject {
                 let db = Firestore.firestore()
                 try await db
                     .collection("groups").document(groupId)
-                    .collection("schedules")
+                    .collection("pendingSchedules")
                     .document(documentId)
                     .delete()
 
@@ -46,6 +52,29 @@ final class ScheduleListViewModel: ObservableObject {
                 print("[삭제 실패] id=\(documentId), error=\(error)")
             }
         }
+    
+    
+    // 설명: 조율 → 확정 이동 비즈니스 로직
+    // 왜: 확정 완료 후 리스트/탭 갱신을 중앙에서 처리
+@MainActor
+    func confirmPendingSchedule(with payload: ConfirmedSchedulePayload) async {
+        do {
+            // 예시) 저장소에 실제 이동 로직 위임
+            try await ScheduleRepository.shared.movePendingToConfirmed(payload: payload)
+            
+            // 확정 탭으로 전환 (Swift 6에서 UI 상태 변경은 MainActor 보장)
+            selectedTab = .confirmed
+        } catch {
+            print("[confirmPendingSchedule] error: \(error)")
+        }
+    }
+    
+    // 설명: Swift 6에서 EnvironmentObject 상태를 안전하게 변경
+    @MainActor
+    func switchToConfirmedTab() async {
+        selectedTab = .confirmed
+    }
+    
     
     // MARK: - 실시간 리스너 (schedules) 관리
     // Firestore 리스너 핸들
@@ -70,7 +99,7 @@ final class ScheduleListViewModel: ObservableObject {
 
         let query = Firestore.firestore()
             .collection("groups").document(groupId)
-            .collection("schedules")
+            .collection("pendingSchedules")
             .order(by: "voteStartDate", descending: false)
 
         // 실시간 구독 시작

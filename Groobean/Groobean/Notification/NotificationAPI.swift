@@ -137,7 +137,15 @@ class NotificationAPI {
     /// 서버에서 알림 설정 조회
     func fetchNotificationSettings(userId: String) async throws -> NotificationSettings {
         do {
-            let document = try await db.collection("userNotificationSettings").document(userId).getDocument()
+            // 디바이스 고유 ID 생성 (같은 기기는 같은 ID 유지)
+            let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+
+            // 서브컬렉션에서 조회: userNotificationSettings/{userId}/devices/{deviceId}
+            let document = try await db.collection("userNotificationSettings")
+                .document(userId)
+                .collection("devices")
+                .document(deviceId)
+                .getDocument()
 
             guard let data = document.data() else {
                 // 설정이 없으면 기본값 반환

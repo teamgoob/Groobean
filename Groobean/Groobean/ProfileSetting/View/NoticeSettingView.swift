@@ -52,6 +52,7 @@ struct NoticeSettingView: View {
                                 }
                             ))
                             .toggleStyle(SwitchToggleStyle())
+                            .tint(Constants.Colors.primaryColor)
                             .scaleEffect(0.9)
                             .disabled(notificationManager.isLoading)
                         }
@@ -130,6 +131,7 @@ struct NotificationToggleRow: View {
 
             Toggle("", isOn: $isEnabled)
                 .toggleStyle(SwitchToggleStyle())
+                .tint(Constants.Colors.primaryColor)
                 .scaleEffect(0.9)
         }
         .padding()

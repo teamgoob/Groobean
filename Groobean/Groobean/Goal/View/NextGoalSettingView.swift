@@ -124,6 +124,7 @@ struct NextGoalSettingView: View {
         
         }
         .toastMessage(isPresented: $viewModel.updateCompeleted, message: .constant("다음 목표 수정 완료"))
+        .hideFloatingTabBarStacked()
     }
 }
 //

@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+/// 캡슐 형태의 플로팅 버튼 스타일을 구현하기 위한 ViewModifier
+/// 버튼의 텍스트 색상, 배경색, 모서리 반경, 눌림 상태에 따른 애니메이션 효과를 적용함
 struct FloatingCapsuleModifier: ViewModifier {
     let foreground: Color
     let background: Color
@@ -32,6 +34,7 @@ struct FloatingCapsuleModifier: ViewModifier {
     }
 }
 
+//Text, HStack 등 모든 View에서 버튼처럼 만들 때 사용
 extension View {
     func floatingCapsuleStyle(
         foreground: Color = Constants.Colors.primaryColor,
@@ -62,6 +65,7 @@ struct FloatingCapsuleButtonStyle: ButtonStyle {
     }
 }
 
+//Button 전용
 extension Button {
     func floatingCapsuleStyle(
         foreground: Color = Constants.Colors.primaryColor,

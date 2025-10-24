@@ -37,6 +37,8 @@ final class AuthManager {
             self.currentUser = currentUser
             Task {
                 await loadCurrentUserData()
+                // 보류된 FCM 토큰이 있다면 재등록 시도 (앱 시작 시)
+                await PushNotificationService.shared.retryTokenRegistration()
                 // 앱의 로그인 상태 변경
                 await setLoginStatus(to: true)
             }
@@ -73,20 +75,41 @@ final class AuthManager {
     // MARK: - 회원 가입 기능
     // 새로운 회원 정보 생성
     // Firebase Auth: 이메일 / 비밀번호 등록
-    func createUser(email: String, password: String, name: String) async {
+    func createUser(email: String, password: String, name: String) async -> Int {
         do {
-            // Firebase Auth에 사용자 로그인 정보 등록
-            self.currentUser = try await Auth.auth().createUser(withEmail: email, password: password).user
-            // Firebase Firestore에 사용자 세부 정보 저장
-            guard let currentUserId = currentUser?.uid else { return }
-            let userData = UserData(id: currentUserId, email: email, name: name)
-            self.currentUserData = userData
+//            // Firebase Auth에 사용자 로그인 정보 등록
+//            self.currentUser = try await Auth.auth().createUser(withEmail: email, password: password).user
+//            // Firebase Firestore에 사용자 세부 정보 저장
+//            guard let currentUserId = currentUser?.uid else { return }
+//            let userData = UserData(id: currentUserId, email: email, name: name)
+//            self.currentUserData = userData
+//            await uploadUserData(userData: userData)
+//            // 앱의 로그인 상태 변경
+//            await setLoginStatus(to: true)
+            
+            // 이메일과 비밀번호를 이용하여 새로운 사용자를 생성
+            let user = try await Auth.auth().createUser(withEmail: email, password: password).user
+            // 인증 메일 전송
+            try await user.sendEmailVerification()
+            // 사용자 정보를 생성하여 업로드
+            let userData = UserData(id: user.uid, email: email, name: name)
             await uploadUserData(userData: userData)
-            // 앱의 로그인 상태 변경
-            await setLoginStatus(to: true)
+            return 0
         } catch {
+            if let error = error as NSError? {
+                if let errorCode = AuthErrorCode(rawValue: error.code) {
+                    switch errorCode {
+                    case .emailAlreadyInUse:
+                        return 1
+                    default:
+                        print("DEBUG: Failed to create user account with error \(error.localizedDescription)")
+                        return 2
+                    }
+                }
+            }
             // Firebase Auth 로그인 정보 등록 실패 시
             print("DEBUG: Failed to create user account with error \(error.localizedDescription)")
+            return 2
         }
     }
     
@@ -106,17 +129,31 @@ final class AuthManager {
     // MARK: - 로그인 기능
     // 사용자가 입력한 이메일 / 비밀번호를 이용하여 로그인
     // 로그인 성공 시, Firebase Firestore에 저장된 사용자 세부 정보 불러오기
-    func signIn(email: String, password: String) async {
+    func signIn(email: String, password: String) async -> Int {
         do {
+            let user = try await Auth.auth().signIn(withEmail: email, password: password).user
+            // 이메일 인증이 완료되지 않은 경우 로그아웃 및 반환
+            guard user.isEmailVerified else {
+                try Auth.auth().signOut()
+                return 1
+            }
             // 이메일 / 비밀번호를 이용하여 로그인 시도
-            currentUser = try await Auth.auth().signIn(withEmail: email, password: password).user
+            currentUser = user
             // 사용자 세부 정보 불러오기
             await loadCurrentUserData()
+
+            // 푸시 알림 재등록 (재로그인 시 FCM 토큰 활성화)
+            await PushNotificationService.shared.registerForPushNotifications()
+            // 보류된 FCM 토큰이 있다면 재등록 시도
+            await PushNotificationService.shared.retryTokenRegistration()
+
             // 앱의 로그인 상태 변경
             await setLoginStatus(to: true)
+            return 0
         } catch {
             // 입력한 이메일 / 비밀번호를 이용한 로그인 시도 실패 시
             print("DEBUG: Failed to login with error \(error.localizedDescription)")
+            return 2
         }
     }
     

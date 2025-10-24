@@ -104,12 +104,23 @@ struct GroupCreatingView: View {
         }
         .padding(.vertical)
         .background(Constants.Colors.backgroundColor)
+        // 네비게이션 바 색상 숨기기
+        .toolbarBackground(.hidden, for: .navigationBar)
         // 커스텀 뒤로 가기 버튼
         .customBackButton()
         // 그룹 이름 입력 필요 토스트 메세지
         .toastMessage(isPresented: $viewModel.showToastDisabled, message: .constant("그룹 이름을 입력해주세요"))
         // 화면 빈 공간 터치 시 입력 키보드 내리기
         .hideKeyboardOnTap()
+        // 뷰 제목 설정
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("새로운 그룹 생성하기")
+                    .font(.title2)
+                    .foregroundStyle(Constants.Colors.textColor)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

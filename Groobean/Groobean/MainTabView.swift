@@ -26,7 +26,9 @@ struct MainTabView: View {
                     }
 //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 1:
-                    BoardListView()   // 게시판
+                    GroupSelectingMenuView {
+                        BoardListView()   // 게시판
+                    }
 //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 2:
                     GroupSelectingMenuView {
@@ -76,6 +78,10 @@ struct MainTabView: View {
             await GroupManager.shared.selectFirstGroupForCurrentGroup()
             // 현재 선택한 그룹의 정보를 불러오기
             await GroupManager.shared.loadCurrentGroupData()
+
+            // 푸시 알림 등록 및 설정 로드 (메인 화면 진입 시)
+            await PushNotificationService.shared.registerForPushNotifications()
+            await NotificationManager().loadSettingsFromServer()
         }
         
         // ✅ 메인 한 곳에서만 공통 환경 주입

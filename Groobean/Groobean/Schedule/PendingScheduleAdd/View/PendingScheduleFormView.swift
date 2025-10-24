@@ -4,7 +4,7 @@
 //
 //  Created by 김가은 on 8/8/25.
 //
-//조율일정 폼 본문(UI)담당
+// 조율일정 추가하기 폼 본문(UI)담당
 
 import SwiftUI
 

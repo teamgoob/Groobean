@@ -7,6 +7,7 @@
 
 import SwiftUI
 import PhotosUI
+import Kingfisher
 
 struct BoardEditingView: View {
     @Environment(\.dismiss) private var dismiss
@@ -24,26 +25,46 @@ struct BoardEditingView: View {
     
     var body: some View {
         NavigationStack {
-            ZStack {
-                // 배경색
-                Constants.Colors.backgroundColor
-                    .ignoresSafeArea()
-                
+            VStack(spacing: 0) {
+                // MARK: - 헤더 오버레이
+                if postToEdit != nil {
+                    // 수정 모드: 모서리 라운딩 없음
+                    Color.clear
+                        .frame(height: 0)
+                        .padding(.top, 40)
+                        .padding(.bottom, 18)
+                        .background(Constants.Colors.primaryColor)
+                } else {
+                    // 새 게시글 모드: 모서리 라운딩 적용
+                    Color.clear
+                        .frame(height: 0)
+                        .padding(.top, 80)
+                        .padding(.bottom, 36)
+                        .background(Constants.Colors.primaryColor)
+                        .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+                }
+
+                // MARK: - 스크롤뷰 (입력 폼)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         categorySelectionView
                         titleInputView
                         contentInputView
                         imageSelectionView
-                        
+
                         Spacer(minLength: 100)
                     }
                 }
+                .background(Constants.Colors.backgroundColor)
             }
+            .ignoresSafeArea(edges: .top)
+            .background(Constants.Colors.backgroundColor)
             .navigationTitle(postToEdit != nil ? "게시글 수정" : "새 게시글")
             .navigationBarTitleDisplayMode(.inline)
             .customBackButton()  // 커스텀 백 버튼 모디파이어 적용
             .background(EnableSwipeBack())  // 스와이프 제스처 활성화
+            //탭바 숨김
+            .hideFloatingTabBarStacked()
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(postToEdit != nil ? "수정" : "게시") {
@@ -133,9 +154,15 @@ struct BoardEditingView: View {
                 .font(.headline)
                 .fontWeight(.bold)
                 .foregroundColor(Constants.Colors.textColor)
-            
+
             TextField("제목을 입력하세요", text: $viewModel.title)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+                .padding(12)
+                .background(Constants.Colors.backgroundColor)
+                .cornerRadius(Constants.CornerRadius.block)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                        .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
+                )
                 .font(.body)
                 .foregroundColor(Constants.Colors.textColor)
         }
@@ -149,15 +176,15 @@ struct BoardEditingView: View {
                 .font(.headline)
                 .fontWeight(.bold)
                 .foregroundColor(Constants.Colors.textColor)
-            
+
             TextEditor(text: $viewModel.content)
                 .frame(minHeight: 200)
                 .padding(8)
                 .background(Constants.Colors.backgroundColor)
-                .cornerRadius(Constants.CornerRadius.smallButton)
+                .cornerRadius(Constants.CornerRadius.block)
                 .overlay(
-                    RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton)
-                        .stroke(Constants.Colors.lightGrayColor.opacity(0.3), lineWidth: Constants.Sizes.borderLineWidth)
+                    RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                        .stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth)
                 )
                 .font(.body)
                 .foregroundColor(Constants.Colors.textColor)
@@ -195,18 +222,11 @@ struct BoardEditingView: View {
             
             if viewModel.selectedImages.isEmpty && viewModel.existingImages.isEmpty {
                 PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: 5, matching: .images) {
-                    HStack {
-                        Image(systemName: "photo")
-                            .font(.title2)
-                        Text("이미지 선택")
-                            .font(.body)
-                    }
-                    .foregroundColor(Constants.Colors.textColor)
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(Constants.Colors.lightGrayColor.opacity(0.3))
-                    .cornerRadius(Constants.CornerRadius.smallButton)
+                    Text("이미지 선택")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
                 }
+                .floatingCapsuleStyle()
                 .disabled(viewModel.isCompressing || viewModel.isPosting)
             } else {
                 ImageSelectionGridView(
@@ -219,7 +239,7 @@ struct BoardEditingView: View {
         }
         .padding(.horizontal, 16)
     }
-    
+
     // MARK: - PhotosPickerItem을 UIImage로 변환
     private func convertPhotoItemsToImages(_ items: [PhotosPickerItem]) async {
         var images: [UIImage] = []
@@ -314,17 +334,22 @@ struct ImageSelectionGridView: View {
                 // 기존 이미지들 표시
                 ForEach(Array(existingImages.enumerated()), id: \.offset) { index, imageUrl in
                     ZStack(alignment: .topTrailing) {
-                        AsyncImage(url: URL(string: imageUrl)) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                        } placeholder: {
-                            Rectangle()
-                                .fill(Constants.Colors.lightGrayColor.opacity(0.3))
-                        }
-                        .frame(width: 80, height: 80)
-                        .clipped()
-                        .cornerRadius(Constants.CornerRadius.smallButton)
+                        KFImage(URL(string: imageUrl))
+                            .placeholder {
+                                Rectangle()
+                                    .fill(Constants.Colors.lightGrayColor.opacity(0.3))
+                                    .overlay(
+                                        ProgressView()
+                                            .progressViewStyle(CircularProgressViewStyle())
+                                            .scaleEffect(0.7)
+                                    )
+                            }
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 80, height: 80)
+                            .clipped()
+                            .cornerRadius(Constants.CornerRadius.smallButton)
+                            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         
                         Button(action: {
                             existingImages.remove(at: index)
@@ -347,7 +372,8 @@ struct ImageSelectionGridView: View {
                             .aspectRatio(contentMode: .fill)
                             .frame(width: 80, height: 80)
                             .clipped()
-                            .cornerRadius(8)
+                            .cornerRadius(Constants.CornerRadius.smallButton)
+                            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
                         
                         Button(action: {
                             selectedImages.remove(at: index)
@@ -368,22 +394,31 @@ struct ImageSelectionGridView: View {
                 // 이미지 추가 버튼 (최대 개수 제한)
                 if (existingImages.count + selectedImages.count) < 5 {
                     PhotosPicker(selection: $selectedPhotoItems, maxSelectionCount: max(1, 5 - existingImages.count - selectedImages.count), matching: .images) {
-                        VStack {
+                        VStack(spacing: 4) {
                             Image(systemName: "plus")
-                                .font(.title2)
+                                .font(.title3)
+                                .fontWeight(.semibold)
                             Text("추가")
                                 .font(.caption)
+                                .fontWeight(.medium)
                         }
-                        .foregroundColor(isDisabled ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
+                        .foregroundColor(Constants.Colors.primaryColor)
                         .frame(width: 80, height: 80)
-                        .background(Constants.Colors.lightGrayColor.opacity(0.3))
+                        .background(
+                            RoundedRectangle(cornerRadius: Constants.CornerRadius.smallButton, style: .continuous)
+                                .fill(Constants.Colors.tintColor)
+                        )
                         .cornerRadius(Constants.CornerRadius.smallButton)
+                        .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
+                        .shadow(color: .black.opacity(0.08), radius: 2, x: 0, y: 1)
+                        .contentShape(Rectangle())
                     }
                     .disabled(isDisabled)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)  // X 버튼이 잘리지 않도록 상단 여백 추가
+            .padding(.top, 16)  // X 버튼이 잘리지 않도록 상단 여백 추가
+            .padding(.bottom, 40)  // 그림자가 잘리지 않도록 하단 여백 추가
         }
     }
 }

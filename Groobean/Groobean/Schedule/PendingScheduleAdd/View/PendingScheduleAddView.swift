@@ -8,6 +8,7 @@
 import SwiftUI
 import Combine
 
+//PendingSchduleFormView 배경색, 일정 추가 버튼 관련
 
 struct PendingScheduleAddView: View {
     
@@ -55,12 +56,12 @@ struct PendingScheduleAddView: View {
                                 }
                             }
                         }) {
-                            Text("조율 일정 추가 하기")
+                            Text("투표 등록 하기")
                         }
                         .disabled(viewModel.isSaving) // 저장 중에만 비활성화하여 검증(Alert)이 동작하도록 함
                         .floatingCapsuleStyle()
                         .padding()
-                        .accessibilityLabel("조율 일정 추가 하기")
+                        .accessibilityLabel("투표 등록 하기")
                         .accessibilityAddTraits(.isButton)
                         .alert(isPresented: Binding<Bool>(
                             get: { viewModel.saveError != nil },

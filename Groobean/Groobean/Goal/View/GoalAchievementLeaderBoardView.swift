@@ -215,6 +215,7 @@ struct GoalAchievementLeaderBoardView: View {
                 }
             }
         }
+        .hideFloatingTabBarStacked()
     }
     
 }
