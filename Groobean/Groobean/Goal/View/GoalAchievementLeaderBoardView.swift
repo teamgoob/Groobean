@@ -175,7 +175,7 @@ struct GoalAchievementLeaderBoardView: View {
         .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
+        .toolbarBackground(Color.white, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
