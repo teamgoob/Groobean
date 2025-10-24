@@ -6,7 +6,8 @@
 //  Created by kaeun on 10/17/25.
 //
 
-import Foundation
+import SwiftUI
+import UIKit
 import FirebaseFirestore
 
 //Firestore 문서 한 개를 표현하는 데이터 모델만 정의
@@ -29,6 +30,35 @@ struct ConfirmedScheduleModel: Identifiable, Codable {
     let createdAt: Date?
     let updatedAt: Date?
 }
+
+
+// MARK: - 뷰 표시용 편의 프로퍼티 (MVVM: 표현 로직을 모델이 제공)
+extension ConfirmedScheduleModel {
+    /// 카드/리스트에서 사용할 아이콘 이미지
+    /// 아이콘이 없으면 에셋 "calendar"로 폴백(시스템 심볼 사용하지 않음)
+    var displayImage: Image {
+        if let icon {
+            // 선택된 일정 성격 아이콘 에셋 사용
+            return icon.image
+        } else {
+            // 기본 에셋 calendar 사용
+            return Image("calendar")
+        }
+    }
+    
+    /// 아이콘 렌더링 크기(디자인 기준 통일)
+    var displayIconSize: CGSize {
+        // 필요 시 케이스별로 다르게 줄 수 있지만, 기본은 40x40로 통일
+        return CGSize(width: 40, height: 40)
+    }
+    
+    /// 아이콘 내부 패딩(여백 보정이 필요 없으면 0)
+    var displayIconPadding: CGFloat {
+        // 커스텀 에셋 기준으로 동일 패딩(없음)
+        return 0
+    }
+}
+
 
 // MARK: - Firestore ↔︎ Model 변환 유틸
 extension ConfirmedScheduleModel {

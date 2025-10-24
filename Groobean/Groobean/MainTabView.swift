@@ -39,7 +39,6 @@ struct MainTabView: View {
                     GroupSelectingMenuView {
                         ScheduleListView() // 일정
                             .environmentObject(listVM)
-                        //                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                     }
                 case 4:
                     GroupSelectingMenuView {

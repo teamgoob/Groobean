@@ -65,7 +65,7 @@ struct ScheduleListView: View {
     // 확정 탭 전용 카드 Row를 한 줄로 호출하기 위한 헬퍼
     @ViewBuilder
     private func confirmedRowView(for schedule: ConfirmedScheduleModel) -> some View {
-        ConfrimScheduleRowView(
+        ConfrimedScheduleRowView(
             title: schedule.title,
             icon: schedule.icon,               // Firestore에서 복원된 ScheduleIcon? (nil 허용)
             startAt: schedule.finalDate,       // 확정 시작 시각
@@ -116,18 +116,6 @@ struct ScheduleListView: View {
         }
     }
     
-    @ViewBuilder
-    var fixedScheduleCard: some View {
-        ConfirmedNextCardView(
-            schedules: confirmedVM.confirmedSchedules,
-            onTap: { model in
-                // 카드 탭 시 상세로 이동 + 확정 탭 전환 (기존 동작 유지)
-                selectedConfirmedForPush = model
-                isShowingDetailView = true
-                listVM.selectedTab = .confirmed
-            }
-        )
-    }
     
     // 상세 화면 라우팅 전용 뷰: 분기 로직을 한 곳으로 모아 타입 추론 난이도를 낮춤
     private struct ScheduleDetailRouter: View {
@@ -152,7 +140,15 @@ struct ScheduleListView: View {
         VStack {
             VStack(spacing: 16) {
                 // 임박한 확정일정
-                fixedScheduleCard
+                ConfirmedNextCardView(
+                    schedules: confirmedVM.confirmedSchedules,
+                    onTap: { model in
+                        // 카드 탭 시 상세로 이동 + 확정 탭 전환 (기존 동작 유지)
+                        selectedConfirmedForPush = model
+                        isShowingDetailView = true
+                        listVM.selectedTab = .confirmed
+                    }
+                )
             }
             .padding(.horizontal, 32)
             .padding(.top, 120)
@@ -221,7 +217,7 @@ struct ScheduleListView: View {
         }
         .ignoresSafeArea(edges: .top)
         
-        //  ConfirmScheduleView에서 보낸 확정 완료 노티 수신
+        //  ConfirmedScheduleView에서 보낸 확정 완료 노티 수신
         // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
         .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
             guard let payload = note.object as? ConfirmedSchedulePayload else { return }
