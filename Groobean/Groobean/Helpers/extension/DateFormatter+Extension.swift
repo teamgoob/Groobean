@@ -76,7 +76,20 @@ extension DateFormatter {
     }()
 }
 
-struct ConfirmedTimeFormatter {
+// 날짜만 표시
+// Text(dateOnly.yyMMdd..string(from: model.finalDate))
+extension DateFormatter {
+    static let dateOnly: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "yy.MM.dd"
+        return f
+    }()
+    
+    
+}
+
+struct ConfirmedTimeFormatter {    
     //시작/끝 시간이 모두 있으면 "HH:mm~HH:mm", 아니면 시작만
     static func timeLine(start: Date, end: Date?) -> String {
         if let end { return "\(DateFormatter.hm.string(from: start))~\(DateFormatter.hm.string(from: end))" }

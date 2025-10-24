@@ -14,7 +14,7 @@ import SwiftUI
 // - 부모가 조율일정에서 넘겨준 예정일자 배열과 일정내용을 바탕으로 확정일정을 생성
 // - 예정일자가 비어있다면 사용자가 날짜+시간을 1개 직접 추가할 수 있음
 // - "일정 확정하기" 버튼 탭 시 onConfirm 콜백으로 (확정된 Date, 내용) 전달 → 부모가 리스트 이동 처리
-struct ConfirmScheduleView: View {
+struct ConfirmedScheduleView: View {
     @Environment(\.dismiss) private var dismiss
     
     // 부모에서 전달: 제목(선택), 예정일자들, 초기 일정내용, 확정 콜백
@@ -89,12 +89,9 @@ struct ConfirmScheduleView: View {
             // MARK: - 일정 타입 선택
             
             VStack(alignment: .center, spacing: 12){
-                Text("일정 속성 선택")
-                    .foregroundColor(Constants.Colors.textColor)
-                
                 VStack {
                     ConfirmTypeView(selectedIcon: $selectedIcon)
-                        .frame(height: 80)
+                        .frame(height: 100)
                 }
                 .background(
                     RoundedRectangle(cornerRadius: 12)
@@ -339,7 +336,7 @@ struct ConfirmScheduleView: View {
 // MARK: - 미리보기
 #Preview {
     NavigationStack {
-        ConfirmScheduleView(
+        ConfirmedScheduleView(
             pendingDocumentId: "demo-pending-id",
             title: "스터디 회의",
             expectedDates: [

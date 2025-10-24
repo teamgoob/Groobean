@@ -23,33 +23,35 @@ struct ConfirmedNextCardView: View {
     }
 
     var body: some View {
-        Group {
+
             if let model = nextConfirmed {
                 Button {
                     onTap(model)
                 } label: {
-                    HStack(spacing: 16) {
-                        // 아이콘 (없으면 기본값)
-                        (model.icon?.image ?? Image(systemName: "calendar"))
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 22, height: 22)
-                            .foregroundColor(Constants.Colors.textColor)
-
+                    HStack {
+                        ZStack(alignment: .center) {
+                            // 일정 아이콘 렌더링
+                            // 모델이 제공하는 Image(computed property)를 그대로 사용하여 필드 의존성을 제거
+                            model.displayImage
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 40, height: 40)
+                        }
                         // 세로선
                         Rectangle()
                             .frame(width: 1, height: 40)
-                            .foregroundColor(Constants.Colors.primaryColor)
+                            .foregroundColor(Color(Constants.Colors.primaryColor))
 
                         VStack(alignment: .leading, spacing: 4) {
+                            // title이 Optional(String?)일 경우 Text 이니셜라이저 매칭 실패 → 기본값으로 안전 처리
                             Text(model.title)
                                 .font(.subheadline)
-                                .bold()
-                                .foregroundColor(Constants.Colors.textColor)
+                                .foregroundColor(Color(Constants.Colors.textColor))
                                 .lineLimit(1)
 
-                            HStack(spacing: 6) {
+                            HStack {
                                 Image(systemName: "clock")
+                                    .font(.caption2)
                                 Text(ConfirmedTimeFormatter.dateAndTimeLine(
                                     date: model.finalDate,
                                     end: model.finalEndDate
@@ -58,6 +60,7 @@ struct ConfirmedNextCardView: View {
                             }
                             .foregroundColor(.gray)
                         }
+                        .padding(.horizontal, 10)
                         Spacer()
                     }
                     .padding()
@@ -72,7 +75,7 @@ struct ConfirmedNextCardView: View {
                 HStack(alignment: .center, spacing: 12) {
                     Spacer()
                     Text("가장 임박한 확정 일정이 없어요.")
-                        .foregroundColor(Constants.Colors.textColor)
+                        .foregroundColor(Color(Constants.Colors.textColor))
                     Spacer()
                 }
                 .padding(32)
@@ -81,7 +84,6 @@ struct ConfirmedNextCardView: View {
                 .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
                 .padding(.bottom, 35)
             }
-        }
+        
     }
 }
-

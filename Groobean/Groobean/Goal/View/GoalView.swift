@@ -169,29 +169,19 @@ struct GoalView: View {
                 .frame(maxWidth: .infinity)
                 .background(Constants.Colors.primaryColor)
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
-                GoalListView(viewModel: $viewModel)
             }
+            GoalListView(viewModel: $viewModel)
         }
         .ignoresSafeArea(edges: .top)
         .ignoresSafeArea(edges: .bottom)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("목표")
                     .font(.title2)
                     .foregroundStyle(Constants.Colors.textColor)
             }
-//            if GroupManager.shared.currentGroupData?.ownerId == AuthManager.shared.currentUser?.uid {
-//                ToolbarItem(placement: .topBarTrailing) {
-//                    Button {
-//                        print("선택누름")
-//                    } label: {
-//                        Text("선택")
-//                            .font(.title3)
-//                            .foregroundStyle(Constants.Colors.textColor)
-//                    }
-//                }
-//            }
         }
         .overlay(
             VStack {

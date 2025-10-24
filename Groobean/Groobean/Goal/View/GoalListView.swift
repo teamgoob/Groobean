@@ -137,11 +137,13 @@ struct GoalListView: View {
                             // MARK: ^^^^^^^^^^ 기존 코드 ^^^^^^^^^^^^
                         }
                     }
-                    .padding(.top, 20)
-                    .padding(.bottom, 110)
-                    .padding(.horizontal)
                 }
-                .scrollIndicators(.hidden)
+                .padding(.top, 20)
+                .padding(.bottom, 110)
+                .padding(.horizontal)
+            }
+            .scrollIndicators(.hidden)
+        }
                 .onChange(of: AuthManager.shared.currentUserData?.selectedGroupId) {
                     viewModel.refresh()
                 }

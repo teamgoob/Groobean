@@ -137,8 +137,8 @@ class NotificationAPI {
     /// 서버에서 알림 설정 조회
     func fetchNotificationSettings(userId: String) async throws -> NotificationSettings {
         do {
-            // 디바이스 고유 ID 생성 (같은 기기는 같은 ID 유지)
-            let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+            // 디바이스 고유 ID 가져오기 (PushNotificationService와 동일한 ID 사용)
+            let deviceId = getStableDeviceId()
 
             // 서브컬렉션에서 조회: userNotificationSettings/{userId}/devices/{deviceId}
             let document = try await db.collection("userNotificationSettings")
@@ -336,6 +336,23 @@ class NotificationAPI {
     }
 
     // MARK: - Private Helper Methods
+
+    // MARK: - Helper Methods
+
+    /// 안정적인 디바이스 ID 가져오기 (PushNotificationService와 동일한 방식)
+    private func getStableDeviceId() -> String {
+        let deviceIdKey = "groobean_device_id"
+
+        // 먼저 UserDefaults에 저장된 ID 확인
+        if let cached = UserDefaults.standard.string(forKey: deviceIdKey) {
+            return cached
+        }
+
+        // 없으면 새로 생성
+        let newId = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        UserDefaults.standard.set(newId, forKey: deviceIdKey)
+        return newId
+    }
 
     /// 공통 알림 전송 메서드
     private func sendNotification(data: [String: Any]) async throws -> NotificationAPIResponse {

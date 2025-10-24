@@ -132,6 +132,7 @@ struct ProfileSettingView: View {
             }
             .ignoresSafeArea(edges: .top)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("프로필")
