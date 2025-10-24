@@ -97,6 +97,9 @@ final class GroupManager {
         
         // 로컬에 저장 중인 그룹 정보를 바뀐 그룹에 대한 정보로 변경
         await self.loadCurrentGroupData()
+
+        // 그룹 변경을 다른 화면들에 알림
+        NotificationCenter.default.post(name: NSNotification.Name("SelectedGroupIdChanged"), object: nil)
     }
     
     // MARK: - 새로운 그룹 생성하기
