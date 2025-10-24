@@ -169,8 +169,8 @@ struct GoalView: View {
                 .frame(maxWidth: .infinity)
                 .background(Constants.Colors.primaryColor)
                 .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
+                GoalListView(viewModel: $viewModel)
             }
-            GoalListView(viewModel: $viewModel)
         }
         .ignoresSafeArea(edges: .top)
         .ignoresSafeArea(edges: .bottom)
