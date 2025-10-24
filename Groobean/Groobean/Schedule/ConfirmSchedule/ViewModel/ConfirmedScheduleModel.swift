@@ -1,4 +1,3 @@
-
 //
 //  ConfirmedScheduleModel.swift
 //  Groobean
@@ -25,6 +24,11 @@ struct ConfirmedScheduleModel: Identifiable, Codable {
     let finalDate: Date            // 확정 시작 시각
     let finalEndDate: Date?        // 확정 종료 시각(옵션)
     let description: String?       // 설명/메모(옵션)
+    /// 생성자 UID (출석 체크 권한 판단용)
+    let creatorUid: String?
+    /// 과거 코드 호환용 별칭(읽기 전용): createdByUid → 내부적으로 creatorUid를 반환
+    /// 기존 뷰/VM에서 createdByUid를 참조해도 컴파일 에러가 나지 않도록 유지
+    var createdByUid: String? { creatorUid }
 
     // 메타(옵션)
     let createdAt: Date?
@@ -83,6 +87,8 @@ extension ConfirmedScheduleModel {
         let finalEndDate = (data["finalEndDate"] as? Timestamp)?.dateValue()
 
         // 기타 필드
+        // 생성자 UID: 새 스키마(creatorUid) 우선, 구 스키마(createdByUid) 폴백
+        let creatorUid = (data["creatorUid"] as? String) ?? (data["createdByUid"] as? String)
         let description = data["description"] as? String
 
         // 메타
@@ -96,6 +102,7 @@ extension ConfirmedScheduleModel {
             finalDate: finalDate,
             finalEndDate: finalEndDate,
             description: description,
+            creatorUid: creatorUid,
             createdAt: createdAt,
             updatedAt: updatedAt
         )
@@ -123,6 +130,10 @@ extension ConfirmedScheduleModel {
         }
         if let updatedAt {
             dict["updatedAt"] = Timestamp(date: updatedAt)
+        }
+        if let creatorUid {
+            dict["creatorUid"] = creatorUid
+            dict["createdByUid"] = creatorUid // 구 키도 함께 저장하여 하위 호환 보장
         }
         return dict
     }
