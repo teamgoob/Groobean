@@ -48,7 +48,7 @@ struct AttendanceView: View {
                     Constants.Icons.checkAttendanceButton
                         .resizable()
                         .frame(width: 30, height: 30)
-                        .tint(viewModel.isAttendedToday ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
+                        .tint(viewModel.isAttendedToday ? Constants.Colors.lightGrayColor.opacity(0.5) : Constants.Colors.primaryColor)
                 }
             }
             .padding()

@@ -9,7 +9,7 @@ import SwiftUI
 import Combine
 
 // 확정 일정용 카드형 Row
-struct ConfrimScheduleRowView: View {
+struct ConfrimedScheduleRowView: View {
     let title: String                  // 일정 제목
     let icon: ScheduleIcon?            // 일정 속성(옵션)
     let startAt: Date                  // 확정 시작
@@ -27,12 +27,10 @@ struct ConfrimScheduleRowView: View {
                             .scaledToFit()
                             .frame(width: 40, height: 40)
                     } else {
-                        Image(systemName: "calendar") // 프로젝트 기본 아이콘
+                        Image("calendar") //
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 22, height: 22)
-                            .padding(10)
-
+                            .frame(width: 40, height: 40)
                     }
                 }
                 // 세로선 추가

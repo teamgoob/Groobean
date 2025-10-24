@@ -68,6 +68,37 @@ extension View {
     }
 }
 
+// MARK: - 변형 버전 (뒤로 갈 때 수행할 클로저 전달)
+struct DismissWithCompletionHandlerModifier: ViewModifier {
+    // 이전 화면으로 돌아가기 기능
+    @Environment(\.dismiss) var dismiss
+    // 뒤로 갈 때 수행할 클로저 저장
+    let completionHandler: () -> Void
+    
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        completionHandler()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .tint(Constants.Colors.tintColor)
+                    }
+                }
+            }
+    }
+}
+
+// 원하는 뷰에서 바로 사용 가능하도록 모디파이어로 정의
+extension View {
+    func customBackButton(do completion: @escaping (() -> Void)) -> some View {
+        self.modifier(DismissWithCompletionHandlerModifier(completionHandler: completion))
+    }
+}
+
 // MARK: - 확장 버전 (색상/텍스트 지정 가능)
 struct CustomBackButtonModifier: ViewModifier {
     @Environment(\.dismiss) var dismiss

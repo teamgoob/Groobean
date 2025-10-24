@@ -29,6 +29,8 @@ struct WebViewScreen: View {
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationBarBackButtonHidden(true)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarBackground(Color.white, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button(action: {

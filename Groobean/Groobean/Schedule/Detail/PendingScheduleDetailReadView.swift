@@ -80,14 +80,14 @@ struct PendingScheduleDetailView: View {
         HStack(spacing: 12) {
             // 확정하기: 확정 화면으로 Push
             NavigationLink {
-                ConfirmScheduleView(
+                ConfirmedScheduleView(
                     pendingDocumentId: viewModel.schedule.documentId, // 조율일정의 Firestore 문서 ID
                     title: viewModel.schedule.title,
                     expectedDates: viewModel.schedule.expectedDates,
                     initialContent: viewModel.schedule.description
         ) { finalDate, memo in
                     // 선택적으로 확정된 값(finalDate, memo)을 사용하려면 여기서 사용 가능
-                    // ConfirmScheduleView 내부에서 didConfirmSchedule 노티를 발송하므로
+                    // ConfirmedScheduleView 내부에서 didConfirmSchedule 노티를 발송하므로
                     // 여기서는 별도 작업 없이 화면만 닫아도 충분함
                     dismiss()
                 }
