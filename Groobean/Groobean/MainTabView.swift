@@ -59,16 +59,16 @@ struct MainTabView: View {
 //                }
 //                .ignoresSafeArea(.keyboard, edges: .bottom)
 //            }
-            
-            
-            // 커스텀 플로팅 탭바 (조건부 표시)
-            if !tabBarStore.isHidden {     // isHidden 사용
-                VStack {
-                    Spacer()
-                    CustomFloatingTabView(selectedTab: $selectedTab)
-                }
-                .ignoresSafeArea(.keyboard, edges: .bottom)
+
+
+            // 커스텀 플로팅 탭바 (슬라이드 애니메이션)
+            VStack {
+                Spacer()
+                CustomFloatingTabView(selectedTab: $selectedTab)
             }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .offset(y: tabBarStore.isHidden ? 150 : 0)
+            .animation(.easeInOut(duration: 0.25), value: tabBarStore.isHidden)
             
             
         }
