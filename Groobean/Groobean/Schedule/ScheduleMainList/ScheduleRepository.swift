@@ -171,11 +171,16 @@ final class ScheduleRepository {
                 // 표시 이름 가져오기 (별명 우선, 없으면 본명)
                 let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
 
+                // 그룹명 가져오기
+                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupName = groupData?.name ?? "그룹"
+
                 _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
                     scheduleId: pendingId,
                     scheduleTitle: payload.title,
                     confirmerName: displayName,
-                    groupId: groupId
+                    groupId: groupId,
+                    groupName: groupName
                 )
                 print("✅ 일정 확정 알림 발송 성공: \(payload.title)")
             } catch {
@@ -236,11 +241,16 @@ final class ScheduleRepository {
                 // 표시 이름 가져오기 (별명 우선, 없으면 본명)
                 let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
 
+                // 그룹명 가져오기
+                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupName = groupData?.name ?? "그룹"
+
                 _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
                     scheduleId: docId,
                     scheduleTitle: title,
                     confirmerName: displayName,
-                    groupId: groupId
+                    groupId: groupId,
+                    groupName: groupName
                 )
                 print("✅ 바로 확정 알림 발송 성공: \(title)")
             } catch {

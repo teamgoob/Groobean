@@ -58,10 +58,12 @@ interface NotificationData {
     authorUserId?: string;
     userId?: string;
     groupId?: string;
+    groupName?: string;
     inviterName?: string;
     inviteId?: string;
     scheduleId?: string;
     schedulerName?: string;
+    confirmerName?: string;
   };
   targetGroupId?: string;
   targetUserId?: string;
@@ -175,7 +177,8 @@ async function sendCommentNotification(data: NotificationData) {
         token: fcmToken,
         notification: {
           title: "새 댓글",
-          body: `${data.data.commenterName}님이 댓글을 남겼습니다.`,
+          body: "[" + data.data.groupName + "] " +
+            data.data.commenterName + "님이 댓글을 남겼습니다.",
         },
         data: {
           type: "comments",
@@ -287,7 +290,8 @@ async function sendNewPostNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "새 게시글",
-                body: `${data.data.authorName}님이 새 게시글을 작성했습니다.`,
+                body: "[" + data.data.groupName + "] " +
+                  data.data.authorName + "님이 새 게시글을 작성했습니다.",
               },
               data: {
                 type: "new_posts",
@@ -505,7 +509,8 @@ async function sendScheduleCreationNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "새 조율일정",
-                body: `${data.data.schedulerName}님이 일정을 생성했습니다.`,
+                body: "[" + data.data.groupName + "] " +
+                  data.data.schedulerName + "님이 일정을 생성했습니다.",
               },
               data: {
                 type: "schedule_creation",
@@ -631,7 +636,7 @@ async function sendScheduleConfirmationNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "일정 확정",
-                body: `${data.data.confirmerName}님이 일정을 확정했습니다.`,
+                body: `[${data.data.groupName}] 일정이 확정되었습니다.`,
               },
               data: {
                 type: "schedule_confirmation",

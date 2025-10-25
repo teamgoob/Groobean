@@ -137,11 +137,16 @@ class BoardManager {
             // 새글 알림 전송 (비동기로 실행하여 게시글 업로드 응답 속도에 영향 없도록)
             Task {
                 do {
+                    // 그룹명 가져오기
+                    let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                    let groupName = groupData?.name ?? "그룹"
+
                     let _ = try await NotificationAPI.shared.sendNewPostNotification(
                         postId: postToUpload.postID,
                         postTitle: postToUpload.title,
                         authorName: postToUpload.user?.username ?? "사용자",
-                        groupId: groupId
+                        groupId: groupId,
+                        groupName: groupName
                     )
                     print("✅ 새글 알림 전송 완료")
                 } catch {
@@ -479,13 +484,18 @@ class BoardManager {
                     // 게시글 작성자와 댓글 작성자가 다를 때만 알림 전송 (본인 댓글 제외)
                     if post.ownerUid != commentToUpload.ownerUid {
                         do {
+                            // 그룹명 가져오기
+                            let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                            let groupName = groupData?.name ?? "그룹"
+
                             let _ = try await NotificationAPI.shared.sendCommentNotification(
                                 postId: comment.postID,
                                 postTitle: post.title,
                                 commentContent: commentToUpload.content,
                                 commenterName: commentToUpload.user?.username ?? "사용자",
                                 postAuthorId: post.ownerUid,
-                                groupId: groupId
+                                groupId: groupId,
+                                groupName: groupName
                             )
                             print("✅ 댓글 알림 전송 완료")
                         } catch {

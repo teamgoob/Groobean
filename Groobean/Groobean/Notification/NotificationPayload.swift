@@ -115,6 +115,7 @@ struct CommentNotificationData: Codable {
     let commentContent: String
     let isReply: Bool
     let parentCommentId: String?
+    let groupName: String
 
     private enum CodingKeys: String, CodingKey {
         case postId = "post_id"
@@ -125,6 +126,7 @@ struct CommentNotificationData: Codable {
         case commentContent = "comment_content"
         case isReply = "is_reply"
         case parentCommentId = "parent_comment_id"
+        case groupName = "group_name"
     }
 }
 
@@ -136,6 +138,7 @@ struct PostNotificationData: Codable {
     let authorUserId: String
     let category: String
     let excerpt: String
+    let groupName: String
 
     private enum CodingKeys: String, CodingKey {
         case postId = "post_id"
@@ -144,6 +147,7 @@ struct PostNotificationData: Codable {
         case authorUserId = "author_user_id"
         case category
         case excerpt
+        case groupName = "group_name"
     }
 }
 
@@ -156,6 +160,7 @@ struct ScheduleNotificationData: Codable {
     let scheduleType: String // "creation" or "confirmation"
     let scheduledDate: Date?
     let location: String?
+    let groupName: String
 
     private enum CodingKeys: String, CodingKey {
         case scheduleId = "schedule_id"
@@ -165,6 +170,7 @@ struct ScheduleNotificationData: Codable {
         case scheduleType = "schedule_type"
         case scheduledDate = "scheduled_date"
         case location
+        case groupName = "group_name"
     }
 }
 
@@ -234,13 +240,13 @@ extension NotificationPayload {
         switch type {
         case .comments:
             if let commentData = data.commentData {
-                return "\(commentData.commenterName)님이 '\(commentData.postTitle)'에 댓글을 남겼습니다."
+                return "[\(commentData.groupName)] \(commentData.commenterName)님이 '\(commentData.postTitle)'에 댓글을 남겼습니다."
             }
             return body
 
         case .newPosts:
             if let postData = data.postData {
-                return "\(postData.authorName)님이 새 게시글 '\(postData.postTitle)'을 작성했습니다."
+                return "[\(postData.groupName)] \(postData.authorName)님이 새 게시글 '\(postData.postTitle)'을 작성했습니다."
             }
             return body
 
@@ -252,13 +258,13 @@ extension NotificationPayload {
 
         case .scheduleCreation:
             if let scheduleData = data.scheduleData {
-                return "\(scheduleData.schedulerName)님이 새 일정 '\(scheduleData.scheduleTitle)'을 생성했습니다."
+                return "[\(scheduleData.groupName)] \(scheduleData.schedulerName)님이 새 일정 '\(scheduleData.scheduleTitle)'을 생성했습니다."
             }
             return body
 
         case .scheduleConfirmation:
             if let scheduleData = data.scheduleData {
-                return "일정 '\(scheduleData.scheduleTitle)'이 확정되었습니다."
+                return "[\(scheduleData.groupName)] 일정 '\(scheduleData.scheduleTitle)'이 확정되었습니다."
             }
             return body
         }
