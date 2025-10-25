@@ -97,6 +97,9 @@ final class GroupManager {
         
         // 로컬에 저장 중인 그룹 정보를 바뀐 그룹에 대한 정보로 변경
         await self.loadCurrentGroupData()
+
+        // 그룹 변경을 다른 화면들에 알림
+        NotificationCenter.default.post(name: NSNotification.Name("SelectedGroupIdChanged"), object: nil)
     }
     
     // MARK: - 새로운 그룹 생성하기
@@ -312,11 +315,19 @@ final class GroupManager {
                     return
                 }
 
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName: String
+                if let nickname = groupData.members[currentUserData.id] {
+                    displayName = nickname  // 별명 사용
+                } else {
+                    displayName = currentUserData.name  // 본명 사용
+                }
+
                 do {
                     let _ = try await NotificationAPI.shared.sendGroupInviteNotification(
                         inviteId: docRef.documentID,
                         groupName: groupData.name,
-                        inviterName: currentUserData.name,
+                        inviterName: displayName,
                         targetUserId: userId
                     )
                     print("✅ 그룹 초대 알림 전송 완료")

@@ -137,11 +137,16 @@ class BoardManager {
             // 새글 알림 전송 (비동기로 실행하여 게시글 업로드 응답 속도에 영향 없도록)
             Task {
                 do {
+                    // 그룹명 가져오기
+                    let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                    let groupName = groupData?.name ?? "그룹"
+
                     let _ = try await NotificationAPI.shared.sendNewPostNotification(
                         postId: postToUpload.postID,
                         postTitle: postToUpload.title,
                         authorName: postToUpload.user?.username ?? "사용자",
-                        groupId: groupId
+                        groupId: groupId,
+                        groupName: groupName
                     )
                     print("✅ 새글 알림 전송 완료")
                 } catch {
@@ -204,7 +209,7 @@ class BoardManager {
                 let noticeDocuments = try await noticeQuery.getDocuments().documents
 
                 for document in noticeDocuments {
-                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId, groupId: groupId) {
                         allPosts.append(post)
                     }
                 }
@@ -228,7 +233,7 @@ class BoardManager {
                 let noticeDocuments = try await noticeQuery.getDocuments().documents
 
                 for document in noticeDocuments {
-                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId, groupId: groupId) {
                         allPosts.append(post)
                     }
                 }
@@ -264,7 +269,7 @@ class BoardManager {
                 for document in generalDocuments {
                     if generalPostsAdded >= remainingCount { break }
 
-                    if let post = try? await processPost(document: document, currentUserId: currentUserId) {
+                    if let post = try? await processPost(document: document, currentUserId: currentUserId, groupId: groupId) {
                         // 📌 클라이언트에서 공지사항 제외
                         if post.category != "공지사항" {
                             allPosts.append(post)
@@ -285,7 +290,7 @@ class BoardManager {
      * 📌 게시글 문서를 PostModel로 변환하는 헬퍼 메서드
      * - 사용자 정보 로드 및 좋아요 상태 계산 포함
      */
-    private func processPost(document: DocumentSnapshot, currentUserId: String?) async throws -> PostModel {
+    private func processPost(document: DocumentSnapshot, currentUserId: String?, groupId: String? = nil) async throws -> PostModel {
         let post = try document.data(as: PostModel.self)
 
         // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
@@ -295,10 +300,23 @@ class BoardManager {
             .document(post.ownerUid)
             .getDocument(),
            let userData = try? userDoc.data(as: UserData.self) {
+
+            // 그룹 별명 가져오기
+            var displayName = userData.name // 기본값: 본명
+            if let gId = groupId,
+               let groupDoc = try? await Firestore.firestore()
+                .collection("groups")
+                .document(gId)
+                .getDocument(),
+               let groupData = try? groupDoc.data(as: GroupData.self),
+               let nickname = groupData.members[post.ownerUid] {
+                displayName = nickname // 별명이 있으면 별명 사용
+            }
+
             updatedUser = UserModel(
                 id: userData.id,
                 email: userData.email,
-                username: userData.name,
+                username: displayName,
                 profileImageUrl: userData.profileImageUrl,
                 bio: userData.bio,
                 link: nil,
@@ -466,13 +484,18 @@ class BoardManager {
                     // 게시글 작성자와 댓글 작성자가 다를 때만 알림 전송 (본인 댓글 제외)
                     if post.ownerUid != commentToUpload.ownerUid {
                         do {
+                            // 그룹명 가져오기
+                            let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                            let groupName = groupData?.name ?? "그룹"
+
                             let _ = try await NotificationAPI.shared.sendCommentNotification(
                                 postId: comment.postID,
                                 postTitle: post.title,
                                 commentContent: commentToUpload.content,
                                 commenterName: commentToUpload.user?.username ?? "사용자",
                                 postAuthorId: post.ownerUid,
-                                groupId: groupId
+                                groupId: groupId,
+                                groupName: groupName
                             )
                             print("✅ 댓글 알림 전송 완료")
                         } catch {
@@ -515,11 +538,23 @@ class BoardManager {
                         .document(comment.ownerUid)
                         .getDocument(),
                        let userData = try? userDoc.data(as: UserData.self) {
+
+                        // 그룹 별명 가져오기
+                        var displayName = userData.name // 기본값: 본명
+                        if let groupDoc = try? await Firestore.firestore()
+                            .collection("groups")
+                            .document(groupId)
+                            .getDocument(),
+                           let groupData = try? groupDoc.data(as: GroupData.self),
+                           let nickname = groupData.members[comment.ownerUid] {
+                            displayName = nickname // 별명이 있으면 별명 사용
+                        }
+
                         // UserData를 UserModel로 변환
                         updatedUser = UserModel(
                             id: userData.id,
                             email: userData.email,
-                            username: userData.name,
+                            username: displayName,
                             profileImageUrl: userData.profileImageUrl,
                             bio: userData.bio,
                             link: nil,
@@ -768,11 +803,23 @@ class BoardManager {
                         .document(post.ownerUid)
                         .getDocument(),
                        let userData = try? userDoc.data(as: UserData.self) {
+
+                        // 그룹 별명 가져오기
+                        var displayName = userData.name // 기본값: 본명
+                        if let groupDoc = try? await Firestore.firestore()
+                            .collection("groups")
+                            .document(groupId)
+                            .getDocument(),
+                           let groupData = try? groupDoc.data(as: GroupData.self),
+                           let nickname = groupData.members[post.ownerUid] {
+                            displayName = nickname // 별명이 있으면 별명 사용
+                        }
+
                         // UserData를 UserModel로 변환
                         updatedUser = UserModel(
                             id: userData.id,
                             email: userData.email,
-                            username: userData.name,
+                            username: displayName,
                             profileImageUrl: userData.profileImageUrl,
                             bio: userData.bio,
                             link: nil,
@@ -887,11 +934,23 @@ class BoardManager {
                         .document(post.ownerUid)
                         .getDocument(),
                        let userData = try? userDoc.data(as: UserData.self) {
+
+                        // 그룹 별명 가져오기
+                        var displayName = userData.name // 기본값: 본명
+                        if let groupDoc = try? await Firestore.firestore()
+                            .collection("groups")
+                            .document(groupId)
+                            .getDocument(),
+                           let groupData = try? groupDoc.data(as: GroupData.self),
+                           let nickname = groupData.members[post.ownerUid] {
+                            displayName = nickname // 별명이 있으면 별명 사용
+                        }
+
                         // UserData를 UserModel로 변환
                         updatedUser = UserModel(
                             id: userData.id,
                             email: userData.email,
-                            username: userData.name,
+                            username: displayName,
                             profileImageUrl: userData.profileImageUrl,
                             bio: userData.bio,
                             link: nil,
@@ -970,11 +1029,23 @@ class BoardManager {
                         .document(post.ownerUid)
                         .getDocument(),
                        let userData = try? userDoc.data(as: UserData.self) {
+
+                        // 그룹 별명 가져오기
+                        var displayName = userData.name // 기본값: 본명
+                        if let groupDoc = try? await Firestore.firestore()
+                            .collection("groups")
+                            .document(groupId)
+                            .getDocument(),
+                           let groupData = try? groupDoc.data(as: GroupData.self),
+                           let nickname = groupData.members[post.ownerUid] {
+                            displayName = nickname // 별명이 있으면 별명 사용
+                        }
+
                         // UserData를 UserModel로 변환
                         updatedUser = UserModel(
                             id: userData.id,
                             email: userData.email,
-                            username: userData.name,
+                            username: displayName,
                             profileImageUrl: userData.profileImageUrl,
                             bio: userData.bio,
                             link: nil,

@@ -176,7 +176,8 @@ class NotificationAPI {
         commentContent: String,
         commenterName: String,
         postAuthorId: String,
-        groupId: String
+        groupId: String,
+        groupName: String
     ) async throws -> NotificationAPIResponse {
 
         let data: [String: Any] = [
@@ -187,7 +188,8 @@ class NotificationAPI {
                 "postTitle": postTitle,
                 "commentContent": commentContent,
                 "commenterName": commenterName,
-                "groupId": groupId
+                "groupId": groupId,
+                "groupName": groupName
             ]
         ]
 
@@ -199,7 +201,8 @@ class NotificationAPI {
         postId: String,
         postTitle: String,
         authorName: String,
-        groupId: String
+        groupId: String,
+        groupName: String
     ) async throws -> NotificationAPIResponse {
 
         let data: [String: Any] = [
@@ -209,7 +212,8 @@ class NotificationAPI {
                 "postId": postId,
                 "postTitle": postTitle,
                 "authorName": authorName,
-                "groupId": groupId
+                "groupId": groupId,
+                "groupName": groupName
             ]
         ]
 
@@ -242,7 +246,8 @@ class NotificationAPI {
         scheduleId: String,
         scheduleTitle: String,
         schedulerName: String,
-        groupId: String
+        groupId: String,
+        groupName: String
     ) async throws -> NotificationAPIResponse {
 
         let data: [String: Any] = [
@@ -252,7 +257,8 @@ class NotificationAPI {
                 "scheduleId": scheduleId,
                 "scheduleTitle": scheduleTitle,
                 "schedulerName": schedulerName,
-                "groupId": groupId
+                "groupId": groupId,
+                "groupName": groupName
             ]
         ]
 
@@ -263,7 +269,9 @@ class NotificationAPI {
     func sendScheduleConfirmationNotification(
         scheduleId: String,
         scheduleTitle: String,
-        groupId: String
+        confirmerName: String,
+        groupId: String,
+        groupName: String
     ) async throws -> NotificationAPIResponse {
 
         let data: [String: Any] = [
@@ -272,7 +280,9 @@ class NotificationAPI {
             "data": [
                 "scheduleId": scheduleId,
                 "scheduleTitle": scheduleTitle,
-                "groupId": groupId
+                "confirmerName": confirmerName,
+                "groupId": groupId,
+                "groupName": groupName
             ]
         ]
 
@@ -378,48 +388,5 @@ class NotificationAPI {
         let responseData = responseDict["data"] as? [String: String]
 
         return NotificationAPIResponse(success: success, message: message, data: responseData)
-    }
-}
-
-// MARK: - Convenience Extensions
-extension NotificationAPI {
-
-    /// 빠른 댓글 알림 전송 (기존 BoardManager와 연동용)
-    static func quickSendCommentNotification(
-        from comment: CommentModel,
-        to postAuthorId: String,
-        groupId: String
-    ) async {
-        do {
-            let _ = try await NotificationAPI.shared.sendCommentNotification(
-                postId: comment.postID,
-                postTitle: "게시글", // 실제로는 PostModel에서 가져와야 함
-                commentContent: comment.content,
-                commenterName: comment.user?.username ?? "익명 사용자",
-                postAuthorId: postAuthorId,
-                groupId: groupId
-            )
-            print("✅ 댓글 알림 전송 완료")
-        } catch {
-            print("❌ 댓글 알림 전송 실패: \(error)")
-        }
-    }
-
-    /// 빠른 새 게시글 알림 전송
-    static func quickSendNewPostNotification(
-        from post: PostModel,
-        groupId: String
-    ) async {
-        do {
-            let _ = try await NotificationAPI.shared.sendNewPostNotification(
-                postId: post.postID,
-                postTitle: post.title,
-                authorName: post.user?.username ?? "익명 사용자",
-                groupId: groupId
-            )
-            print("✅ 새 게시글 알림 전송 완료")
-        } catch {
-            print("❌ 새 게시글 알림 전송 실패: \(error)")
-        }
     }
 }
