@@ -315,11 +315,19 @@ final class GroupManager {
                     return
                 }
 
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName: String
+                if let nickname = groupData.members[currentUserData.id] {
+                    displayName = nickname  // 별명 사용
+                } else {
+                    displayName = currentUserData.name  // 본명 사용
+                }
+
                 do {
                     let _ = try await NotificationAPI.shared.sendGroupInviteNotification(
                         inviteId: docRef.documentID,
                         groupName: groupData.name,
-                        inviterName: currentUserData.name,
+                        inviterName: displayName,
                         targetUserId: userId
                     )
                     print("✅ 그룹 초대 알림 전송 완료")

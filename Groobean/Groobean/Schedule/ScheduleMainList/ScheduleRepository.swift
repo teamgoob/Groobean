@@ -159,7 +159,29 @@ final class ScheduleRepository {
 
         try await confirmedRef.setData(confirmedPayload, merge: true)
 
+        // ✨ 일정 확정 알림 발송
+        Task {
+            do {
+                // 현재 사용자 ID 가져오기
+                guard let userId = AuthManager.shared.currentUser?.uid else {
+                    print("⚠️ 사용자 ID 없음 - 알림 발송 생략")
+                    return
+                }
 
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
+
+                _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
+                    scheduleId: pendingId,
+                    scheduleTitle: payload.title,
+                    confirmerName: displayName,
+                    groupId: groupId
+                )
+                print("✅ 일정 확정 알림 발송 성공: \(payload.title)")
+            } catch {
+                print("❌ 일정 확정 알림 발송 실패: \(error)")
+            }
+        }
 
         // 3️⃣ 기존 조율 일정 문서 삭제
         try await pendingRef.delete()
@@ -202,10 +224,73 @@ final class ScheduleRepository {
 
         try await ref.setData(payload, merge: false)
 
+        // ✨ 일정 확정 알림 발송
+        Task {
+            do {
+                // 현재 사용자 ID 가져오기
+                guard let userId = AuthManager.shared.currentUser?.uid else {
+                    print("⚠️ 사용자 ID 없음 - 알림 발송 생략")
+                    return
+                }
+
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
+
+                _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
+                    scheduleId: docId,
+                    scheduleTitle: title,
+                    confirmerName: displayName,
+                    groupId: groupId
+                )
+                print("✅ 바로 확정 알림 발송 성공: \(title)")
+            } catch {
+                print("❌ 바로 확정 알림 발송 실패: \(error)")
+            }
+        }
+
         print("✅ [createConfirmedDirect] /groups/\(groupId)/confirmedSchedules/\(docId) 문서 생성 완료")
     }
     
     
+}
+
+// MARK: - 표시 이름 가져오기 (별명 우선, 없으면 본명)
+extension ScheduleRepository {
+    /// 그룹 내 사용자의 표시 이름 가져오기 (별명 우선, 없으면 본명)
+    /// - Parameters:
+    ///   - userId: 사용자 ID
+    ///   - groupId: 그룹 ID
+    /// - Returns: 별명 또는 본명, 실패 시 "사용자"
+    func getDisplayName(userId: String, groupId: String) async -> String {
+        do {
+            // 1. 사용자 본명 가져오기 (기본값)
+            let userDoc = try await db.collection("users")
+                .document(userId)
+                .getDocument()
+
+            guard let userData = try? userDoc.data(as: UserData.self) else {
+                return "사용자"
+            }
+
+            var displayName = userData.name  // 기본값: 본명
+
+            // 2. 그룹 별명 가져오기
+            let groupDoc = try await db.collection("groups")
+                .document(groupId)
+                .getDocument()
+
+            if let groupData = try? groupDoc.data(as: GroupData.self),
+               let nickname = groupData.members[userId] {
+                displayName = nickname  // 별명이 있으면 별명 사용
+            }
+
+            return displayName
+
+        } catch {
+            print("❌ 표시 이름 가져오기 실패: \(error)")
+            return "사용자"
+        }
+    }
 }
 
 

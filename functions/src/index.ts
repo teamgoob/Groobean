@@ -394,7 +394,7 @@ async function sendGroupInviteNotification(data: NotificationData) {
         token: fcmToken,
         notification: {
           title: "그룹 초대",
-          body: `${data.data.inviterName}님이 그룹에 초대했습니다.`,
+          body: `${data.data.inviterName}님이 ${data.data.groupName} 그룹에 초대했습니다.`,
         },
         data: {
           type: "group_invite",
@@ -631,7 +631,7 @@ async function sendScheduleConfirmationNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "일정 확정",
-                body: "일정이 확정되었습니다.",
+                body: `${data.data.confirmerName}님이 일정을 확정했습니다.`,
               },
               data: {
                 type: "schedule_confirmation",

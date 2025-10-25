@@ -263,6 +263,7 @@ class NotificationAPI {
     func sendScheduleConfirmationNotification(
         scheduleId: String,
         scheduleTitle: String,
+        confirmerName: String,
         groupId: String
     ) async throws -> NotificationAPIResponse {
 
@@ -272,6 +273,7 @@ class NotificationAPI {
             "data": [
                 "scheduleId": scheduleId,
                 "scheduleTitle": scheduleTitle,
+                "confirmerName": confirmerName,
                 "groupId": groupId
             ]
         ]
