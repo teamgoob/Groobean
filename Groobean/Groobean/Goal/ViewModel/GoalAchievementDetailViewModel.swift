@@ -86,9 +86,11 @@ class GoalAchievementDetailViewModel {
                 Task {
                     await GoalManager.shared.deleteUserProgressData(groupID: AuthManager.shared.currentUserData?.selectedGroupId ?? "", userID: memberId.key, goalID: goal.id)
                     print("골 관련 멤버 진행도 삭제 완료 | 멤버 아이디 \(memberId.key)")
-                    await GoalManager.shared.deleteGoalData(groupId: goal.groupId, goalId: goal.id)
-                    print("골 삭제 완료 | 골 아이디 \(goal.id)")
                 }
+            }
+            Task {
+                await GoalManager.shared.deleteGoalData(groupId: goal.groupId, goalId: goal.id)
+                print("골 삭제 완료 | 골 아이디 \(goal.id)")
             }
         }
     }
