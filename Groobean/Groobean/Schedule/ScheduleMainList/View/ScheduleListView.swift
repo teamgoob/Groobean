@@ -41,6 +41,15 @@ struct ScheduleListView: View {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
     
+//    // 삭제 : 뷰에서 호출 → Repository로 위임
+//    @MainActor
+//    func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
+//        await ScheduleRepository.shared.deletePendingSchedule(
+//            groupId,
+//            groupId: schedule.documentId
+//        )
+//    }
+    
     // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
     @ViewBuilder
     private func scheduleRowView(for schedule: PendingScheduleModel) -> some View {
@@ -55,8 +64,8 @@ struct ScheduleListView: View {
                 // 서버(Firestore) 문서 삭제를 수행. 로컬 배열 수정은 하지 않음 (리스너가 반영분을 내려줌)
                 // 삭제 시 스냅샷 리스너가 내려주는 변경에만 의존하여 로컬 배열을 수정하지 않는 이유: 이중 삭제/레이스 방지
                 Task {
-                    // 실제 데이터 삭제는 뷰모델로 위임
-                    await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+                    // Firestore 접근은 Repository에서 수행
+                    await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
                 }
             }
         )
@@ -89,7 +98,7 @@ struct ScheduleListView: View {
         Task {
             for schedule in targets {
                 print("[DEL] groups/\(currentGroupId)/schedules/\(schedule.documentId)")
-                await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+                await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
             }
             if !listVM.isListening {
                 withAnimation {
@@ -285,8 +294,7 @@ struct ScheduleListView: View {
             confirmedVM.stop() // 확정일정 리스너 해제
         }
         
-        .onChange(of: selectedGroupId) { newId in
-            let oldId = currentGroupId
+        .onChange(of: selectedGroupId) { oldId, newId in
             if oldId == newId { return }
             currentGroupId = newId
             listVM.startListening(groupId: newId)
