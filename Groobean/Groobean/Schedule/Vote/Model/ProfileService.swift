@@ -18,6 +18,20 @@ public protocol ProfileRepository {
     /// - Returns: 프로필 이미지 URL 문자열 또는 nil (없을 경우)
     /// - Throws: 네트워크 오류 등 조회 실패 시 예외 발생 가능
     func fetchProfileURL(uid: String) async throws -> String?
+    
+    /// 그룹 컨텍스트를 고려하여 프로필 URL을 조회합니다. 그룹 멤버 문서 우선 → users 폴백
+    /// - Parameters:
+    ///   - uid: 사용자 고유 식별자
+    ///   - groupId: 그룹 고유 식별자 (없으면 nil)
+    /// - Returns: 프로필 이미지 URL 문자열 또는 nil
+    func fetchProfileURL(uid: String, groupId: String?) async throws -> String?
+}
+
+public extension ProfileRepository {
+    /// 기본 구현: 그룹 정보를 받았더라도 단일 메서드를 호출
+    func fetchProfileURL(uid: String, groupId: String?) async throws -> String? {
+        try await fetchProfileURL(uid: uid)
+    }
 }
 
 // MARK: - Firestore 구현체
@@ -37,6 +51,37 @@ public final class FirestoreProfileRepository: ProfileRepository {
         let raw = snap.data()?["profileImageUrl"] as? String // "profileImageUrl" 필드 추출
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) // 공백 제거
         return (trimmed?.isEmpty == true) ? nil : trimmed // 빈 문자열이면 nil 반환, 아니면 URL 반환
+    }
+    
+    /// 그룹 멤버 경로 우선 → 실패 시 /users 폴백. 다양한 키(profileImageUrl/photoURL/avatarUrl) 지원
+    public func fetchProfileURL(uid: String, groupId: String?) async throws -> String? {
+        // 1) 그룹 멤버 경로 우선 시도
+        if let gid = groupId {
+            let gSnap = try? await db.collection("groups").document(gid)
+                .collection("members").document(uid).getDocument()
+            if let g = gSnap?.data() {
+                // 여러 키 후보를 순서대로 확인
+                let keys = ["profileImageUrl", "photoURL", "avatarUrl"]
+                for k in keys {
+                    if let raw = g[k] as? String {
+                        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !s.isEmpty { return s }
+                    }
+                }
+            }
+        }
+        // 2) 전역 사용자 경로 폴백
+        let uSnap = try await db.collection("users").document(uid).getDocument()
+        if let u = uSnap.data() {
+            let keys = ["profileImageUrl", "photoURL", "avatarUrl"]
+            for k in keys {
+                if let raw = u[k] as? String {
+                    let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !s.isEmpty { return s }
+                }
+            }
+        }
+        return nil
     }
 }
 
@@ -73,6 +118,66 @@ public actor ProfileService {
             print("⚠️ [ProfileService] fetch fail uid=\(uid):", error)
             return nil
         }
+    }
+    
+    /// 그룹 컨텍스트를 고려하여 프로필 URL을 반환 (캐시 사용)
+    /// - Parameters:
+    ///   - uid: 사용자 고유 식별자
+    ///   - groupId: 그룹 고유 식별자 (없으면 nil)
+    /// - Returns: 프로필 이미지 URL 또는 nil
+    public func url(for uid: String, groupId: String?) async -> String? {
+        if let cached = cache[uid] { return cached }
+        do {
+            let fetched = try await repo.fetchProfileURL(uid: uid, groupId: groupId)
+            if let u = fetched, !u.isEmpty {
+                // 주의: 그룹별로 다른 URL이 있을 수 있으나, 현재는 uid 단위로 캐시합니다.
+                cache[uid] = u
+            }
+            return fetched
+        } catch {
+            print("⚠️ [ProfileService] fetch fail uid=\(uid) groupId=\(groupId ?? "nil"):", error)
+            return nil
+        }
+    }
+
+    /// 여러 uid에 대한 프로필 URL을 한 번에 조회하여 [uid: url] 맵으로 반환
+    /// - Parameters:
+    ///   - uids: 사용자 uid 배열(중복 허용)
+    ///   - groupId: 그룹 고유 식별자 (없으면 nil)
+    /// - Returns: [uid: url] 형태의 결과 맵
+    public func urls(for uids: [String], groupId: String?) async -> [String: String] {
+        var result: [String: String] = [:]
+
+        // 1) 중복 제거 및 캐시 적중 분리
+        let unique = Array(Set(uids))
+        for uid in unique {
+            if let cached = cache[uid] {
+                result[uid] = cached
+            }
+        }
+
+        // 2) 캐시에 없는 uid들만 병렬 조회
+        let toFetch = unique.filter { cache[$0] == nil }
+        await withTaskGroup(of: (String, String?)?.self) { group in
+            for uid in toFetch {
+                group.addTask { [repo] in
+                    do {
+                        let url = try await repo.fetchProfileURL(uid: uid, groupId: groupId)
+                        return (uid, url)
+                    } catch {
+                        print("⚠️ [ProfileService] batch fetch fail uid=\(uid) groupId=\(groupId ?? "nil"):", error)
+                        return (uid, nil)
+                    }
+                }
+            }
+            for await pair in group {
+                if let (uid, url) = pair, let u = url, !u.isEmpty {
+                    cache[uid] = u
+                    result[uid] = u
+                }
+            }
+        }
+        return result
     }
     
     /// 특정 uid에 대한 캐시를 무효화(삭제)합니다.
