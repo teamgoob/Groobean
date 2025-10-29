@@ -79,7 +79,6 @@ struct PendingScheduleListView: View {
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color(Constants.Colors.primaryColor), lineWidth: 1)
         )
-        .padding(.vertical,2)
         // 최초 표시 시 내 투표 여부 동기화
         .task {
             // 뷰가 등장하면 한 번 didVote 상태를 계산/조회하여 아이콘을 보정

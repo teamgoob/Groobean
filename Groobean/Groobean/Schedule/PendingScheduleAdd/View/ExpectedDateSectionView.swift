@@ -74,6 +74,8 @@ struct ExpectedDateSectionView: View {
                 }
 
                 DashedDivider()
+                    .padding(.vertical, 4)
+
 
                 Button(action: {
                     // '+' 탭 → 시트만 띄우고, selectedDateIndex를 '신규 추가' 의미로 범위 밖에 둠

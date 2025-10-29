@@ -146,7 +146,7 @@ struct ScheduleListView: View {
     
     var body: some View {
         
-        VStack {
+        VStack(spacing: 0) {
             VStack(spacing: 16) {
                 // 임박한 확정일정
                 ConfirmedNextCardView(
@@ -165,10 +165,11 @@ struct ScheduleListView: View {
             .background(Color(Constants.Colors.primaryColor))
             .clipShape(Constants.RoundedCornerShape(radius: Constants.CornerRadius.block, corners: [.bottomLeft, .bottomRight]))
             
-            // 일정 토글
+            // 일정 세그먼트 토글
             ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
-                .padding(.horizontal)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+                .padding(.horizontal, 16)   // 좌우 여백
+                .padding(.top, 8)           // 상단 여백
+                .padding(.bottom, 4)        // 하단 여백
             
             
             // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
@@ -176,20 +177,26 @@ struct ScheduleListView: View {
                 // 확정 탭: 확정일정 전용 리스트 (ConfirmedScheduleModel만 렌더링)
                 List {
                     ForEach(confirmedVM.confirmedSchedules, id: \.documentId) { item in
-                        confirmedRowView(for: item)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-//                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
-//                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-//                                Button("삭제", role: .destructive) {
-//                                    Task {
-//                                        await confirmedVM.deleteConfirmed(
-//                                            documentId: item.documentId,
-//                                            groupId: currentGroupId
-//                                        )
-//                                    }
-//                                }
-//                            }
+                        ConfirmedScheduleRow(
+                            schedule: item,
+                            onTap: {
+                                // 확정 일정 선택 → 확정 디테일로 이동
+                                selectedConfirmedForPush = item
+                                isShowingDetailView = true
+                            },
+                            onDelete: {
+                                // 스와이프 삭제 액션 → 확정 일정 삭제
+                                Task {
+                                    await confirmedVM.deleteConfirmed(
+                                        documentId: item.documentId,
+                                        groupId: currentGroupId
+                                    )
+                                }
+                            }
+                        )
+                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20)) // 행 좌우 여백/행간 통일
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                     }
                     .onDelete(perform: handleDeleteConfirmed)
                     
@@ -200,6 +207,7 @@ struct ScheduleListView: View {
                 .listSectionSeparator(.hidden, edges: .all)
                 .listRowSeparatorTint(.clear)
                 .id(refreshTick)
+                
             } else {
                 // 조율 탭: 기존 펜딩 리스트 (PendingScheduleModel만 렌더링)
                 List {
@@ -300,6 +308,36 @@ struct ScheduleListView: View {
             currentGroupId = newId
             listVM.startListening(groupId: newId)
             confirmedVM.bind(groupId: newId)
+        }
+    }
+}
+
+struct ConfirmedScheduleRow: View {
+    let schedule: ConfirmedScheduleModel
+    let onTap: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        // 기존 확정 카드 디자인 재사용
+        ConfrimedScheduleRowView(
+            title: schedule.title,
+            icon: schedule.icon,
+            startAt: schedule.finalDate,
+            endAt: schedule.finalEndDate
+        )
+        // 카드 전면을 제스처 영역으로 지정
+        .contentShape(Rectangle())
+        // 탭 시 디테일로 이동
+        .onTapGesture { onTap() }
+        // 스와이프 삭제(커스텀 색상)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button {
+                onDelete()
+            } label: {
+                Text("삭제")
+                    .font(.system(size: 16, weight: .semibold))
+            }
+            .tint(Color(Constants.Colors.redColor)) // 삭제 버튼 배경색 커스터마이징
         }
     }
 }
