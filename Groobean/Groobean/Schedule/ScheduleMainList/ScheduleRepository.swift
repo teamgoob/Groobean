@@ -57,6 +57,20 @@ final class ScheduleRepository {
 
     private let db = Firestore.firestore()
 
+    // MARK: - 공통 컬렉션 식별자 (조율/확정 공통 처리용)
+    enum ScheduleCollection {
+        case pending     // 조율일정
+        case confirmed   // 확정일정
+
+        // Firestore 컬렉션명 매핑
+        var collectionName: String {
+            switch self {
+            case .pending:   return "pendingSchedules"
+            case .confirmed: return "confirmedSchedules"
+            }
+        }
+    }
+
     
     // MARK: - 조율일정 추가 메서드 (작성 즉시 Firestore 업로드)
     /// 조율 일정 생성: /groups/{groupId}/pendingSchedules/{docId}
@@ -105,12 +119,15 @@ final class ScheduleRepository {
     }
 
     // MARK: - 조율일정(pendingSchedules)을 Firestore에서 삭제 + 관련 투표 데이터 정리
-
     func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
+        await deletePendingById(groupId: groupId, documentId: schedule.documentId)
+    }
+
+    /// 조율일정 삭제(문서 ID 기반) + 투표 데이터 정리
+    fileprivate func deletePendingById(groupId: String, documentId: String) async {
         // 문서 ID 확인
-        let documentId = schedule.documentId
         guard !documentId.isEmpty else {
-            print("[삭제 실패] 문서 ID가 비어 있음: \(schedule)")
+            print("[삭제 실패] 문서 ID가 비어 있음: \(documentId)")
             return
         }
         guard !groupId.isEmpty else {
@@ -154,19 +171,18 @@ final class ScheduleRepository {
                 print("⚠️ 레거시 votes/voteAggregates 정리 실패(무시 가능): \(error)")
             }
             
-            // 3) 조율일정 문서 삭제
+            // 4) 조율일정 문서 삭제
             try await pendingDoc.delete()
             print("✅ 조율일정 문서 삭제 완료: \(pendingDoc.path)")
             // ✅ 보너스: 그룹 내 고아 votes/voteAggregates 정리(스케줄 문서가 존재하지 않는 id 전부 제거)
             await cleanupOrphanVotesAndAggregates(groupId: groupId)
 
-            // 디버그 로그: 내가 지운 scheduleId와 votes 경로 비교
+            // 디버그 로그
             print("🧾 삭제 요청 scheduleId: \(documentId)")
             // 주석: 실시간 리스너가 .removed 이벤트를 내려주므로 로컬 수정 불필요
             
         } catch {
             print("[삭제 실패] id=\(documentId), error=\(error)")
-            
         }
     }
     
@@ -607,6 +623,34 @@ extension ScheduleRepository {
             }
         } catch {
             print("⚠️ 고아 데이터 정리 스윕 실패: \(error.localizedDescription)")
+        }
+    }
+}
+
+// MARK: - 일정 삭제(통합 API)
+extension ScheduleRepository {
+    @MainActor
+    func delete(groupId: String, documentId: String, in collection: ScheduleCollection) async {
+        guard !groupId.isEmpty, !documentId.isEmpty else {
+            print("[ScheduleRepository] ❌ delete: groupId/documentId 비어 있음 (groupId: \(groupId), doc: \(documentId))")
+            return
+        }
+        switch collection {
+        case .pending:
+            // 조율일정 삭제는 투표/집계 정리까지 포함
+            await deletePendingById(groupId: groupId, documentId: documentId)
+        case .confirmed:
+            do {
+                let db = Firestore.firestore()
+                try await db
+                    .collection("groups").document(groupId)
+                    .collection(collection.collectionName)
+                    .document(documentId)
+                    .delete()
+                print("[ScheduleRepository] ✅ delete: /groups/\(groupId)/\(collection.collectionName)/\(documentId)")
+            } catch {
+                print("[ScheduleRepository] ❌ delete 실패: \(error)")
+            }
         }
     }
 }

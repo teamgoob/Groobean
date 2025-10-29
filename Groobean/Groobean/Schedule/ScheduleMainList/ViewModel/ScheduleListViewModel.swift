@@ -43,10 +43,28 @@ final class ScheduleListViewModel: ObservableObject {
     }
     
     // 설명: Swift 6에서 EnvironmentObject 상태를 안전하게 변경
+    // MARK: - 삭제 관련 메서드
+    /// 조율 일정 단건 삭제 (통합 Repository 경유)
+    /// - 왜: 삭제 경로/보조 데이터 정리를 Repository 한 곳에서 일관 처리
+    /// - 어디: groups/{groupId}/pendingSchedules/{documentId} + (Repository 내부의 투표/집계 정리 포함)
     @MainActor
-    func switchToConfirmedTab() async {
-        selectedTab = .confirmed
+    func deleteOne(_ schedule: PendingScheduleModel, groupId: String) async {
+        // Firestore 문서 삭제 (조율일정 컬렉션)
+        await ScheduleRepository.shared.delete(
+            groupId: groupId,
+            documentId: schedule.documentId,
+            in: ScheduleRepository.ScheduleCollection.pending
+        )
+        // 실시간 리스너가 꺼져 있는 경우에만 로컬 목록에서 제거
+        // 주의: 본 뷰모델은 `isListening`이 계산 프로퍼티(리스너 존재 여부)로 제공됨
+        if !isListening {
+            withAnimation {
+                pendingSchedules.removeAll { $0.documentId == schedule.documentId }
+            }
+        }
     }
+    
+    
     
     
     // MARK: - 실시간 리스너 (schedules) 관리

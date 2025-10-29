@@ -41,74 +41,6 @@ struct ScheduleListView: View {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
     
-//    // 삭제 : 뷰에서 호출 → Repository로 위임
-//    @MainActor
-//    func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
-//        await ScheduleRepository.shared.deletePendingSchedule(
-//            groupId,
-//            groupId: schedule.documentId
-//        )
-//    }
-    
-    // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
-    @ViewBuilder
-    private func scheduleRowView(for schedule: PendingScheduleModel) -> some View {
-        ScheduleRow(
-            schedule: schedule,
-            refreshTick: refreshTick,
-            onTap: {
-                selectedScheduleForPush = schedule
-                isShowingDetailView = true
-            },
-            onDelete: {
-                // 서버(Firestore) 문서 삭제를 수행. 로컬 배열 수정은 하지 않음 (리스너가 반영분을 내려줌)
-                // 삭제 시 스냅샷 리스너가 내려주는 변경에만 의존하여 로컬 배열을 수정하지 않는 이유: 이중 삭제/레이스 방지
-                Task {
-                    // Firestore 접근은 Repository에서 수행
-                    await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
-                }
-            }
-        )
-    }
-    
-    // 확정 탭 전용 카드 Row를 한 줄로 호출하기 위한 헬퍼
-    @ViewBuilder
-    private func confirmedRowView(for schedule: ConfirmedScheduleModel) -> some View {
-        ConfrimedScheduleRowView(
-            title: schedule.title,
-            icon: schedule.icon,               // Firestore에서 복원된 ScheduleIcon? (nil 허용)
-            startAt: schedule.finalDate,       // 확정 시작 시각
-            endAt: schedule.finalEndDate       // 확정 종료 시각(옵션)
-        )
-        .contentShape(Rectangle())             // 카드 전체 탭 영역 확장
-        .onTapGesture {
-            // 확정 일정 선택 → 확정 디테일로 이동
-            selectedConfirmedForPush = schedule
-            isShowingDetailView = true
-        }
-    }
-    
-    // 리스트 onDelete 처리 분리: ViewBuilder 복잡도 완화
-    private func handleDelete(_ indexSet: IndexSet) {
-        let snapshot = filteredSchedules
-        let targets: [PendingScheduleModel] = indexSet.compactMap { idx in
-            guard snapshot.indices.contains(idx) else { return nil }
-            return snapshot[idx]
-        }
-        Task {
-            for schedule in targets {
-                print("[DEL] groups/\(currentGroupId)/schedules/\(schedule.documentId)")
-                await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
-            }
-            if !listVM.isListening {
-                withAnimation {
-                    let targetIds = Set(targets.map { $0.documentId })
-                    listVM.pendingSchedules.removeAll { targetIds.contains($0.documentId) }
-                }
-            }
-        }
-    }
-    
     private func handleDeleteConfirmed(_ indexSet: IndexSet) {
         let snapshot = confirmedVM.confirmedSchedules
         let targets: [ConfirmedScheduleModel] = indexSet.compactMap { idx in
@@ -123,6 +55,11 @@ struct ScheduleListView: View {
                 )
             }
         }
+    }
+    
+    private func onPendingDeleteRow(_ item: PendingScheduleModel) {
+        let gid = self.currentGroupId   // 캡처 단순화
+        Task { await self.listVM.deleteOne(item, groupId: gid) }
     }
     
     
@@ -175,55 +112,42 @@ struct ScheduleListView: View {
             // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
             if listVM.selectedTab == .confirmed {
                 // 확정 탭: 확정일정 전용 리스트 (ConfirmedScheduleModel만 렌더링)
-                List {
-                    ForEach(confirmedVM.confirmedSchedules, id: \.documentId) { item in
-                        ConfirmedScheduleRow(
-                            schedule: item,
-                            onTap: {
-                                // 확정 일정 선택 → 확정 디테일로 이동
-                                selectedConfirmedForPush = item
-                                isShowingDetailView = true
-                            },
-                            onDelete: {
-                                // 스와이프 삭제 액션 → 확정 일정 삭제
-                                Task {
-                                    await confirmedVM.deleteConfirmed(
-                                        documentId: item.documentId,
-                                        groupId: currentGroupId
-                                    )
-                                }
-                            }
-                        )
-                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20)) // 행 좌우 여백/행간 통일
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                ConfirmedScheduleListView(
+                    items: confirmedVM.confirmedSchedules,
+                    refreshTick: refreshTick,
+                    onTap: { item in
+                        // 확정 일정 선택 → 확정 디테일로 이동
+                        selectedConfirmedForPush = item
+                        isShowingDetailView = true
+                    },
+                    onDeleteRow: { item in
+                        // 스와이프 삭제 액션 → 확정 일정 삭제
+                        Task {
+                            await confirmedVM.deleteConfirmed(
+                                documentId: item.documentId,
+                                groupId: currentGroupId
+                            )
+                        }
+                    },
+                    onDeleteIndices: { indexSet in
+                        // 편집 모드 다중 삭제
+                        handleDeleteConfirmed(indexSet)
                     }
-                    .onDelete(perform: handleDeleteConfirmed)
-                    
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden, edges: .all)
-                .listRowSeparatorTint(.clear)
-                .id(refreshTick)
+                )
                 
             } else {
+
                 // 조율 탭: 기존 펜딩 리스트 (PendingScheduleModel만 렌더링)
-                List {
-                    ForEach(filteredSchedules, id: \.documentId) { schedule in
-                        scheduleRowView(for: schedule)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
-                    .onDelete(perform: handleDelete)
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .listRowSeparator(.hidden)
-                .listSectionSeparator(.hidden, edges: .all)
-                .listRowSeparatorTint(.clear)
-                .id(refreshTick)
+                PendingScheduleListView(
+                    items: filteredSchedules,
+                    refreshTick: refreshTick,
+                    onTap: { item in
+                        // 조율 일정 선택 → 상세로 이동
+                        selectedScheduleForPush = item
+                        isShowingDetailView = true
+                    },
+                    onDeleteRow: onPendingDeleteRow
+                )
             }
         }
         .navigationDestination(isPresented: $isShowingDetailView) {
@@ -312,32 +236,3 @@ struct ScheduleListView: View {
     }
 }
 
-struct ConfirmedScheduleRow: View {
-    let schedule: ConfirmedScheduleModel
-    let onTap: () -> Void
-    let onDelete: () -> Void
-
-    var body: some View {
-        // 기존 확정 카드 디자인 재사용
-        ConfrimedScheduleRowView(
-            title: schedule.title,
-            icon: schedule.icon,
-            startAt: schedule.finalDate,
-            endAt: schedule.finalEndDate
-        )
-        // 카드 전면을 제스처 영역으로 지정
-        .contentShape(Rectangle())
-        // 탭 시 디테일로 이동
-        .onTapGesture { onTap() }
-        // 스와이프 삭제(커스텀 색상)
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button {
-                onDelete()
-            } label: {
-                Text("삭제")
-                    .font(.system(size: 16, weight: .semibold))
-            }
-            .tint(Color(Constants.Colors.redColor)) // 삭제 버튼 배경색 커스터마이징
-        }
-    }
-}

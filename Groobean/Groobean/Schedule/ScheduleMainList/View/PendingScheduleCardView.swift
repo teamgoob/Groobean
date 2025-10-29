@@ -8,7 +8,7 @@
 import SwiftUI
 
 // 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
-struct ScheduleRow: View {
+struct PendingScheduleCardView: View {
     let schedule: PendingScheduleModel
     let refreshTick: Int
     let onTap: () -> Void
@@ -27,7 +27,7 @@ struct ScheduleRow: View {
     
     var body: some View {
         
-        PendingScheduleListView(schedule: schedule, didVote: rowVM.didVote)
+        PendingScheduleRowView(schedule: schedule, didVote: rowVM.didVote)
             // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
             .contentShape(Rectangle())
             // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
