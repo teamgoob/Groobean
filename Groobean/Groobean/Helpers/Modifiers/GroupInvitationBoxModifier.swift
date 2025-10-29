@@ -18,9 +18,14 @@ struct GroupInvitationBoxModifier: ViewModifier {
                     NavigationLink {
                         GroupInvitationListView()
                     } label: {
-                        Image("accept")
-                            .tint(Constants.Colors.tintColor)
-                            .background(.clear)
+                        // 현재 사용자에게 도착한 초대가 있는 경우 배지 표시
+                        if GroupManager.shared.groupInvitationList.isEmpty {
+                            Image(systemName: "envelope")
+                                .foregroundStyle(Constants.Colors.tintColor)
+                        } else {
+                            Image(systemName: "envelope.badge")
+                                .foregroundStyle(Constants.Colors.redColor, Constants.Colors.tintColor)
+                        }
                     }
                 }
             }

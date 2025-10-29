@@ -20,6 +20,10 @@ final class GroupManager {
     
     // 오너 확인
     var isOwner: Bool = false
+    
+    // 현재 사용자에게 도착한 초대 목록
+    var groupInvitationList: [GroupInvitationCellData] = []
+    
     // 싱글톤 구현을 위한 private initializer
     private init() {}
     
@@ -184,6 +188,11 @@ final class GroupManager {
             print("DEBUG: Failed to fetch group invitations with error \(error.localizedDescription)")
             return []
         }
+    }
+    
+    // 사용자의 그룹 초대 목록 업데이트
+    func updateGroupInvitationList() async {
+        self.groupInvitationList = await fetchGroupInvitations()
     }
     
     // 그룹 초대 수락하기

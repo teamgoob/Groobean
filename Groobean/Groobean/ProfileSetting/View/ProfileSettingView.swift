@@ -140,9 +140,12 @@ struct ProfileSettingView: View {
                         .foregroundStyle(Constants.Colors.textColor)
                 }
             }
-
             // 화면 우측 상단에 그룹 초대 목록으로 이동하는 버튼 추가
             .groupInvitationBox()
+            // 프로필 설정 뷰가 로드될 때 사용자의 그룹 초대 목록 업데이트
+            .task {
+                await GroupManager.shared.updateGroupInvitationList()
+            }
 
         }
         .tint(.black)

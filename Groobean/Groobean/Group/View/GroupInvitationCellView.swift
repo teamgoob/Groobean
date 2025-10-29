@@ -55,6 +55,9 @@ struct GroupInvitationCellView: View {
                     // 초대 수락 및 초대 목록 다시 불러오기
                     Task {
                         await GroupManager.shared.acceptGroupInvitation(for: invitationData.id)
+                        // 그룹 매니저에 저장된 초대 목록 업데이트
+                        await GroupManager.shared.updateGroupInvitationList()
+                        // 그룹 매니저에 저장된 초대 목록으로 뷰 모델의 초대 목록 업데이트
                         await refresh()
                         // 초대 수락 토스트 메세지 표시
                         showToastMessage("\(invitationData.groupName) 초대 수락)")
@@ -80,6 +83,9 @@ struct GroupInvitationCellView: View {
                     // 초대 거절 및 초대 목록 다시 불러오기
                     Task {
                         await GroupManager.shared.rejectGroupInvitation(for: invitationData.id)
+                        // 그룹 매니저에 저장된 초대 목록 업데이트
+                        await GroupManager.shared.updateGroupInvitationList()
+                        // 그룹 매니저에 저장된 초대 목록으로 뷰 모델의 초대 목록 업데이트
                         await refresh()
                         // 초대 거절 토스트 메세지 표시
                         showToastMessage("\(invitationData.groupName) 초대 거절")
