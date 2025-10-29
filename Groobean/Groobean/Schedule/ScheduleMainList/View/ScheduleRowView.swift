@@ -37,7 +37,7 @@ struct ScheduleRow: View {
                 Button("삭제", role: .destructive) { onDelete() }
             }
             // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
-            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
+            .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
             // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
             .listRowBackground(Color.clear)
             // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)

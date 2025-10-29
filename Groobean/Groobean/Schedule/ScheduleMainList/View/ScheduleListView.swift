@@ -168,6 +168,7 @@ struct ScheduleListView: View {
             // 일정 토글
             ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
                 .padding(.horizontal)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
             
             
             // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
@@ -178,17 +179,17 @@ struct ScheduleListView: View {
                         confirmedRowView(for: item)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button("삭제", role: .destructive) {
-                                    Task {
-                                        await confirmedVM.deleteConfirmed(
-                                            documentId: item.documentId,
-                                            groupId: currentGroupId
-                                        )
-                                    }
-                                }
-                            }
+//                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
+//                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+//                                Button("삭제", role: .destructive) {
+//                                    Task {
+//                                        await confirmedVM.deleteConfirmed(
+//                                            documentId: item.documentId,
+//                                            groupId: currentGroupId
+//                                        )
+//                                    }
+//                                }
+//                            }
                     }
                     .onDelete(perform: handleDeleteConfirmed)
                     
