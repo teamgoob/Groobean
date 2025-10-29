@@ -9,7 +9,7 @@ import SwiftUI
 import Combine
 
 // 확정 일정용 카드형 Row 카드 UI
-struct ConfrimedScheduleRowView: View {
+struct ConfirmedScheduleRowView: View {
     let title: String                  // 일정 제목
     let icon: ScheduleIcon?            // 일정 속성(옵션)
     let startAt: Date                  // 확정 시작

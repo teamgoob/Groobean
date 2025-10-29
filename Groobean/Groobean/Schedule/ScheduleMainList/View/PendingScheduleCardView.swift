@@ -8,6 +8,7 @@
 import SwiftUI
 
 // 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
+// 역할: 개별 확정 카드 UI + 탭/스와이프 제스처 처리 (실제 네비/삭제는 클로저로 상위에 위임)
 struct PendingScheduleCardView: View {
     let schedule: PendingScheduleModel
     let refreshTick: Int

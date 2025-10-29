@@ -8,6 +8,7 @@
 import SwiftUI
 import FirebaseFirestore
 
+//각 일정 셀에 표시할 투표 여부 상태를 관리하고, Firestore에서 그 데이터를 가져오는 역할
 final class ScheduleRowViewModel: ObservableObject {
 
 

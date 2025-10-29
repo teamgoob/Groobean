@@ -16,7 +16,7 @@ struct ConfirmedScheduleCardView: View {
 
     var body: some View {
         // 기존 확정 카드 디자인 재사용
-        ConfrimedScheduleRowView(
+        ConfirmedScheduleRowView(
             title: schedule.title,
             icon: schedule.icon,
             startAt: schedule.finalDate,

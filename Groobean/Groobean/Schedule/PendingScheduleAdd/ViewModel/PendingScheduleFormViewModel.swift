@@ -14,6 +14,8 @@ class PendingScheduleFormViewModel: ObservableObject {
     
     // 그룹 ID: 외부 주입 우선, 없으면 AuthManager의 현재 선택값 사용
     let groupId: String
+    // 저장소는 구현체가 아닌 프로토콜 타입으로 보관 (의존성 주입)
+    private let repository: ScheduleRepositoryType
     
     
     // 나머지 UI 바인딩 프로퍼티들
@@ -32,11 +34,13 @@ class PendingScheduleFormViewModel: ObservableObject {
     @Published var pendingSchedules: [PendingScheduleModel] = []
 
 
-    // 생성자: 메뉴에서 선택된 그룹 ID를 주입
-    init(groupId: String) {
+    // 생성자: 메뉴에서 선택된 그룹 ID와 저장소를 주입 (기본은 실제 구현)
+    init(groupId: String, repository: ScheduleRepositoryType = ScheduleRepository.shared) {
         // 외부에서 주입된 값이 우선. 비면 AuthManager의 현재 선택 그룹을 사용
         let authSelected = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
         self.groupId = groupId.isEmpty ? authSelected : groupId
+        // 주입된 저장소 보관 (테스트에서는 모킹 저장소 전달 가능)
+        self.repository = repository
         print("🧭 FormVM init groupId='\(self.groupId)'")   // 디버그 로그
     }
     
@@ -71,7 +75,7 @@ class PendingScheduleFormViewModel: ObservableObject {
         do {
             
             // 생성된 문서 ID를 받아 알림 전송 등에 사용
-            let docId = try await ScheduleRepository.shared.createPendingSchedule(
+            let docId = try await repository.createPendingSchedule(
                 groupId: groupId,
                 title: trimmed,
                 description: description,

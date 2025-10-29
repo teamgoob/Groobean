@@ -152,7 +152,7 @@ struct PendingScheduleDetailView: View {
                                 .frame(maxWidth: .infinity)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(Constants.Colors.primaryColor))
+                                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                                 )
                                 
                                 Text(" ~ ")
@@ -167,7 +167,7 @@ struct PendingScheduleDetailView: View {
                                 .frame(maxWidth: .infinity)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(Constants.Colors.primaryColor))
+                                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                                 )
                             }
                             .padding(16)

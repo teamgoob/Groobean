@@ -15,6 +15,14 @@ import SwiftUI
 final class PendingScheduleListViewModel: ObservableObject {
     @Published var schedules: [PendingScheduleModel] = []
     @Published var isListening: Bool = true
+
+    // 저장소는 구현체가 아닌 프로토콜 타입으로 보관 (의존성 주입)
+    private let repository: ScheduleRepositoryType
+
+    // 기본값은 실제 구현을 사용하고, 테스트에서는 모킹 저장소를 주입
+    init(repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+        self.repository = repository
+    }
     
     // UUID 기반 갱신: 문서 ID가 UUID로 생성된 경우에 동작
     // 이유: Firestore 문서 ID 전략이 팀/환경에 따라 다를 수 있으므로 보조 API 제공
@@ -47,9 +55,11 @@ final class PendingScheduleListViewModel: ObservableObject {
         for schedule in targets {
             // 실제 경로는 pendingSchedules (투표/집계 정리 포함)
             print("[DEL] groups/\(groupId)/pendingSchedules/\(schedule.documentId)")
-            await ScheduleRepository.shared.delete(groupId: groupId,
-                                                  documentId: schedule.documentId,
-                                                  in: ScheduleRepository.ScheduleCollection.pending) // 타입 명시로 추론 오류 방지
+            await repository.delete(
+                groupId: groupId,
+                documentId: schedule.documentId,
+                in: ScheduleRepository.ScheduleCollection.pending
+            )
         }
 
         // 실시간 리스너가 꺼져 있는 경우 로컬 배열에서도 삭제
