@@ -74,28 +74,26 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
     private func dayKey(for date: Date) -> String {
         DateFormatter.pendingSchedule.string(from: date) // 예: "yy.MM.dd (E)"
     }
-    
-//    // 그룹/스케줄 공통 베이스 경로 생성 헬퍼
-//    private func baseScheduleRef(groupId: String, scheduleId: String) -> DocumentReference {
-//        // 경로: /groups/{groupId}/schedules/{scheduleId}
-//        db.collection("groups")
-//            .document(groupId)
-//            .collection("pendingSchedules")
-//            .document(scheduleId)
-//    }
+
+    // 집계 문서 경로(평탄화): /groups/{groupId}/voteAggregates/{scheduleId}_{dayKey}
+    // 왜: 중첩 레벨(dates 서브컬렉션)을 제거해 경로 깊이를 줄이고, 조회/삭제를 단순화
+    private func aggregateDocRef(groupId: String, scheduleId: String, date: Date) -> DocumentReference {
+        let day = dayKey(for: date)
+        let docId = "\(scheduleId)_\(day)" // 예: "K9W..._25.10.30 (목)"
+        return db.collection("groups")
+            .document(groupId)
+            .collection("voteAggregates")
+            .document(docId)
+    }
+
     // MARK: - 특정 일정/날짜에 대한 슬롯별 집계 조회
     func fetchAggregatedCounts(groupId: String, scheduleId: String, date: Date) async -> SlotCountMap {
         do {
-            // 같은 날짜 키로 저장된 집계 문서 조회
-            let ref = db.collection("groups")
-                .document(groupId)
-                .collection("voteAggregates")
-                .document(scheduleId)
-                .collection("dates")
-                .document(dayKey(for: date))
+            // 한국어: 평탄화된 경로로 집계 문서 단건 조회
+            // /groups/{groupId}/voteAggregates/{scheduleId}_{dayKey}
+            let ref = aggregateDocRef(groupId: groupId, scheduleId: scheduleId, date: date)
             let snap = try await ref.getDocument()
             guard let data = snap.data() else { return [:] }
-            // 한국어: Firestore 문서 → SlotCountMap 복원
             return SlotCountMap.fromFirestore(data: data)
         } catch {
             print("집계 조회 실패: \(error)")
@@ -121,14 +119,9 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
             .collection("voteEntries")
             .document(docId)
 
-        // 한국어 주석: 집계 문서 경로는 기존과 동일 유지
-        // /groups/{groupId}/voteAggregates/{scheduleId}/dates/{dayKey}
-        let aggregateRef = db.collection("groups")
-            .document(groupId)
-            .collection("voteAggregates")
-            .document(scheduleId)
-            .collection("dates")
-            .document(day)
+        // 집계 문서 경로(평탄화): /groups/{groupId}/voteAggregates/{scheduleId}_{dayKey}
+        // 왜: 중첩 컬렉션(dates)을 제거해 경로 깊이를 낮추고, 삭제/조회 단순화
+        let aggregateRef = aggregateDocRef(groupId: groupId, scheduleId: scheduleId, date: date)
 
         do {
             // 한국어 주석: 트랜잭션으로 이전 투표 → 델타 계산 → voteEntries 저장 → 집계 반영까지 원자 처리

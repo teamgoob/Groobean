@@ -17,6 +17,8 @@ struct ScheduleVotingResultView: View {
     @State private var selected: Date?
     // 한국어: 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
+    // 한국어: 투표 기간 종료 알림 노출 상태
+    @State private var showVoteClosedAlert: Bool = false
     
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
     init(schedule: PendingScheduleModel) {
@@ -74,7 +76,14 @@ struct ScheduleVotingResultView: View {
                         counts: counts,
                         mySel: mySel,
                         voters: voters,
-                        voteTapped: { isPresentingVotePicker = true }
+                        voteTapped: {
+                            // 한국어: 투표 종료일을 지나면 시트로 가지 않고 알림을 표시
+                            if Date() > schedule.voteEndDate {
+                                showVoteClosedAlert = true
+                            } else {
+                                isPresentingVotePicker = true
+                            }
+                        }
                     )
                     .frame(maxHeight: .infinity)
                 }
@@ -124,6 +133,13 @@ struct ScheduleVotingResultView: View {
 //            .hideFloatingTabBar(forNow: false , forNext: true)
             //탭바 숨김
             .hideFloatingTabBarStacked()
+        
+        
+            .alert("투표할 수 없습니다", isPresented: $showVoteClosedAlert) {
+                Button("확인") {}
+            } message: {
+                Text("투표 기간이 종료되었습니다.")
+            }
 
         }
     }
@@ -208,34 +224,3 @@ private struct VoteSheet: View {
     }
 }
 
-// MARK: - 플로팅 "투표하기" 버튼
-struct FloatingVoteButton: View {
-    var action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                Spacer()
-                Text("투표하기")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                Spacer()
-            }
-            .padding(.vertical, 14)
-            .padding(.horizontal, 24)
-            .background(
-                // 한국어: 둥근 사각형 배경 + 그림자(플로팅 느낌)
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(Constants.Colors.tintColor))
-            )
-            .foregroundColor(Constants.Colors.primaryColor)
-            .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
-            .shadow(color: .black.opacity(0.08), radius: 2, x: 0, y: 1)
-        }
-        .padding()
-
-        // 접근성: 명확한 힌트 제공
-        .accessibilityLabel("투표하기")
-        .accessibilityAddTraits(.isButton)
-    }
-}

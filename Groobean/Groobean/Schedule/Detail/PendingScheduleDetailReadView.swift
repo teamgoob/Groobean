@@ -152,7 +152,7 @@ struct PendingScheduleDetailView: View {
                                 .frame(maxWidth: .infinity)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(Constants.Colors.primaryColor))
+                                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                                 )
                                 
                                 Text(" ~ ")
@@ -167,7 +167,7 @@ struct PendingScheduleDetailView: View {
                                 .frame(maxWidth: .infinity)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(Constants.Colors.primaryColor))
+                                        .stroke(Constants.Colors.primaryColor.opacity(1), lineWidth: 1.5)
                                 )
                             }
                             .padding(16)
@@ -200,6 +200,7 @@ struct PendingScheduleDetailView: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.top, 12)
                                         .padding(.leading, 16)
+                                        .padding(.bottom, 12)
                                     
                                 }
                             }
@@ -222,9 +223,18 @@ struct PendingScheduleDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top) // ✅ 세로 중앙 정렬 방지: 화면 상단부터 시작하도록 고정
                 .navigationTitle("조율 중인 일정")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(Color.white, for: .navigationBar)
-                .toolbarColorScheme(.light, for: .navigationBar)
                 .padding(.bottom, 100)
+                .onAppear {
+                    // 네비게이션 바 하단 구분선(헤어라인) 제거
+                    let appearance = UINavigationBarAppearance()
+                    appearance.configureWithOpaqueBackground()
+                    appearance.backgroundColor = UIColor(Constants.Colors.primaryColor)
+                    appearance.shadowColor = .clear
+                    appearance.shadowImage = UIImage()
+
+                    UINavigationBar.appearance().standardAppearance = appearance
+                    UINavigationBar.appearance().scrollEdgeAppearance = appearance
+                    UINavigationBar.appearance().compactAppearance = appearance                }
             }
             
             // 하단 플로팅 액션바를 본문과 겹치도록 의도적으로 배치하고 거의 바닥에 붙임

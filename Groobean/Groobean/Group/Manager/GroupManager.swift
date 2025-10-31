@@ -351,21 +351,21 @@ final class GroupManager {
                 .collection("attendance")
                 .getDocuments()
             snapshotForAttendance.documents.forEach { $0.reference.delete() }
-            
+
             // 게시판 정보 삭제
             let snapshotForPosts = try await db.collection("groups")
                 .document(groupId)
                 .collection("posts")
                 .getDocuments()
             snapshotForPosts.documents.forEach { $0.reference.delete() }
-            
+
             // 댓글 정보 삭제
             let snapshotForComments = try await db.collection("groups")
                 .document(groupId)
                 .collection("comments")
                 .getDocuments()
             snapshotForComments.documents.forEach { $0.reference.delete() }
-            
+
             // 그룹 목표 정보 삭제
             let snapshotForGroupGoals = try await db.collection("groups")
                 .document(groupId)
@@ -373,57 +373,32 @@ final class GroupManager {
                 .getDocuments()
             snapshotForGroupGoals.documents.forEach { $0.reference.delete() }
 
-            // ✅ C안: 투표 데이터 삭제 (voteEntries 전체, voteAggregates dates→루트)
+            // 확정일정, 조율일정, 투표 내용 삭제
             let groupRef = db.collection("groups").document(groupId)
-
-            // 1) voteEntries 전체 삭제
-            do {
-                let voteEntriesCol = groupRef.collection("voteEntries")
-                try await deleteByQuery(voteEntriesCol)
-                print("🧹 voteEntries 전체 삭제 완료")
-            } catch {
-                print("⚠️ voteEntries 삭제 실패: \(error)")
-            }
-
-            // 2) voteAggregates 삭제 (하위 dates → 루트)
-            do {
-                let aggCol = groupRef.collection("voteAggregates")
-                let aggSnap = try await aggCol.getDocuments()
-                for aggDoc in aggSnap.documents {
-                    let datesCol = aggDoc.reference.collection("dates")
-                    try await deleteByQuery(datesCol)
-                    try await aggDoc.reference.delete()
+            // 공통 삭제 헬퍼: 확정일정, 조율일정, 투표 내용 삭제에 공통적으로 사용
+            func wipe(_ name: String) async {
+                do {
+                    try await deleteByQuery(groupRef.collection(name))
+                } catch {
+                    print("[Schedule] 삭제 관련 오류")
                 }
-                print("🧹 voteAggregates 전체 삭제 완료")
-            } catch {
-                print("⚠️ voteAggregates 삭제 실패: \(error)")
             }
+            // 1) 투표 엔트리 삭제
+            await wipe("voteEntries")
 
-            // 3) 조율/확정 일정 문서 삭제 (중첩 투표 레거시 제거 없이 문서만 삭제)
-            do {
-                let pendingCol = groupRef.collection("pendingSchedules")
-                try await deleteByQuery(pendingCol)
-                print("🧹 pendingSchedules 전체 삭제 완료")
-            } catch {
-                print("⚠️ pendingSchedules 삭제 실패: \(error)")
-            }
+            // 2) 집계 삭제
+            await wipe("voteAggregates")
 
-            // 확정된 일정 정보 삭제 (배치 삭제, 컬렉션명 오타 수정)
-            do {
-                let confirmedCol = groupRef.collection("confirmedSchedules")
-                try await deleteByQuery(confirmedCol)
-                print("🧹 confirmedSchedules 전체 삭제 완료")
-            } catch {
-                print("⚠️ confirmedSchedules 삭제 실패: \(error)")
-            }
-            
+            // 3) 조율/확정 일정 문서 삭제
+            await wipe("pendingSchedules")
+            await wipe("confirmedSchedules")
+
             // 해당 그룹에서 보낸 그룹 초대 정보 삭제
             let snapshotForGroupInvitations = try await db.collection("group-invitations")
                 .whereField("groupId", isEqualTo: groupId)
                 .getDocuments()
             snapshotForGroupInvitations.documents.forEach { $0.reference.delete() }
-        
-            
+
             // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
             guard let groupData = await loadGroupData(for: groupId) else { return }
             let members = Array(groupData.members.keys)
@@ -435,10 +410,10 @@ final class GroupManager {
             }
             // 3. 그룹 정보 삭제
             try await db.collection("groups").document(groupId).delete()
-            
+
             // 4. 로컬 사용자 정보 업데이트
             await AuthManager.shared.loadCurrentUserData()
-            
+
             // 5. 남은 그룹이 있다면 남은 그룹 중 첫 번째 그룹으로 선택 그룹 변경
             guard let currentUserData = AuthManager.shared.currentUserData else { return }
             if !currentUserData.groupIds.isEmpty {

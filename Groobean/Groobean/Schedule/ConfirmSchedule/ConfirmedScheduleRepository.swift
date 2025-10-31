@@ -9,7 +9,26 @@
 import Foundation
 import FirebaseFirestore
 
-final class ConfirmedScheduleRepository {
+// MARK: - 확정일정 저장소 프로토콜 (테스트/모킹 주입용)
+protocol ConfirmedScheduleRepositoryType {
+    func startListeningConfirmedSchedules(
+        groupId: String,
+        onChange: @escaping ([ConfirmedScheduleModel]) -> Void,
+        onError: @escaping (Error) -> Void
+    )
+    func stopListening()
+    func createConfirmedDirect(
+        groupId: String,
+        title: String,
+        description: String,
+        finalDate: Date,
+        finalEndDate: Date?,
+        icon: ScheduleIcon?
+    ) async throws
+    func deleteConfirmed(documentId: String, groupId: String) async throws
+}
+
+final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
     static let shared = ConfirmedScheduleRepository()
     private init() {}
 
@@ -86,6 +105,16 @@ final class ConfirmedScheduleRepository {
         if let icon { payload["iconRaw"] = icon.rawValue }
 
         try await ref.setData(payload, merge: false)
+    }
+    
+    // 확정 일정 삭제 (뷰모델에서 Firestore 직접 접근하지 않도록 저장소로 위임)
+    func deleteConfirmed(documentId: String, groupId: String) async throws {
+        guard !documentId.isEmpty, !groupId.isEmpty else {
+            throw NSError(domain: "ConfirmedScheduleRepository", code: 400, userInfo: [NSLocalizedDescriptionKey: "groupId/documentId 비어 있음"])}
+        let db = Firestore.firestore()
+        try await db.collection("groups").document(groupId)
+            .collection("confirmedSchedules").document(documentId)
+            .delete()
     }
     
 }

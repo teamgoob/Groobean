@@ -15,67 +15,61 @@ struct GoalAchievementDetailView: View {
     var updateGoalData: () -> Void
     
     var body: some View {
-        ScrollView {
-            LazyVStack {
+        ScrollView(.vertical, showsIndicators: false) {
+            LazyVStack(spacing: 12) {
                 ForEach(viewModel.goal.sectionItems) { section in
                     Text(section.title)
-                        .font(.caption)
-                        .foregroundColor(.gray)
+                        .font(.system(size: UIFont.preferredFont(forTextStyle: .headline).pointSize, weight: .medium))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.leading, 10)
+                        .foregroundStyle(Constants.Colors.textColor)
                         .background(Constants.Colors.backgroundColor)
                         .padding(.top, 20)
-                    VStack(spacing: 14) {
+                    
+                    Divider()
+                        .background(Constants.Colors.textColor)
+                    
+                    VStack(spacing: 8) {
                         ForEach(section.items) { item in
-                            HStack(spacing:1) {
-                                Button {
-                                    viewModel.toggleItemCompletion(itemId: item.id)
-                                } label: {
-                                    if viewModel.userProgressData.completedItems.contains(item.id) {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 20, height: 20)
-                                            .foregroundStyle(Constants.Colors.primaryColor)
-                                    } else {
-                                        Image(systemName: "circle")
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 20, height: 20)
-                                            .foregroundStyle(.green.opacity(0.6))
-                                    }
-                                    Text(item.title)
-                                        .foregroundColor(viewModel.userProgressData.completedItems.contains(item.id) ? Color(.gray) : Constants.Colors.textColor)
-                                    Spacer()
-                                    if item.id == viewModel.goal.groupGoal {
-                                        Image(systemName: "flag.fill")
-                                            .foregroundStyle(.red)
-                                    }
-                                }
+                            Button {
+                                viewModel.toggleItemCompletion(itemId: item.id)
+                            } label: {
+                                GoalItemRowLabel(
+                                    isCompleted: viewModel.userProgressData.completedItems.contains(item.id),
+                                    title: item.title,
+                                    isGroupGoal: item.id == viewModel.goal.groupGoal
+                                )
                             }
+                            .buttonStyle(.plain)            // 기본 하이라이트 최소화
+                            .contentShape(Rectangle())      // 탭 인식 영역 확장
                             .padding(.vertical, 5)
-                            
+
                             if section.items.last?.id != item.id {
-                                Divider()
-                                    .padding(.horizontal)
+                                DashedDivider(dash: [3,2])
                             }
                         }
                     }
-                    .padding()
+                    .padding(.vertical, 16)
+                    .padding(.horizontal, 20)
                     .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.block).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 30)
             }
-        .padding(.bottom, 110)
-//        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
+            .padding(.top, 20)
+            .padding(.bottom, 110)
+            //        .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
         }
         .background(EnableSwipeBack())
         .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(Color(Constants.Colors.primaryColor), for: .navigationBar)
+        .toolbarBackground(.white, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(Color.white, for: .navigationBar)
+        .onAppear {
+            // 네비게이션 바 하단 구분선(헤어라인) 제거
+            let appearance = UINavigationBarAppearance()
+            appearance.configureWithOpaqueBackground()
+            appearance.shadowColor = .clear
+            appearance.shadowImage = UIImage()
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -217,6 +211,36 @@ struct GoalAchievementDetailView: View {
         }
         .toastMessage(isPresented: $viewModel.updateComplete, message: .constant("업데이트 완료"))
         .hideFloatingTabBarStacked()
+    }
+}
+
+// 개별 아이템 행 라벨을 별도 뷰로 분리하여 타입체커 부담 감소
+private struct GoalItemRowLabel: View {
+    let isCompleted: Bool
+    let title: String
+    let isGroupGoal: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            // 완료 아이콘
+            Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .foregroundStyle(isCompleted ? Constants.Colors.primaryColor : Color(Constants.Colors.primaryColor).opacity(0.6))
+
+            // 제목 텍스트 (완료 시 회색 처리)
+            Text(title)
+                .foregroundColor(isCompleted ? Color(Constants.Colors.lightGrayColor) : Constants.Colors.textColor)
+
+            Spacer()
+
+            // 그룹 목표 플래그
+            if isGroupGoal {
+                Image(systemName: "flag.fill")
+                    .foregroundStyle(.red)
+            }
+        }
     }
 }
 

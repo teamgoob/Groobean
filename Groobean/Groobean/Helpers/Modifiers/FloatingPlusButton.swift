@@ -128,70 +128,102 @@ struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
     @State private var isOpen: Bool = false
     
     var body: some View {
-        VStack {
-            Spacer()
-            HStack {
-                Spacer()
-                // 버튼과 옵션을 같은 VStack에 넣어, 옵션이 버튼 "위"로 펼쳐지도록 구성
-                VStack(alignment: .trailing, spacing: spacing) {
-                    if isOpen {
-                        // 펼쳐진 옵션들 (버튼 위로 세로 스택)
-                        VStack(alignment: .trailing, spacing: spacing) {
-                            // 옵션 1
-                            NavigationLink(destination: dest1()) {
-                                HStack(spacing: 8) {
-                                    Text(label1)
-                                        .foregroundColor(Constants.Colors.primaryColor)
-                                        .padding()
-                                        .padding(.horizontal, labelPadding)
-                                        .background(
-                                            Capsule(style: .continuous)
-                                                .fill(Color(Constants.Colors.tintColor))
-                                                .opacity(0.8)
-                                        )
-                                }
-                            }
-                            
-                            // 옵션 2
-                            NavigationLink(destination: dest2()) {
-                                HStack(spacing: 8) {
-                                    Text(label2)
-                                        .foregroundColor(Constants.Colors.primaryColor)
-                                        .padding()
-                                        .padding(.horizontal, labelPadding)
-                                        .background(
-                                            Capsule(style: .continuous)
-                                                .fill(Color(Constants.Colors.tintColor))
-                                                .opacity(0.8)
-                                                
-                                        )
-                                }
-                            }
-                        }
-                        .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
-                        .transition(.move(edge: .bottom).combined(with: .opacity)) // 아래에서 위로 등장
-                        .padding(.bottom, 8)
-                    }
-                    
-                    // 메인 플로팅 + 버튼 (펼침/닫힘 토글) — 항상 마지막(아래)에 위치
-                    Button {
+        ZStack(alignment: .bottomTrailing) {
+            // 외부 터치 시 닫히도록 전체 화면 투명 레이어 추가
+            if isOpen {
+                Color.black.opacity(0.001)  // 시각적으로는 보이지 않지만 터치 이벤트는 받음
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        // 다른 곳을 터치하면 닫힘
                         withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
-                            isOpen.toggle()
+                            isOpen = false
                         }
-                    } label: {
-                        Image(systemName: isOpen ? "xmark" : "plus")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                            .foregroundColor(foreground)
-                            .frame(width: size, height: size)
-                            .background(isOpen ? Color(Constants.Colors.tintColor.opacity(0.8)) : background)
-                            .clipShape(Circle())
-                            .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
                     }
-                }
-                .padding(.trailing, trailing)
-                .padding(.bottom, bottom)
             }
+
+            // 기존 플로팅 버튼 + 펼침 옵션 스택
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    // 버튼과 옵션을 같은 VStack에 넣어, 옵션이 버튼 "위"로 펼쳐지도록 구성
+                    VStack(alignment: .trailing, spacing: spacing) {
+                        if isOpen {
+                            // 펼쳐진 옵션들 (버튼 위로 세로 스택)
+                            VStack(alignment: .trailing, spacing: spacing) {
+                                // 옵션 1
+                                NavigationLink(destination: dest1()) {
+                                    HStack(spacing: 8) {
+                                        Text(label1)
+                                            .foregroundColor(Constants.Colors.primaryColor)
+                                            .padding()
+                                            .padding(.horizontal, labelPadding)
+                                            .background(
+                                                Capsule(style: .continuous)
+                                                    .fill(Color(Constants.Colors.tintColor))
+                                                    .opacity(0.8)
+                                            )
+                                    }
+                                }
+                                // 네비게이션 직전 닫힘 처리 (탭 즉시 닫히는 UX)
+                                .simultaneousGesture(TapGesture().onEnded {
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                        isOpen = false
+                                    }
+                                })
+
+                                // 옵션 2
+                                NavigationLink(destination: dest2()) {
+                                    HStack(spacing: 8) {
+                                        Text(label2)
+                                            .foregroundColor(Constants.Colors.primaryColor)
+                                            .padding()
+                                            .padding(.horizontal, labelPadding)
+                                            .background(
+                                                Capsule(style: .continuous)
+                                                    .fill(Color(Constants.Colors.tintColor))
+                                                    .opacity(0.8)
+                                            )
+                                    }
+                                }
+                                // 네비게이션 직전 닫힘 처리 (탭 즉시 닫히는 UX)
+                                .simultaneousGesture(TapGesture().onEnded {
+                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                        isOpen = false
+                                    }
+                                })
+                            }
+                            .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                            .transition(.move(edge: .bottom).combined(with: .opacity)) // 아래에서 위로 등장
+                            .padding(.bottom, 8)
+                        }
+
+                        // 메인 플로팅 + 버튼 (펼침/닫힘 토글) — 항상 마지막(아래)에 위치
+                        Button {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                isOpen.toggle()
+                            }
+                        } label: {
+                            Image(systemName: isOpen ? "xmark" : "plus")
+                                .font(.title2)
+                                .fontWeight(.semibold)
+                                .foregroundColor(foreground)
+                                .frame(width: size, height: size)
+                                .background(isOpen ? Color(Constants.Colors.tintColor.opacity(0.8)) : background)
+                                .clipShape(Circle())
+                                .shadow(color: .black.opacity(shadowOpacity), radius: 4, x: 0, y: 2)
+                        }
+                    }
+                    .padding(.trailing, trailing)
+                    .padding(.bottom, bottom)
+                }
+            }
+        }
+        // 화면 전환/사라질 때 자동으로 접기
+        .onDisappear {
+            // 한글 주석: 다른 화면으로 이동하거나, 이 뷰가 사라질 때 자동으로 닫음
+            isOpen = false
         }
     }
 }
