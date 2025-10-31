@@ -136,7 +136,7 @@ struct ScheduleVotingResultView: View {
         
         
             .alert("투표할 수 없습니다", isPresented: $showVoteClosedAlert) {
-                Button("확인")
+                Button("확인") {}
             } message: {
                 Text("투표 기간이 종료되었습니다.")
             }
