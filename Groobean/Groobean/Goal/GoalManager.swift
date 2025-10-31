@@ -19,6 +19,7 @@ class GoalManager {
     static let shared = GoalManager()
     private init () {}
     
+    
     // MARK: - Create(Goal): 생성한 목표를 Firestore에 올리는 메서드
     func uploadGoalData(groupId: String, goal: Goal) async {
         let goal: Goal = goal
@@ -116,37 +117,45 @@ class GoalManager {
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
-                .collection("UsersGoalData")
-                .document(goalID)
-                .setData(encoderData)
+                .setData([
+                    goalID: encoderData,
+                ], merge: true)
         } catch {
             print("업로드 실패: \(error.localizedDescription)")
         }
     }
     
-    // MARK: - Read(UserGoalProgress): Firestore에서 특정 GOAL에 대한 사용자의 진행도를 가져오는 메서드
+    // MARK: - Read(UserGoalProgress): Firestore에서 특정 그룹에 대한 사용자의 진행도를 가져오는 메서드
     func fetchUserGoalInfo(groupID: String, userID: String) async -> [UserGoalProgressModel]? {
-        do {
-            let documents = try await Firestore.firestore()
-                .collection("groups")
-                .document(groupID)
-                .collection("UserGoalProgress")
-                .document(userID)
-                .collection("UsersGoalData")
-                .getDocuments()
-            var userData: [UserGoalProgressModel] = []  // 불러온 게시물(Post)들을 담을 빈 배열 생성
+        // 1) 문서 레퍼런스 구성
+        let ref = Firestore.firestore()
+            .collection("groups")
+            .document(groupID)
+            .collection("UserGoalProgress")
+            .document(userID)
 
-            for document in documents.documents {
-                do {
-                    let data: UserGoalProgressModel = try document.data(as: UserGoalProgressModel.self) // Goal구조체로 디코딩
-                    userData.append(data)  // 디코딩된 Post 객체를 배열에 추가
-                } catch {
-                    return nil    // 디코딩 실패면 즉시 실패 반환
-                }
+        do {
+            // 2) 스냅샷 가져오기
+            let snap = try await ref.getDocument()
+
+            // 3) 문서 존재 확인(없으면 빈 배열 반환)
+            guard snap.exists else { return [] }
+
+            // 4) 디버그용: 실제 원시 데이터 모양 확인 (지금 너가 올린 것처럼 출력됨)
+            if let raw = snap.data() {
+                print("Raw:", raw)
             }
-            return userData
+
+            // 5) A 패턴 전용 래퍼로 디코드
+            let root = try snap.data(as: RootMapBlock.self)
+
+            // 6) 값들만 배열로 변환해서 반환 (정렬이 필요하면 여기서 정렬)
+            let array = Array(root.map.values)
+            return array
         } catch {
-            return nil
+            // 7) 실패 시 상세 원인 출력 후 빈 배열 반환
+            print("❌ 디코딩 실패:", decodingErrorString(error))
+            return []
         }
     }
     
@@ -158,16 +167,15 @@ class GoalManager {
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
-                .collection("UsersGoalData")
-                .document(goalID)
-            try await ref.updateData(["completedItems": progressItemArray])
+            
+            try await ref.updateData(["\(goalID).completedItems": progressItemArray])
             print("강의 목록업데이트 성공")
         } catch {
             print("업데이트 실패: \(error.localizedDescription)")
         }
     }
 
-    // MARK: - Delete: Firestore에서 특정 GOAL에 대한 사용자의 진행도를 가져오는 메서드
+    // MARK: - Delete: Firestore에서 특정 GOAL에 대한 사용자의 진행도를 삭제하는 메서드
     func deleteUserProgressData(groupID: String, userID: String, goalID: String) async {
         do {
             let ref = Firestore.firestore()
@@ -175,37 +183,67 @@ class GoalManager {
                 .document(groupID)
                 .collection("UserGoalProgress")
                 .document(userID)
-                .collection("UsersGoalData")
-                .document(goalID)
-            try await ref.delete()
+            try await ref.updateData([goalID: FieldValue.delete()])
         } catch {
-            print("사용자별(그룹원) 목표 진행도 삭제 완료")
+            print("사용자별(그룹원) 목표 진행도 삭제 실패")
         }
     }
     
     // MARK: - Read: 특정 목표에 대한 그룹원들의 진행 목록을 가져오는 메서드
     func fetchMemberProgressQuery(groupID: String, goalID: String) async -> [UserGoalProgressModel]? {
-        let db = Firestore.firestore()
+        guard let groupMembers = GroupManager.shared.currentGroupData?.members else { return nil }
+        let groupMembersArray = Array(groupMembers.keys)
+        var progressDataArray: [UserGoalProgressModel] = []
         
-        let query: Query = db.collectionGroup("UsersGoalData")
-            .whereField("groupId", isEqualTo: groupID)
-            .whereField("id", isEqualTo: goalID)
-        do {
-            let snapshot = try await query.getDocuments()
-
-            let items: [UserGoalProgressModel] = snapshot.documents.compactMap { doc in
-                do {
-                    return try doc.data(as: UserGoalProgressModel.self)
-                } catch {
-                    // 디코딩 실패 문서를 로깅하고 스킵 (개발 중 확인용)
-                    print("Decoding failed for docID=\(doc.documentID): \(error)")
-                    return nil
+        for userID in groupMembersArray {
+            if let progressData = await fetchUserGoalInfo(groupID: groupID, userID: userID) {
+                progressData.forEach { (data) in
+                    if data.id == goalID {
+                        progressDataArray.append(data)
+                    }
                 }
             }
-            return items
-        } catch {
-            return nil
         }
+        return progressDataArray
+        
+//        let db = Firestore.firestore()
+//        let query: Query = db.collectionGroup("UserGoalProgress")
+//            .whereField("groupId", isEqualTo: groupID)
+//            .whereField("id", isEqualTo: goalID)
+//        do {
+//            let snapshot = try await query.getDocuments()
+//
+//            let items: [UserGoalProgressModel] = snapshot.documents.compactMap { doc in
+//                do {
+//                    return try doc.data(as: UserGoalProgressModel.self)
+//                } catch {
+//                    // 디코딩 실패 문서를 로깅하고 스킵 (개발 중 확인용)
+//                    print("Decoding failed for docID=\(doc.documentID): \(error)")
+//                    return nil
+//                }
+//            }
+//            return items
+//        } catch {
+//            return nil
+//        }
     }
     
+    /// 디코딩 실패 원인(누락 키/타입 불일치)을 보기 좋게 출력하는 헬퍼
+    private func decodingErrorString(_ error: Error) -> String {
+        if let e = error as? DecodingError {
+            switch e {
+            case .typeMismatch(let type, let ctx):
+                return "typeMismatch(\(type)) @ \(ctx.codingPath.map{$0.stringValue}.joined(separator: ".")) — \(ctx.debugDescription)"
+            case .valueNotFound(let type, let ctx):
+                return "valueNotFound(\(type)) @ \(ctx.codingPath.map{$0.stringValue}.joined(separator: ".")) — \(ctx.debugDescription)"
+            case .keyNotFound(let key, let ctx):
+                return "keyNotFound(\(key.stringValue)) @ \(ctx.codingPath.map{$0.stringValue}.joined(separator: ".")) — \(ctx.debugDescription)"
+            case .dataCorrupted(let ctx):
+                return "dataCorrupted @ \(ctx.codingPath.map{$0.stringValue}.joined(separator: ".")) — \(ctx.debugDescription)"
+            @unknown default:
+                return "unknown DecodingError"
+            }
+        }
+        return "non-DecodingError: \(error.localizedDescription)"
+    }
 }

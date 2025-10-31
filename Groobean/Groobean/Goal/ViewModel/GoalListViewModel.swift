@@ -88,6 +88,9 @@ class GoalListViewModel {
             guard let selectedGroupId = AuthManager.shared.currentUserData?.selectedGroupId else { return }
             if let results = await GoalManager.shared.fetchUserGoalInfo(groupID: selectedGroupId, userID: userID) {
                 self.userData = results
+                print("떰프")
+                dump(results)
+                print("떰프")
             } else {
                 print("❌ 유저 진행 데이터가 없습니다.")
             }
@@ -101,6 +104,17 @@ class GoalListViewModel {
         defer {print("그룹 목표 및 사용자 데이터 매칭 함수 종료")}
         
         var creatingCouont = 0
+        var draftUserData: [UserGoalProgressModel] = []
+        for goal in goals {
+            for data in userData {
+                if goal.id == data.id {
+                    draftUserData.append(data)
+                } else {
+                    continue
+                }
+            }
+            userData = draftUserData
+        }
         for goal in goals {
             var matchCount = 0
             
@@ -167,6 +181,8 @@ class GoalListViewModel {
                 return i
             }
         }
+        print(userData.indices.description + "인디시스")
+        print(goals.count)
         return nil
     }
     
