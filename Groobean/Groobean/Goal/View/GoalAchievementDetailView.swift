@@ -67,14 +67,8 @@ struct GoalAchievementDetailView: View {
             // 네비게이션 바 하단 구분선(헤어라인) 제거
             let appearance = UINavigationBarAppearance()
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = .white
-
             appearance.shadowColor = .clear
             appearance.shadowImage = UIImage()
-            UINavigationBar.appearance().standardAppearance = appearance
-            UINavigationBar.appearance().scrollEdgeAppearance = appearance
-            UINavigationBar.appearance().compactAppearance = appearance
-            UINavigationBar.appearance().isTranslucent = false
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {

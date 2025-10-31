@@ -234,9 +234,7 @@ struct PendingScheduleDetailView: View {
 
                     UINavigationBar.appearance().standardAppearance = appearance
                     UINavigationBar.appearance().scrollEdgeAppearance = appearance
-                    UINavigationBar.appearance().compactAppearance = appearance
-                    UINavigationBar.appearance().isTranslucent = false // 네비게이션 바 반투명 효과 비활성화 → 흰 배경 플래시 방지
-                }
+                    UINavigationBar.appearance().compactAppearance = appearance                }
             }
             
             // 하단 플로팅 액션바를 본문과 겹치도록 의도적으로 배치하고 거의 바닥에 붙임
