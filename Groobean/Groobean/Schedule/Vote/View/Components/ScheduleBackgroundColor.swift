@@ -14,10 +14,10 @@ var backgroundGradient: LinearGradient {
     // 배경 그라데이션을 별도 프로퍼티로 분리
     LinearGradient(
         stops: [
-            .init(color: .white, location: 0.0),
-            .init(color: .white, location: 0.3),
-            .init(color: Constants.Colors.primaryColor, location: 0.6),
-            .init(color: Constants.Colors.primaryColor, location: 1.0)
+            .init(color: Constants.Colors.primaryColor, location: 0.0),
+            .init(color: Constants.Colors.primaryColor, location: 0.3),
+            .init(color: .white, location: 0.6),
+            .init(color: .white, location: 1.0)
         ],
         startPoint: .top,
         endPoint: .bottom

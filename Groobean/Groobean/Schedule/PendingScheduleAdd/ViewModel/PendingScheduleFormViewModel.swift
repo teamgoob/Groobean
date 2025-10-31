@@ -90,12 +90,26 @@ class PendingScheduleFormViewModel: ObservableObject {
                     return
                 }
 
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName: String
+                if let groupData = GroupManager.shared.currentGroupData,
+                   let nickname = groupData.members[currentUserData.id] {
+                    displayName = nickname  // 별명 사용
+                } else {
+                    displayName = currentUserData.name  // 본명 사용
+                }
+
+                // 그룹명 가져오기
+                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupName = groupData?.name ?? "그룹"
+
                 do {
                     let _ = try await NotificationAPI.shared.sendScheduleCreationNotification(
                         scheduleId: docId,
                         scheduleTitle: trimmed,
-                        schedulerName: currentUserData.name,
-                        groupId: groupId
+                        schedulerName: displayName,
+                        groupId: groupId,
+                        groupName: groupName
                     )
                     print("✅ 조율일정 생성 알림 전송 완료")
                 } catch {

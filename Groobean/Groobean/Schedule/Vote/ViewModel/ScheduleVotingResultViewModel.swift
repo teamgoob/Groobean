@@ -90,43 +90,43 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         let day = normalize(date)
         // 이미 로딩된 날짜면 스킵
         if loadedVoterDays.contains(day) { return }
-        
+
         let db = Firestore.firestore()
         let dayKey = dayKeyString(for: day)
         do {
-            let membersRef = db
-                .collection("groups").document(groupId)
-                .collection("pendingSchedules").document(scheduleId)
-                .collection("votes").document(dayKey)
-                .collection("members")
-            let snapshot = try await membersRef.getDocuments()
-            
-            //  votes 경로 문서에 profileImageUrl 디노말라이즈가 없을 수 있으므로,
-            // 우선 현 문서에서 시도하고 없으면 ProfileService로 보강 로드
-            var map: VoterAvatarMap = [:]
-            for doc in snapshot.documents {
+            // 경로: /groups/{groupId}/voteEntries where scheduleId == X AND dayKey == Y
+            let col = db.collection("groups").document(groupId).collection("voteEntries")
+            let snap = try await col
+                .whereField("scheduleId", isEqualTo: scheduleId)
+                .whereField("dayKey", isEqualTo: dayKey)
+                .getDocuments()
+
+            // uid → 해당 uid가 선택한 슬롯들
+            var slotsByUID: [String: [TimeSlot]] = [:]
+            var allUIDs: [String] = []
+
+            for doc in snap.documents {
                 let data = doc.data()
-                let uid = doc.documentID
-                let slots = data["slots"] as? [[String: Any]] ?? []
-                
-                // votes 문서에 URL이 있으면 우선 사용, 없으면 ProfileService로 보강 (캐시/Firestore)
-                var avatarURL = (data["profileImageUrl"] as? String)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if avatarURL == nil || avatarURL?.isEmpty == true {
-                    avatarURL = await profileService.url(for: uid)
-                }
-                
-                // 각 멤버가 투표한 슬롯에 대해 아바타 URL을 누적
-                // 한국어: URL이 없거나 비어 있어도 빈 문자열("")을 넣어 뷰에서 기본 이미지를 그리게 함
-                let urlToAppend = (avatarURL?.isEmpty == false) ? avatarURL! : ""
-                for slotDict in slots {
-                    if let slot = TimeSlot.fromDictionary(slotDict) {
-                        map[slot, default: []].append(urlToAppend)
-                    }
+                guard let uid = data["uid"] as? String,
+                      let rawSlots = data["slots"] as? [[String: Any]] else { continue }
+                let slots = rawSlots.compactMap { TimeSlot.fromDictionary($0) }
+                if slots.isEmpty { continue }
+                slotsByUID[uid] = slots
+                allUIDs.append(uid)
+            }
+
+            // uid → url 배치 조회 (그룹 우선)
+            let urlMap = await profileService.urls(for: allUIDs, groupId: groupId)
+
+            // 슬롯별로 URL 배열 구성
+            var map: VoterAvatarMap = [:]
+            for (uid, slots) in slotsByUID {
+                let url = urlMap[uid] ?? "" // 없으면 빈 문자열로 기본 이미지 처리
+                for slot in slots {
+                    map[slot, default: []].append(url)
                 }
             }
-            
-            // Swift 6 동시성 규칙 대응 — 불변 스냅샷 후 적용
+
             let safeMap = map
             await MainActor.run {
                 self.votersByDate[day] = safeMap
@@ -136,7 +136,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
             print("❌ [loadVotersBySlot(forDay:)] \(dayKey) 로드 실패:", error)
             await MainActor.run {
                 self.votersByDate[day] = [:]
-                self.loadedVoterDays.insert(day) // 실패도 기록하여 과도한 재시도 방지(필요 시 제거)
+                self.loadedVoterDays.insert(day)
             }
         }
     }
@@ -167,52 +167,71 @@ final class ScheduleVotingResultViewModel: ObservableObject {
 
     /// 캐시 여부와 무관하게 해당 날짜의 투표자 아바타 맵을 강제 재로딩
     func reloadVotersBySlot(for date: Date) async {
-        let day = Calendar.current.startOfDay(for: date)
+        let day = normalize(date)
         let db = Firestore.firestore()
         let dayKey = dayKeyString(for: day)
         do {
-            let membersRef = db
-                .collection("groups").document(groupId)
-                .collection("pendingSchedules").document(scheduleId)
-                .collection("votes").document(dayKey)
-                .collection("members")
-            let snapshot = try await membersRef.getDocuments()
-            
-            var map: VoterAvatarMap = [:]
-            for doc in snapshot.documents {
+            let col = db.collection("groups").document(groupId).collection("voteEntries")
+            let snap = try await col
+                .whereField("scheduleId", isEqualTo: scheduleId)
+                .whereField("dayKey", isEqualTo: dayKey)
+                .getDocuments()
+
+            var slotsByUID: [String: [TimeSlot]] = [:]
+            var allUIDs: [String] = []
+            for doc in snap.documents {
                 let data = doc.data()
-                let uid = doc.documentID
-                let slots = data["slots"] as? [[String: Any]] ?? []
-                
-                // votes 문서에 URL이 있으면 우선 사용, 없으면 ProfileService로 보강 (캐시/Firestore)
-                var avatarURL = (data["profileImageUrl"] as? String)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                if avatarURL == nil || avatarURL?.isEmpty == true {
-                    avatarURL = await profileService.url(for: uid)
-                }
-                
-                // URL이 없거나 비어 있어도 빈 문자열을 넣어, 뷰에서 기본 이미지가 보이도록 함
-                let urlToAppend = (avatarURL?.isEmpty == false) ? avatarURL! : ""
-                for slotDict in slots {
-                    if let slot = TimeSlot.fromDictionary(slotDict) {
-                        map[slot, default: []].append(urlToAppend)
-                    }
+                guard let uid = data["uid"] as? String,
+                      let rawSlots = data["slots"] as? [[String: Any]] else { continue }
+                let slots = rawSlots.compactMap { TimeSlot.fromDictionary($0) }
+                if slots.isEmpty { continue }
+                slotsByUID[uid] = slots
+                allUIDs.append(uid)
+            }
+
+            let urlMap = await profileService.urls(for: allUIDs, groupId: groupId)
+
+            var map: VoterAvatarMap = [:]
+            for (uid, slots) in slotsByUID {
+                let url = urlMap[uid] ?? ""
+                for slot in slots {
+                    map[slot, default: []].append(url)
                 }
             }
-            
+
+            let safeMap = map
             await MainActor.run {
-                self.votersByDate[day] = map
+                self.votersByDate[day] = safeMap
             }
         } catch {
             print("⚠️ [reloadVotersBySlot] \(dayKey) 실패:", error)
         }
     }
 
+    // MARK: - 단일 슬롯만 부분 갱신 (voteEntries + ProfileService)
+    @MainActor
+    func loadVotersFor(slot: TimeSlot, date: Date) async {
+        let day = normalize(date)
+        // Repository 유틸을 활용해 해당 슬롯에 투표한 uid/썸네일을 조회
+        let thumbs = await FirestoreScheduleVoteRepository.shared
+            .fetchVotersForSlot(groupId: groupId,
+                                scheduleId: scheduleId,
+                                date: day,
+                                slot: slot)
+        // uid만 추출 후 ProfileService 배치 조회 (그룹 우선)
+        let uids = thumbs.map { $0.uid }
+        let urlMap = await profileService.urls(for: uids, groupId: groupId)
+
+        var currentMap = votersByDate[day] ?? [:]
+        currentMap[slot] = uids.compactMap { urlMap[$0] }
+        votersByDate[day] = currentMap
+    }
+
     /// 사용자가 방금 투표한 슬롯에 대해, 내 아바타를 즉시 반영(낙관적 갱신)
     func applyOptimisticMyAvatar(for date: Date, slots: Set<TimeSlot>) async {
         let day = Calendar.current.startOfDay(for: date)
         let myUID = AuthManager.shared.currentUserData?.id ?? ""
-        let myURL = await profileService.url(for: myUID) ?? ""
+        let myURL = await profileService.url(for: myUID, groupId: groupId) ?? ""
         
         await MainActor.run {
             var map = self.votersByDate[day] ?? [:]

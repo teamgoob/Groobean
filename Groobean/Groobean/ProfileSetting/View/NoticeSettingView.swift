@@ -101,6 +101,9 @@ struct NoticeSettingView: View {
             }
         }
         .tint(.black)
+        .background(EnableSwipeBack())
+        .customBackButton()
+        .hideFloatingTabBarStacked()
         .alert("알림 권한 필요", isPresented: $notificationManager.showPermissionAlert) {
             Button("설정으로 이동") {
                 notificationManager.openSettings()

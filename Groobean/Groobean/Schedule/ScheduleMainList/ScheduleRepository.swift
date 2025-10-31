@@ -104,9 +104,73 @@ final class ScheduleRepository {
         return docId
     }
 
+    // MARK: - 조율일정(pendingSchedules)을 Firestore에서 삭제 + 관련 투표 데이터 정리
+
+    func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
+        // 문서 ID 확인
+        let documentId = schedule.documentId
+        guard !documentId.isEmpty else {
+            print("[삭제 실패] 문서 ID가 비어 있음: \(schedule)")
+            return
+        }
+        guard !groupId.isEmpty else {
+            print("[삭제 실패] groupId가 비어 있음")
+            return
+        }
+        
+        do {
+            let db = Firestore.firestore()
+            let groupDoc = db.collection("groups").document(groupId)
+            let pendingDoc = groupDoc
+                .collection("pendingSchedules")
+                .document(documentId)
+            
+            // 1) 평탄화 스키마(C안) 경로 삭제
+            // 경로: /groups/{groupId}/voteEntries  (where scheduleId == documentId)
+            do {
+                try await deleteVoteEntriesBySchedule(groupId: groupId, scheduleId: documentId)
+                print("🧹 voteEntries 정리 완료: /groups/\(groupId)/voteEntries (scheduleId=\(documentId))")
+            } catch {
+                print("⚠️ voteEntries 정리 실패(무시 가능): \(error)")
+            }
+
+            // 2) 집계 경로 삭제
+            // 경로: /groups/{groupId}/voteAggregates/{scheduleId}/dates/{dayKey}
+            do {
+                let voteAggRoot = groupDoc.collection("voteAggregates").document(documentId)
+                try await deleteSubcollectionDates(rootDoc: voteAggRoot)
+                print("🧹 voteAggregates 정리 완료: \(voteAggRoot.path)")
+            } catch {
+                print("⚠️ voteAggregates 정리 실패(무시 가능): \(error)")
+            }
+
+            // 3) (보조) 레거시 중첩 스키마 경로 삭제
+            // 경로: /groups/{groupId}/pendingSchedules/{scheduleId}/votes, voteAggregates
+            do {
+                try await deleteCollectionFlat(pendingDoc.collection("votes"))
+                try await deleteCollectionFlat(pendingDoc.collection("voteAggregates"))
+                print("🧹 레거시 votes/voteAggregates 정리 완료: \(pendingDoc.path)")
+            } catch {
+                print("⚠️ 레거시 votes/voteAggregates 정리 실패(무시 가능): \(error)")
+            }
+            
+            // 3) 조율일정 문서 삭제
+            try await pendingDoc.delete()
+            print("✅ 조율일정 문서 삭제 완료: \(pendingDoc.path)")
+            // ✅ 보너스: 그룹 내 고아 votes/voteAggregates 정리(스케줄 문서가 존재하지 않는 id 전부 제거)
+            await cleanupOrphanVotesAndAggregates(groupId: groupId)
+
+            // 디버그 로그: 내가 지운 scheduleId와 votes 경로 비교
+            print("🧾 삭제 요청 scheduleId: \(documentId)")
+            // 주석: 실시간 리스너가 .removed 이벤트를 내려주므로 로컬 수정 불필요
+            
+        } catch {
+            print("[삭제 실패] id=\(documentId), error=\(error)")
+            
+        }
+    }
     
-    
-    // 조율 → 확정 이동 메서드
+    // MARK: - 조율 → 확정 이동 메서드
     func movePendingToConfirmed(payload: ConfirmedSchedulePayload) async throws {
         // 안전 가드: 사용자가 확정 버튼을 눌러 보낸 페이로드만 처리
         guard payload.confirmFlag == true else {
@@ -151,6 +215,7 @@ final class ScheduleRepository {
         confirmedPayload["voteEndDate"] = FieldValue.delete()
         confirmedPayload["tabRaw"] = FieldValue.delete()
         confirmedPayload["styleRaw"] = FieldValue.delete()
+        confirmedPayload["voteAggregates"] = FieldValue.delete()
 
         let confirmedRef = db.collection("groups")
             .document(groupId)
@@ -159,7 +224,54 @@ final class ScheduleRepository {
 
         try await confirmedRef.setData(confirmedPayload, merge: true)
 
+        // 확정 성공 후: 투표 데이터 정리 (C안 평탄화 + 집계 + 레거시 보조)
+        do {
+            let groupDoc = db.collection("groups").document(groupId)
 
+            // 1) /groups/{groupId}/voteEntries (where scheduleId == pendingId) 일괄 삭제
+            try await deleteVoteEntriesBySchedule(groupId: groupId, scheduleId: pendingId)
+
+            // 2) /groups/{groupId}/voteAggregates/{pendingId}/dates/{dayKey} 전체 삭제
+            let voteAggDoc = groupDoc.collection("voteAggregates").document(pendingId)
+            try await deleteSubcollectionDates(rootDoc: voteAggDoc)
+
+            // 3) (보조) 레거시 스키마 정리
+            let legacyVotes = pendingRef.collection("votes")
+            let legacyVoteAgg = pendingRef.collection("voteAggregates")
+            try await deleteCollectionFlat(legacyVotes)
+            try await deleteCollectionFlat(legacyVoteAgg)
+        } catch {
+            print("⚠️ 투표 데이터 정리 실패(무시 가능): \(error)")
+        }
+
+        // ✨ 일정 확정 알림 발송
+        Task {
+            do {
+                // 현재 사용자 ID 가져오기
+                guard let userId = AuthManager.shared.currentUser?.uid else {
+                    print("⚠️ 사용자 ID 없음 - 알림 발송 생략")
+                    return
+                }
+
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
+
+                // 그룹명 가져오기
+                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupName = groupData?.name ?? "그룹"
+
+                _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
+                    scheduleId: pendingId,
+                    scheduleTitle: payload.title,
+                    confirmerName: displayName,
+                    groupId: groupId,
+                    groupName: groupName
+                )
+                print("✅ 일정 확정 알림 발송 성공: \(payload.title)")
+            } catch {
+                print("❌ 일정 확정 알림 발송 실패: \(error)")
+            }
+        }
 
         // 3️⃣ 기존 조율 일정 문서 삭제
         try await pendingRef.delete()
@@ -202,11 +314,186 @@ final class ScheduleRepository {
 
         try await ref.setData(payload, merge: false)
 
+        // ✨ 일정 확정 알림 발송
+        Task {
+            do {
+                // 현재 사용자 ID 가져오기
+                guard let userId = AuthManager.shared.currentUser?.uid else {
+                    print("⚠️ 사용자 ID 없음 - 알림 발송 생략")
+                    return
+                }
+
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
+
+                // 그룹명 가져오기
+                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupName = groupData?.name ?? "그룹"
+
+                _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
+                    scheduleId: docId,
+                    scheduleTitle: title,
+                    confirmerName: displayName,
+                    groupId: groupId,
+                    groupName: groupName
+                )
+                print("✅ 바로 확정 알림 발송 성공: \(title)")
+            } catch {
+                print("❌ 바로 확정 알림 발송 실패: \(error)")
+            }
+        }
+
         print("✅ [createConfirmedDirect] /groups/\(groupId)/confirmedSchedules/\(docId) 문서 생성 완료")
     }
     
     
 }
+
+// MARK: - 표시 이름 가져오기 (별명 우선, 없으면 본명)
+extension ScheduleRepository {
+    /// 그룹 내 사용자의 표시 이름 가져오기 (별명 우선, 없으면 본명)
+    /// - Parameters:
+    ///   - userId: 사용자 ID
+    ///   - groupId: 그룹 ID
+    /// - Returns: 별명 또는 본명, 실패 시 "사용자"
+    func getDisplayName(userId: String, groupId: String) async -> String {
+        do {
+            // 1. 사용자 본명 가져오기 (기본값)
+            let userDoc = try await db.collection("users")
+                .document(userId)
+                .getDocument()
+
+            guard let userData = try? userDoc.data(as: UserData.self) else {
+                return "사용자"
+            }
+
+            var displayName = userData.name  // 기본값: 본명
+
+            // 2. 그룹 별명 가져오기
+            let groupDoc = try await db.collection("groups")
+                .document(groupId)
+                .getDocument()
+
+            if let groupData = try? groupDoc.data(as: GroupData.self),
+               let nickname = groupData.members[userId] {
+                displayName = nickname  // 별명이 있으면 별명 사용
+            }
+
+            return displayName
+
+        } catch {
+            print("❌ 표시 이름 가져오기 실패: \(error)")
+            return "사용자"
+        }
+    }
+}
+
+// MARK: - C안 평탄화 스키마 - voteEntries 일괄 삭제
+extension ScheduleRepository {
+    // 한국어 주석: C안 평탄화 스키마 - 특정 scheduleId의 표 엔트리를 일괄 삭제
+    fileprivate func deleteVoteEntriesBySchedule(groupId: String, scheduleId: String, batchSize: Int = 300) async throws {
+        let col = db.collection("groups").document(groupId).collection("voteEntries")
+        while true {
+            let snap = try await col
+                .whereField("scheduleId", isEqualTo: scheduleId)
+                .limit(to: batchSize)
+                .getDocuments()
+            if snap.isEmpty { break }
+            let batch = db.batch()
+            for doc in snap.documents {
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
+            print("🧹 voteEntries batch 삭제: \(snap.count)건 (scheduleId=\(scheduleId))")
+        }
+    }
+}
+
+// MARK: - votes , votesAggregate 삭제 관련 헬퍼 함수 extension
+extension ScheduleRepository {
+    // 단일 컬렉션을 batch로 비우는 도우미 (문서만 있는 1단계 깊이)
+    fileprivate func deleteCollectionFlat(_ collection: CollectionReference, batchSize: Int = 200) async throws {
+        while true {
+            let snap = try await collection.limit(to: batchSize).getDocuments()
+            if snap.isEmpty { break }
+            let batch = db.batch()
+            for doc in snap.documents {
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
+        }
+    }
+
+    // /{rootDoc}/dates/{dayKey} 형태의 하위 컬렉션을 비우는 도우미(각 day 문서만 삭제)
+    fileprivate func deleteSubcollectionDates(rootDoc: DocumentReference, batchSize: Int = 200) async throws {
+        let datesCol = rootDoc.collection("dates")
+        while true {
+            let snap = try await datesCol.limit(to: batchSize).getDocuments()
+            if snap.isEmpty { break }
+            let batch = db.batch()
+            for doc in snap.documents {
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
+        }
+        // 루트 문서도 비워주고 싶다면 주석 해제:
+         try? await rootDoc.delete()
+    }
+
+    // /{rootDoc}/dates/{dayKey}/members/{uid} (2단계) 구조를 전부 비우는 도우미
+    // /{rootDoc}/dates/{dayKey}/members/{uid} (2단계) 구조를 완전 재귀적으로 삭제
+    
+    fileprivate func deleteSubtreeDatesMembers(rootDoc: DocumentReference, batchSize: Int = 200) async throws {
+        let datesCol = rootDoc.collection("dates")
+        let dateDocs = try await datesCol.getDocuments().documents
+        
+        for dateDoc in dateDocs {
+//            // 1) members 전체 삭제
+//            try await deleteCollectionFlat(dateDoc.reference.collection("members"), batchSize: batchSize)
+            
+            let membersCol = dateDoc.reference.collection("members")
+
+            // 1️⃣ members 컬렉션의 모든 문서 삭제
+            while true {
+                let memberSnap = try await membersCol.limit(to: batchSize).getDocuments()
+                if memberSnap.isEmpty { break }
+                let batch = db.batch()
+                for memberDoc in memberSnap.documents {
+                    batch.deleteDocument(memberDoc.reference)
+                }
+                try await batch.commit()
+            }
+            
+            // 2) date 문서 삭제
+            try await dateDoc.reference.delete()
+        }
+//        // 3️⃣ dates 컬렉션 메타데이터도 완전히 제거 (빈 상태 남지 않도록)
+//        try await deleteCollectionFlat(datesCol, batchSize: batchSize)
+        
+        // 3️⃣ dates 컬렉션도 완전히 비우기
+        while true {
+            let snap = try await datesCol.limit(to: batchSize).getDocuments()
+            if snap.isEmpty { break }
+            let batch = db.batch()
+            for doc in snap.documents {
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
+        }
+
+        // 4️⃣ 약간의 대기 (Firestore 내부 커밋 동기화 대기)
+        try await Task.sleep(nanoseconds: 500_000_000) // 0.5초
+
+        // 5️⃣ 루트 문서(votes/{scheduleId}) 삭제
+        do {
+            try await rootDoc.delete()
+            print("🧹 루트 문서 삭제 성공: \(rootDoc.path)")
+        } catch {
+            print("⚠️ 루트 문서 삭제 실패: \(error.localizedDescription)")
+        }
+    }
+}
+
 
 
 // MARK: - 1회성 백필: 오래된 확정 문서에 finalDate/status 채우고 pending 전용 필드 제거
@@ -262,6 +549,64 @@ extension ConfirmedScheduleRepository {
             }
         } catch {
             print("백필 오류:", error.localizedDescription)
+        }
+    }
+}
+
+
+// MARK: - 고아 votes/voteAggregates 스윕 헬퍼
+extension ScheduleRepository {
+    /// 그룹 내에서 pending/confirmed 어디에도 존재하지 않는 scheduleId의 votes / voteAggregates를 정리
+    fileprivate func cleanupOrphanVotesAndAggregates(groupId: String, batchSize: Int = 100) async {
+        let groupDoc = db.collection("groups").document(groupId)
+        let votesCol = groupDoc.collection("votes")
+        let voteAggCol = groupDoc.collection("voteAggregates")
+
+        do {
+            // 1) votes 루트 문서들을 전수 스캔 (배치 페이징)
+            var lastSnapshot: QueryDocumentSnapshot? = nil
+            while true {
+                var query: Query = votesCol.limit(to: batchSize)
+                if let last = lastSnapshot { query = query.start(afterDocument: last) }
+                let snap = try await query.getDocuments()
+                if snap.isEmpty { break }
+
+                for doc in snap.documents {
+                    let scheduleId = doc.documentID
+
+                    // 해당 스케줄이 pending/confirmed 어디에도 없다면 고아로 간주
+                    async let pending = groupDoc.collection("pendingSchedules").document(scheduleId).getDocument()
+                    async let confirmed = groupDoc.collection("confirmedSchedules").document(scheduleId).getDocument()
+                    let (pDoc, cDoc) = try await (pending, confirmed)
+
+                    let isPendingExists = pDoc.exists
+                    let isConfirmedExists = cDoc.exists
+
+                    if !isPendingExists && !isConfirmedExists {
+                        // 🧹 고아 votes 정리
+                        do {
+                            try await deleteSubtreeDatesMembers(rootDoc: doc.reference)
+                            print("🧹 고아 votes 정리 완료: \(doc.reference.path)")
+                        } catch {
+                            print("⚠️ 고아 votes 정리 실패: \(error.localizedDescription)")
+                        }
+
+                        // 🧹 고아 voteAggregates 정리 (동일 scheduleId)
+                        let aggRoot = voteAggCol.document(scheduleId)
+                        do {
+                            try await deleteSubcollectionDates(rootDoc: aggRoot)
+                            print("🧹 고아 voteAggregates 정리 완료: \(aggRoot.path)")
+                        } catch {
+                            print("⚠️ 고아 voteAggregates 정리 실패: \(error.localizedDescription)")
+                        }
+                    }
+                }
+
+                lastSnapshot = snap.documents.last
+                if snap.count < batchSize { break }
+            }
+        } catch {
+            print("⚠️ 고아 데이터 정리 스윕 실패: \(error.localizedDescription)")
         }
     }
 }

@@ -9,6 +9,43 @@ admin.initializeApp();
 // 비용 제어를 위한 최대 인스턴스 수 설정
 setGlobalOptions({maxInstances: 10});
 
+/**
+ * 중복된 fcmToken을 제거하여 같은 토큰에 여러 번 알림이 가는 것을 방지
+ * @param {Array} devices Firestore에서 조회한 디바이스 문서 배열
+ * @return {Array} 중복이 제거된 디바이스 문서 배열
+ */
+function deduplicateTokens(
+  devices: admin.firestore.QueryDocumentSnapshot[]
+): admin.firestore.QueryDocumentSnapshot[] {
+  const seenTokens = new Set<string>();
+  const uniqueDevices: admin.firestore.QueryDocumentSnapshot[] = [];
+
+  for (const device of devices) {
+    const token = device.data()?.fcmToken;
+
+    // 토큰이 없거나 이미 처리한 토큰이면 건너뜀
+    if (!token || seenTokens.has(token)) {
+      if (token && seenTokens.has(token)) {
+        logger.warn(
+          `중복 토큰 발견 - 디바이스 ${device.id}, ` +
+          `토큰: ${token.substring(0, 20)}...`
+        );
+      }
+      continue;
+    }
+
+    seenTokens.add(token);
+    uniqueDevices.push(device);
+  }
+
+  logger.info(
+    `토큰 중복 제거 완료: ${devices.length}개 → ` +
+    `${uniqueDevices.length}개 ` +
+    `(${devices.length - uniqueDevices.length}개 중복 제거)`
+  );
+  return uniqueDevices;
+}
+
 // 알림 데이터 인터페이스 정의
 interface NotificationData {
   type: string;
@@ -21,10 +58,12 @@ interface NotificationData {
     authorUserId?: string;
     userId?: string;
     groupId?: string;
+    groupName?: string;
     inviterName?: string;
     inviteId?: string;
     scheduleId?: string;
     schedulerName?: string;
+    confirmerName?: string;
   };
   targetGroupId?: string;
   targetUserId?: string;
@@ -81,7 +120,7 @@ export const sendPushNotification = onCall(async (request) => {
  * @return {Promise<object>} 전송 결과
  */
 async function sendCommentNotification(data: NotificationData) {
-  const {targetUserId} = data.data || data;
+  const {targetUserId} = data;
 
   if (!targetUserId) {
     throw new HttpsError("invalid-argument",
@@ -101,8 +140,16 @@ async function sendCommentNotification(data: NotificationData) {
     return {success: false, message: "활성 기기 없음"};
   }
 
+  // 🔥 중복 토큰 제거
+  const uniqueDevices = deduplicateTokens(devicesSnapshot.docs);
+
+  if (uniqueDevices.length === 0) {
+    logger.warn(`사용자 ${targetUserId}의 유효한 토큰이 없습니다.`);
+    return {success: false, message: "유효한 토큰 없음"};
+  }
+
   // 모든 기기에 알림 전송 (각 기기별 설정 확인)
-  const sendPromises = devicesSnapshot.docs.map(async (deviceDoc) => {
+  const sendPromises = uniqueDevices.map(async (deviceDoc) => {
     try {
       const deviceId = deviceDoc.id;
       const deviceData = deviceDoc.data();
@@ -130,7 +177,8 @@ async function sendCommentNotification(data: NotificationData) {
         token: fcmToken,
         notification: {
           title: "새 댓글",
-          body: `${data.data.commenterName}님이 댓글을 남겼습니다.`,
+          body: "[" + data.data.groupName + "] " +
+            data.data.commenterName + "님이 댓글을 남겼습니다.",
         },
         data: {
           type: "comments",
@@ -207,8 +255,15 @@ async function sendNewPostNotification(data: NotificationData) {
           return {memberId, success: false, reason: "활성 기기 없음", devices: []};
         }
 
+        // 🔥 중복 토큰 제거
+        const uniqueDevices = deduplicateTokens(devicesSnapshot.docs);
+
+        if (uniqueDevices.length === 0) {
+          return {memberId, success: false, reason: "유효한 토큰 없음", devices: []};
+        }
+
         // 모든 기기에 알림 전송 (각 기기별 설정 확인)
-        const devicePromises = devicesSnapshot.docs.map(async (deviceDoc) => {
+        const devicePromises = uniqueDevices.map(async (deviceDoc) => {
           try {
             const deviceId = deviceDoc.id;
             const deviceData = deviceDoc.data();
@@ -235,7 +290,8 @@ async function sendNewPostNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "새 게시글",
-                body: `${data.data.authorName}님이 새 게시글을 작성했습니다.`,
+                body: "[" + data.data.groupName + "] " +
+                  data.data.authorName + "님이 새 게시글을 작성했습니다.",
               },
               data: {
                 type: "new_posts",
@@ -305,8 +361,16 @@ async function sendGroupInviteNotification(data: NotificationData) {
     return {success: false, message: "활성 기기 없음"};
   }
 
+  // 🔥 중복 토큰 제거
+  const uniqueDevices = deduplicateTokens(devicesSnapshot.docs);
+
+  if (uniqueDevices.length === 0) {
+    logger.warn(`사용자 ${targetUserId}의 유효한 토큰이 없습니다.`);
+    return {success: false, message: "유효한 토큰 없음"};
+  }
+
   // 모든 기기에 알림 전송 (각 기기별 설정 확인)
-  const sendPromises = devicesSnapshot.docs.map(async (deviceDoc) => {
+  const sendPromises = uniqueDevices.map(async (deviceDoc) => {
     try {
       const deviceId = deviceDoc.id;
       const deviceData = deviceDoc.data();
@@ -334,7 +398,7 @@ async function sendGroupInviteNotification(data: NotificationData) {
         token: fcmToken,
         notification: {
           title: "그룹 초대",
-          body: `${data.data.inviterName}님이 그룹에 초대했습니다.`,
+          body: `${data.data.inviterName}님이 ${data.data.groupName} 그룹에 초대했습니다.`,
         },
         data: {
           type: "group_invite",
@@ -410,8 +474,15 @@ async function sendScheduleCreationNotification(data: NotificationData) {
           return {memberId, success: false, reason: "활성 기기 없음", devices: []};
         }
 
+        // 🔥 중복 토큰 제거
+        const uniqueDevices = deduplicateTokens(devicesSnapshot.docs);
+
+        if (uniqueDevices.length === 0) {
+          return {memberId, success: false, reason: "유효한 토큰 없음", devices: []};
+        }
+
         // 모든 기기에 알림 전송 (각 기기별 설정 확인)
-        const devicePromises = devicesSnapshot.docs.map(async (deviceDoc) => {
+        const devicePromises = uniqueDevices.map(async (deviceDoc) => {
           try {
             const deviceId = deviceDoc.id;
             const deviceData = deviceDoc.data();
@@ -438,7 +509,8 @@ async function sendScheduleCreationNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "새 조율일정",
-                body: `${data.data.schedulerName}님이 일정을 생성했습니다.`,
+                body: "[" + data.data.groupName + "] " +
+                  data.data.schedulerName + "님이 일정을 생성했습니다.",
               },
               data: {
                 type: "schedule_creation",
@@ -529,8 +601,15 @@ async function sendScheduleConfirmationNotification(data: NotificationData) {
           return {memberId, success: false, reason: "활성 기기 없음", devices: []};
         }
 
+        // 🔥 중복 토큰 제거
+        const uniqueDevices = deduplicateTokens(devicesSnapshot.docs);
+
+        if (uniqueDevices.length === 0) {
+          return {memberId, success: false, reason: "유효한 토큰 없음", devices: []};
+        }
+
         // 모든 기기에 알림 전송 (각 기기별 설정 확인)
-        const devicePromises = devicesSnapshot.docs.map(async (deviceDoc) => {
+        const devicePromises = uniqueDevices.map(async (deviceDoc) => {
           try {
             const deviceId = deviceDoc.id;
             const deviceData = deviceDoc.data();
@@ -557,7 +636,7 @@ async function sendScheduleConfirmationNotification(data: NotificationData) {
               token: fcmToken,
               notification: {
                 title: "일정 확정",
-                body: "일정이 확정되었습니다.",
+                body: `[${data.data.groupName}] 일정이 확정되었습니다.`,
               },
               data: {
                 type: "schedule_confirmation",

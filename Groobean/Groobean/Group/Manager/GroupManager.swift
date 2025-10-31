@@ -97,6 +97,9 @@ final class GroupManager {
         
         // 로컬에 저장 중인 그룹 정보를 바뀐 그룹에 대한 정보로 변경
         await self.loadCurrentGroupData()
+
+        // 그룹 변경을 다른 화면들에 알림
+        NotificationCenter.default.post(name: NSNotification.Name("SelectedGroupIdChanged"), object: nil)
     }
     
     // MARK: - 새로운 그룹 생성하기
@@ -312,11 +315,19 @@ final class GroupManager {
                     return
                 }
 
+                // 표시 이름 가져오기 (별명 우선, 없으면 본명)
+                let displayName: String
+                if let nickname = groupData.members[currentUserData.id] {
+                    displayName = nickname  // 별명 사용
+                } else {
+                    displayName = currentUserData.name  // 본명 사용
+                }
+
                 do {
                     let _ = try await NotificationAPI.shared.sendGroupInviteNotification(
                         inviteId: docRef.documentID,
                         groupName: groupData.name,
-                        inviterName: currentUserData.name,
+                        inviterName: displayName,
                         targetUserId: userId
                     )
                     print("✅ 그룹 초대 알림 전송 완료")
@@ -361,34 +372,56 @@ final class GroupManager {
                 .collection("groupGoals")
                 .getDocuments()
             snapshotForGroupGoals.documents.forEach { $0.reference.delete() }
+
+            // ✅ C안: 투표 데이터 삭제 (voteEntries 전체, voteAggregates dates→루트)
+            let groupRef = db.collection("groups").document(groupId)
+
+            // 1) voteEntries 전체 삭제
+            do {
+                let voteEntriesCol = groupRef.collection("voteEntries")
+                try await deleteByQuery(voteEntriesCol)
+                print("🧹 voteEntries 전체 삭제 완료")
+            } catch {
+                print("⚠️ voteEntries 삭제 실패: \(error)")
+            }
+
+            // 2) voteAggregates 삭제 (하위 dates → 루트)
+            do {
+                let aggCol = groupRef.collection("voteAggregates")
+                let aggSnap = try await aggCol.getDocuments()
+                for aggDoc in aggSnap.documents {
+                    let datesCol = aggDoc.reference.collection("dates")
+                    try await deleteByQuery(datesCol)
+                    try await aggDoc.reference.delete()
+                }
+                print("🧹 voteAggregates 전체 삭제 완료")
+            } catch {
+                print("⚠️ voteAggregates 삭제 실패: \(error)")
+            }
+
+            // 3) 조율/확정 일정 문서 삭제 (중첩 투표 레거시 제거 없이 문서만 삭제)
+            do {
+                let pendingCol = groupRef.collection("pendingSchedules")
+                try await deleteByQuery(pendingCol)
+                print("🧹 pendingSchedules 전체 삭제 완료")
+            } catch {
+                print("⚠️ pendingSchedules 삭제 실패: \(error)")
+            }
+
+            // 확정된 일정 정보 삭제 (배치 삭제, 컬렉션명 오타 수정)
+            do {
+                let confirmedCol = groupRef.collection("confirmedSchedules")
+                try await deleteByQuery(confirmedCol)
+                print("🧹 confirmedSchedules 전체 삭제 완료")
+            } catch {
+                print("⚠️ confirmedSchedules 삭제 실패: \(error)")
+            }
             
-            // 목표 달성 정보 삭제
-            let snapshotForGoalProgress = try await db.collection("groups")
-                .document(groupId)
-                .collection("UserGoalProgress")
+            // 해당 그룹에서 보낸 그룹 초대 정보 삭제
+            let snapshotForGroupInvitations = try await db.collection("group-invitations")
+                .whereField("groupId", isEqualTo: groupId)
                 .getDocuments()
-            snapshotForGoalProgress.documents.forEach { $0.reference.delete() }
-            
-            // 일정 정보 삭제
-            let snapshotForSchedules = try await db.collection("groups")
-                .document(groupId)
-                .collection("schedules")
-                .getDocuments()
-            snapshotForSchedules.documents.forEach { $0.reference.delete() }
-            
-            // 조율 중인 일정 정보 삭제
-            let snapshotForPendingSchedules = try await db.collection("groups")
-                .document(groupId)
-                .collection("pendingSchedules")
-                .getDocuments()
-            snapshotForPendingSchedules.documents.forEach { $0.reference.delete() }
-            
-            // 확정된 일정 정보 삭제
-//            let snapshotForConfirmedSchedules = try await db.collection("groups")
-//                .document(groupId)
-//                .collection("confirmedSchedules")
-//                .getDocuments()
-//            snapshotForConfirmedSchedules.documents.forEach { $0.reference.delete() }
+            snapshotForGroupInvitations.documents.forEach { $0.reference.delete() }
         
             
             // 2. 모든 멤버의 그룹 목록에서 그룹 삭제
@@ -417,6 +450,20 @@ final class GroupManager {
             }
         } catch {
             print("DEBUG: Failed to delete group with error \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - 공통 배치 삭제 헬퍼 (쿼리 결과를 batch로 반복 삭제)
+    private func deleteByQuery(_ query: Query, batchSize: Int = 300) async throws {
+        while true {
+            let snap = try await query.limit(to: batchSize).getDocuments()
+            if snap.isEmpty { break }
+            let db = query.firestore
+            let batch = db.batch()
+            for doc in snap.documents {
+                batch.deleteDocument(doc.reference)
+            }
+            try await batch.commit()
         }
     }
     

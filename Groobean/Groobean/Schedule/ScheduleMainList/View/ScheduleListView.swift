@@ -41,6 +41,15 @@ struct ScheduleListView: View {
         listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
     }
     
+//    // 삭제 : 뷰에서 호출 → Repository로 위임
+//    @MainActor
+//    func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
+//        await ScheduleRepository.shared.deletePendingSchedule(
+//            groupId,
+//            groupId: schedule.documentId
+//        )
+//    }
+    
     // 행 뷰를 별도 함수로 분리해 제네릭 중첩을 완화
     @ViewBuilder
     private func scheduleRowView(for schedule: PendingScheduleModel) -> some View {
@@ -55,8 +64,8 @@ struct ScheduleListView: View {
                 // 서버(Firestore) 문서 삭제를 수행. 로컬 배열 수정은 하지 않음 (리스너가 반영분을 내려줌)
                 // 삭제 시 스냅샷 리스너가 내려주는 변경에만 의존하여 로컬 배열을 수정하지 않는 이유: 이중 삭제/레이스 방지
                 Task {
-                    // 실제 데이터 삭제는 뷰모델로 위임
-                    await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+                    // Firestore 접근은 Repository에서 수행
+                    await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
                 }
             }
         )
@@ -65,7 +74,7 @@ struct ScheduleListView: View {
     // 확정 탭 전용 카드 Row를 한 줄로 호출하기 위한 헬퍼
     @ViewBuilder
     private func confirmedRowView(for schedule: ConfirmedScheduleModel) -> some View {
-        ConfrimScheduleRowView(
+        ConfrimedScheduleRowView(
             title: schedule.title,
             icon: schedule.icon,               // Firestore에서 복원된 ScheduleIcon? (nil 허용)
             startAt: schedule.finalDate,       // 확정 시작 시각
@@ -89,7 +98,7 @@ struct ScheduleListView: View {
         Task {
             for schedule in targets {
                 print("[DEL] groups/\(currentGroupId)/schedules/\(schedule.documentId)")
-                await listVM.deleteSchedule(schedule, groupId: currentGroupId)
+                await ScheduleRepository.shared.deleteSchedule(schedule, groupId: currentGroupId)
             }
             if !listVM.isListening {
                 withAnimation {
@@ -116,18 +125,6 @@ struct ScheduleListView: View {
         }
     }
     
-    @ViewBuilder
-    var fixedScheduleCard: some View {
-        ConfirmedNextCardView(
-            schedules: confirmedVM.confirmedSchedules,
-            onTap: { model in
-                // 카드 탭 시 상세로 이동 + 확정 탭 전환 (기존 동작 유지)
-                selectedConfirmedForPush = model
-                isShowingDetailView = true
-                listVM.selectedTab = .confirmed
-            }
-        )
-    }
     
     // 상세 화면 라우팅 전용 뷰: 분기 로직을 한 곳으로 모아 타입 추론 난이도를 낮춤
     private struct ScheduleDetailRouter: View {
@@ -152,7 +149,15 @@ struct ScheduleListView: View {
         VStack {
             VStack(spacing: 16) {
                 // 임박한 확정일정
-                fixedScheduleCard
+                ConfirmedNextCardView(
+                    schedules: confirmedVM.confirmedSchedules,
+                    onTap: { model in
+                        // 카드 탭 시 상세로 이동 + 확정 탭 전환 (기존 동작 유지)
+                        selectedConfirmedForPush = model
+                        isShowingDetailView = true
+                        listVM.selectedTab = .confirmed
+                    }
+                )
             }
             .padding(.horizontal, 32)
             .padding(.top, 120)
@@ -163,6 +168,7 @@ struct ScheduleListView: View {
             // 일정 토글
             ScheduleSegmentedTabSelector(selection: $listVM.selectedTab)
                 .padding(.horizontal)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
             
             
             // 커스텀 카드 디자인 유지 + 스와이프 삭제를 위한 List 전환
@@ -173,17 +179,17 @@ struct ScheduleListView: View {
                         confirmedRowView(for: item)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button("삭제", role: .destructive) {
-                                    Task {
-                                        await confirmedVM.deleteConfirmed(
-                                            documentId: item.documentId,
-                                            groupId: currentGroupId
-                                        )
-                                    }
-                                }
-                            }
+//                            .contentShape(Rectangle()) // 카드 전체가 제스처 영역
+//                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+//                                Button("삭제", role: .destructive) {
+//                                    Task {
+//                                        await confirmedVM.deleteConfirmed(
+//                                            documentId: item.documentId,
+//                                            groupId: currentGroupId
+//                                        )
+//                                    }
+//                                }
+//                            }
                     }
                     .onDelete(perform: handleDeleteConfirmed)
                     
@@ -221,7 +227,7 @@ struct ScheduleListView: View {
         }
         .ignoresSafeArea(edges: .top)
         
-        //  ConfirmScheduleView에서 보낸 확정 완료 노티 수신
+        //  ConfirmedScheduleView에서 보낸 확정 완료 노티 수신
         // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
         .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
             guard let payload = note.object as? ConfirmedSchedulePayload else { return }
@@ -289,52 +295,11 @@ struct ScheduleListView: View {
             confirmedVM.stop() // 확정일정 리스너 해제
         }
         
-        .onChange(of: selectedGroupId) { newId in
-            let oldId = currentGroupId
+        .onChange(of: selectedGroupId) { oldId, newId in
             if oldId == newId { return }
             currentGroupId = newId
             listVM.startListening(groupId: newId)
             confirmedVM.bind(groupId: newId)
         }
-    }
-}
-    
-  
-
-// MARK: - 임시 확정 디테일 뷰 (추후 실제 상세 화면으로 교체)
-struct ConfirmedScheduleDetailView: View {
-    let model: ConfirmedScheduleModel
-    var body: some View {
-        // 미리 계산해 ViewBuilder 내부 복잡도를 낮춤
-        let iconImage: Image = (model.icon?.image) ?? Image(systemName: "calendar")
-        let startDateText = DateFormatter.pendingSchedule.string(from: model.finalDate)
-        let startTimeText = DateFormatter.hm.string(from: model.finalDate)
-        let endDateText: String? = model.finalEndDate.map { DateFormatter.pendingSchedule.string(from: $0) }
-        let endTimeText: String? = model.finalEndDate.map { DateFormatter.hm.string(from: $0) }
-        let descriptionText: String = model.description ?? ""
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                iconImage
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                Text(model.title)
-                    .font(.headline)
-            }
-            Text("시작: \(startDateText) \(startTimeText)")
-                .font(.subheadline)
-            if let endDateText, let endTimeText {
-                Text("종료: \(endDateText) \(endTimeText)")
-                    .font(.subheadline)
-            }
-            if !descriptionText.isEmpty {
-                Text(descriptionText)
-            }
-            Spacer()
-        }
-        .padding()
-        .navigationTitle("확정 일정")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

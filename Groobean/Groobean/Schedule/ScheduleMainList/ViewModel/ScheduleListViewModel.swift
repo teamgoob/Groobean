@@ -25,34 +25,7 @@ final class ScheduleListViewModel: ObservableObject {
         selectedTab = .confirmed
     }
     
-    // MARK: - Firestore 삭제 헬퍼
-    @MainActor
-        func deleteSchedule(_ schedule: PendingScheduleModel, groupId: String) async {
-            // 문서 ID 확인
-            let documentId = schedule.documentId
-            guard !documentId.isEmpty else {
-                print("[삭제 실패] 문서 ID가 비어 있음: \(schedule)")
-                return
-            }
-            guard !groupId.isEmpty else {
-                print("[삭제 실패] groupId가 비어 있음")
-                return
-            }
 
-            do {
-                let db = Firestore.firestore()
-                try await db
-                    .collection("groups").document(groupId)
-                    .collection("pendingSchedules")
-                    .document(documentId)
-                    .delete()
-
-                // 주석: 실시간 리스너가 .removed 이벤트를 내려주므로 로컬 수정 불필요
-            } catch {
-                print("[삭제 실패] id=\(documentId), error=\(error)")
-            }
-        }
-    
     
     // 설명: 조율 → 확정 이동 비즈니스 로직
     // 왜: 확정 완료 후 리스트/탭 갱신을 중앙에서 처리

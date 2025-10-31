@@ -175,6 +175,8 @@ class ProfileViewModel {
         self.selectedItem = nil
         self.profileImage = nil
         self.uiImage = nil
+        
+        self.draftUserDataProfileImageUrl = userData.wrappedValue?.profileImageUrl
     }
     
     // MARK: - firestore에 존재하는 이미지 url로 삭제
