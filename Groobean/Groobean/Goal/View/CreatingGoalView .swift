@@ -99,7 +99,8 @@ struct CreatingGoalView: View {
                                                         VStack {
                                                             Spacer()
                                                             if item.id != section.items.last?.id {
-                                                                DashedDivider()
+                                                                DashedDivider(dash: [3,2])
+                                                                    .padding(.horizontal, 16)
                                                             }
                                                         }
                                                     }
@@ -110,7 +111,8 @@ struct CreatingGoalView: View {
                                         .cornerRadius(Constants.CornerRadius.block)
                                         .background(.clear)
                                         
-                                        DashedDivider()
+                                        DashedDivider(dash: [3,2])
+                                            .padding(.horizontal, 16)
                                         Button {
                                             viewModel.addGoalItem(sectionId: section.id)
                                         } label: {
