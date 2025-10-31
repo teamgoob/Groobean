@@ -294,37 +294,7 @@ class BoardManager {
         let post = try document.data(as: PostModel.self)
 
         // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-        var updatedUser: UserModel? = post.user
-        if let userDoc = try? await Firestore.firestore()
-            .collection("users")
-            .document(post.ownerUid)
-            .getDocument(),
-           let userData = try? userDoc.data(as: UserData.self) {
-
-            // 그룹 별명 가져오기
-            var displayName = userData.name // 기본값: 본명
-            if let gId = groupId,
-               let groupDoc = try? await Firestore.firestore()
-                .collection("groups")
-                .document(gId)
-                .getDocument(),
-               let groupData = try? groupDoc.data(as: GroupData.self),
-               let nickname = groupData.members[post.ownerUid] {
-                displayName = nickname // 별명이 있으면 별명 사용
-            }
-
-            updatedUser = UserModel(
-                id: userData.id,
-                email: userData.email,
-                username: displayName,
-                profileImageUrl: userData.profileImageUrl,
-                bio: userData.bio,
-                link: nil,
-                isPrivateProfile: false,
-                isFollowedByAuthUser: false,
-                groupIds: userData.groupIds
-            )
-        }
+        let updatedUser = await fetchUserModel(for: post.ownerUid, groupId: groupId)
 
         // 현재 사용자의 좋아요 상태 초기화
         var isLiked = false
@@ -532,37 +502,7 @@ class BoardManager {
                     var comment = try document.data(as: CommentModel.self)
 
                     // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-                    var updatedUser: UserModel? = comment.user
-                    if let userDoc = try? await Firestore.firestore()
-                        .collection("users")
-                        .document(comment.ownerUid)
-                        .getDocument(),
-                       let userData = try? userDoc.data(as: UserData.self) {
-
-                        // 그룹 별명 가져오기
-                        var displayName = userData.name // 기본값: 본명
-                        if let groupDoc = try? await Firestore.firestore()
-                            .collection("groups")
-                            .document(groupId)
-                            .getDocument(),
-                           let groupData = try? groupDoc.data(as: GroupData.self),
-                           let nickname = groupData.members[comment.ownerUid] {
-                            displayName = nickname // 별명이 있으면 별명 사용
-                        }
-
-                        // UserData를 UserModel로 변환
-                        updatedUser = UserModel(
-                            id: userData.id,
-                            email: userData.email,
-                            username: displayName,
-                            profileImageUrl: userData.profileImageUrl,
-                            bio: userData.bio,
-                            link: nil,
-                            isPrivateProfile: false,
-                            isFollowedByAuthUser: false,
-                            groupIds: userData.groupIds
-                        )
-                    }
+                    let updatedUser = await fetchUserModel(for: comment.ownerUid, groupId: groupId)
 
                     // 현재 사용자의 좋아요 상태 초기화
                     var isLiked = false
@@ -796,47 +736,17 @@ class BoardManager {
                 do {
                     var post = try document.data(as: PostModel.self)
 
-                    // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-                    var updatedUser: UserModel? = post.user
-                    if let userDoc = try? await Firestore.firestore()
-                        .collection("users")
-                        .document(post.ownerUid)
-                        .getDocument(),
-                       let userData = try? userDoc.data(as: UserData.self) {
-
-                        // 그룹 별명 가져오기
-                        var displayName = userData.name // 기본값: 본명
-                        if let groupDoc = try? await Firestore.firestore()
-                            .collection("groups")
-                            .document(groupId)
-                            .getDocument(),
-                           let groupData = try? groupDoc.data(as: GroupData.self),
-                           let nickname = groupData.members[post.ownerUid] {
-                            displayName = nickname // 별명이 있으면 별명 사용
-                        }
-
-                        // UserData를 UserModel로 변환
-                        updatedUser = UserModel(
-                            id: userData.id,
-                            email: userData.email,
-                            username: displayName,
-                            profileImageUrl: userData.profileImageUrl,
-                            bio: userData.bio,
-                            link: nil,
-                            isPrivateProfile: false,
-                            isFollowedByAuthUser: false,
-                            groupIds: userData.groupIds
-                        )
-                    }
-
-                    // 현재 사용자의 좋아요 상태 초기화
-                    var isLiked = false
-                    if let userId = currentUserId {
-                        isLiked = post.likedByUsers.contains(userId)
-                    }
-
                     // 클라이언트에서 카테고리 필터링
                     if post.category == category {
+                        // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
+                        let updatedUser = await fetchUserModel(for: post.ownerUid, groupId: groupId)
+
+                        // 현재 사용자의 좋아요 상태 초기화
+                        var isLiked = false
+                        if let userId = currentUserId {
+                            isLiked = post.likedByUsers.contains(userId)
+                        }
+
                         // 업데이트된 정보로 새 PostModel 생성
                         let updatedPost = PostModel(
                             postID: post.postID,
@@ -928,37 +838,7 @@ class BoardManager {
                     }
 
                     // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-                    var updatedUser: UserModel? = post.user
-                    if let userDoc = try? await Firestore.firestore()
-                        .collection("users")
-                        .document(post.ownerUid)
-                        .getDocument(),
-                       let userData = try? userDoc.data(as: UserData.self) {
-
-                        // 그룹 별명 가져오기
-                        var displayName = userData.name // 기본값: 본명
-                        if let groupDoc = try? await Firestore.firestore()
-                            .collection("groups")
-                            .document(groupId)
-                            .getDocument(),
-                           let groupData = try? groupDoc.data(as: GroupData.self),
-                           let nickname = groupData.members[post.ownerUid] {
-                            displayName = nickname // 별명이 있으면 별명 사용
-                        }
-
-                        // UserData를 UserModel로 변환
-                        updatedUser = UserModel(
-                            id: userData.id,
-                            email: userData.email,
-                            username: displayName,
-                            profileImageUrl: userData.profileImageUrl,
-                            bio: userData.bio,
-                            link: nil,
-                            isPrivateProfile: false,
-                            isFollowedByAuthUser: false,
-                            groupIds: userData.groupIds
-                        )
-                    }
+                    let updatedUser = await fetchUserModel(for: post.ownerUid, groupId: groupId)
 
                     // 현재 사용자의 좋아요 상태 초기화
                     var isLiked = false
@@ -1023,37 +903,7 @@ class BoardManager {
                     }
 
                     // 사용자 정보를 users 컬렉션에서 가져와서 업데이트
-                    var updatedUser: UserModel? = post.user
-                    if let userDoc = try? await Firestore.firestore()
-                        .collection("users")
-                        .document(post.ownerUid)
-                        .getDocument(),
-                       let userData = try? userDoc.data(as: UserData.self) {
-
-                        // 그룹 별명 가져오기
-                        var displayName = userData.name // 기본값: 본명
-                        if let groupDoc = try? await Firestore.firestore()
-                            .collection("groups")
-                            .document(groupId)
-                            .getDocument(),
-                           let groupData = try? groupDoc.data(as: GroupData.self),
-                           let nickname = groupData.members[post.ownerUid] {
-                            displayName = nickname // 별명이 있으면 별명 사용
-                        }
-
-                        // UserData를 UserModel로 변환
-                        updatedUser = UserModel(
-                            id: userData.id,
-                            email: userData.email,
-                            username: displayName,
-                            profileImageUrl: userData.profileImageUrl,
-                            bio: userData.bio,
-                            link: nil,
-                            isPrivateProfile: false,
-                            isFollowedByAuthUser: false,
-                            groupIds: userData.groupIds
-                        )
-                    }
+                    let updatedUser = await fetchUserModel(for: post.ownerUid, groupId: groupId)
 
                     // 현재 사용자의 좋아요 상태 초기화
                     var isLiked = false
@@ -1097,11 +947,53 @@ class BoardManager {
     }
 
     // MARK: - 내부 헬퍼 메서드들
-    
+
+    /**
+     * 사용자 정보를 로드하고 그룹 별명을 적용하여 UserModel을 반환하는 헬퍼 메서드
+     *
+     * - Parameters:
+     *   - userId: 사용자 ID
+     *   - groupId: 그룹 ID (별명 조회용)
+     * - Returns: UserModel 또는 nil (사용자를 찾을 수 없는 경우)
+     */
+    private func fetchUserModel(for userId: String, groupId: String? = nil) async -> UserModel? {
+        guard let userDoc = try? await Firestore.firestore()
+            .collection("users")
+            .document(userId)
+            .getDocument(),
+              let userData = try? userDoc.data(as: UserData.self) else {
+            return nil
+        }
+
+        // 그룹 별명 가져오기
+        var displayName = userData.name // 기본값: 본명
+        if let gId = groupId,
+           let groupDoc = try? await Firestore.firestore()
+            .collection("groups")
+            .document(gId)
+            .getDocument(),
+           let groupData = try? groupDoc.data(as: GroupData.self),
+           let nickname = groupData.members[userId] {
+            displayName = nickname // 별명이 있으면 별명 사용
+        }
+
+        return UserModel(
+            id: userData.id,
+            email: userData.email,
+            username: displayName,
+            profileImageUrl: userData.profileImageUrl,
+            bio: userData.bio,
+            link: nil,
+            isPrivateProfile: false,
+            isFollowedByAuthUser: false,
+            groupIds: userData.groupIds
+        )
+    }
+
     /**
      * 특정 게시글의 댓글 수를 실시간으로 업데이트
      * 댓글 추가/삭제 시 호출되어 게시글의 commentCount 필드를 정확하게 유지
-     * 
+     *
      * - Parameters:
      *   - groupId: 그룹 ID
      *   - postId: 댓글 수를 업데이트할 게시글 ID
