@@ -168,70 +168,8 @@ struct GoalAchievementDetailEditingView: View {
                     }
                 }
                 .padding(.horizontal, 30)
-                        
-//                    Button {
-//                        viewModel.addSection()
-//                    } label: {
-//                        Text("섹션 추가하기")
-//                            .font(.system(size: 16))
-//                            .foregroundStyle(Constants.Colors.textColor)
-//                            .frame(maxWidth: .infinity)
-//                            .padding(10)
-//                            .background(Constants.Colors.backgroundColor)
-//                            .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.primaryColor, lineWidth: Constants.Sizes.borderLineWidth))
-//                            .padding(.vertical, 10)
-//                    }
-                    
-//                    HStack {
-//                        Button {
-//                            if viewModel.isChanged() {
-//                                showCancelAlert = true
-//                            } else {
-//                                dismiss()
-//                            }
-//                        } label: {
-//                            Text("취소")
-//                                .font(.headline)
-//                                .foregroundStyle(Constants.Colors.redColor)
-//                                .frame(maxWidth: .infinity)
-//                                .padding()
-//                                .background(Constants.Colors.redColor.opacity(0.1))
-//                                .clipShape(RoundedRectangle(cornerRadius: 10))
-//                                .overlay(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton).stroke(Constants.Colors.redColor, lineWidth: Constants.Sizes.borderLineWidth))
-//                        }
-//                        .alert("변경사항", isPresented: $showCancelAlert) {
-//                            Button("저장 안함", role: .destructive) {
-//                                dismiss()
-//                            }
-//                            Button("취소", role: .cancel) {
-//                                print("취소 선택됨")
-//                            }
-//                        } message: {
-//                            Text("변경사항이 저장되지 않았습니다.")
-//                        }
-//                        
-//                        Button {
-//                            viewModel.updateGoal()
-//                            dismiss()
-//                            updateCompletion()
-//                        } label: {
-//                            Text("수정 완료")
-//                                .font(.headline)
-//                                .foregroundStyle(Constants.Colors.textColor)
-//                                .frame(maxWidth: .infinity)
-//                                .padding()
-//                                .background(Constants.Colors.primaryColor)
-//                                .clipShape(RoundedRectangle(cornerRadius: Constants.CornerRadius.longButton))
-//                                .padding(.vertical, 10)
-//                        }
-//                    }
-//                    .padding(.top, 30)
-
-//                .padding(.bottom, 110)
             }
-//            .scrollDismissesKeyboard(.interactively)
             // MARK: - 섹션 추가 버튼
-//                    Spacer()
             Button {
                 viewModel.addSection()
             } label: {
