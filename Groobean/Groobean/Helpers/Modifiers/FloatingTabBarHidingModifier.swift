@@ -76,21 +76,44 @@ extension View {
     }
 }
 
+// MARK: - 루트 탭 뷰 모디파이어 (메인 탭의 5개 루트 화면용)
+struct RootTabViewModifier: ViewModifier {
+    @Environment(\.hideFloatingTabBarDepth) private var depth
+    @Environment(\.hideFloatingTabBar) private var hideFloatingTabBar
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                // 루트 뷰로 돌아올 때마다 depth 리셋 + 탭바 표시
+                depth.wrappedValue = 0
+                hideFloatingTabBar.wrappedValue = false
+            }
+    }
+}
+
+extension View {
+    /// 메인 탭의 루트 뷰임을 표시하는 모디파이어
+    /// 이 뷰로 돌아올 때마다 플로팅 탭바를 자동으로 표시합니다
+    func rootTabView() -> some View {
+        modifier(RootTabViewModifier())
+    }
+}
+
 /*
- 
+
  [사용법]
- 
+
     : 탭바가 필요하지 않은 뷰에 붙이는 코드입니다.
 
  omeDetailRootView()
      .hideFloatingTabBarStacked()    // 뷰가 보이는 동안 숨김, 사라지면 자동 복원
- 
+
  저는
- 
+
  //탭바 숨김
  .hideFloatingTabBarStacked()
- 
- 
+
+
  이렇게 작업해놨습니다.
- 
+
  */

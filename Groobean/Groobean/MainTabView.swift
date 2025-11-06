@@ -23,31 +23,32 @@ struct MainTabView: View {
                 case 0:
                     GroupSelectingMenuView {
                         AttendanceView()  // 출석
+                            .rootTabView()
                     }
-//                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 1:
                     GroupSelectingMenuView {
                         BoardListView()   // 게시판
+                            .rootTabView()
                     }
-//                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 case 2:
                     GroupSelectingMenuView {
                         GoalView()        // 목표
-//                            .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                            .rootTabView()
                     }
                 case 3:
                     GroupSelectingMenuView {
                         ScheduleListView() // 일정
                             .environmentObject(listVM)
+                            .rootTabView()
                     }
                 case 4:
                     GroupSelectingMenuView {
                         ProfileSettingView() // 프로필
+                            .rootTabView()
                     }
-//                    .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
                 default:
                     AttendanceView()
-//                        .environment(\.hideFloatingTabBar, $hideFloatingTabBar)
+                        .rootTabView()
                 }
             }
 

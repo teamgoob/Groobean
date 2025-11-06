@@ -11,9 +11,6 @@ import SwiftUI
 struct DismissButtonModifier: ViewModifier {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
 
     func body(content: Content) -> some View {
         content
@@ -21,11 +18,6 @@ struct DismissButtonModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        // 즉시 탭바 복원
-                        depth.wrappedValue = max(0, depth.wrappedValue - 1)
-                        if depth.wrappedValue == 0 {
-                            hideFloatingTabBar.wrappedValue = false
-                        }
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
@@ -49,8 +41,6 @@ struct DismissWithSettingTabBarModifier: ViewModifier {
     @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
     // 입력한 값에 따라 플로팅 탭 바 표시
     let hideTabBar: Bool
 
@@ -60,11 +50,6 @@ struct DismissWithSettingTabBarModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        // 즉시 탭바 복원
-                        depth.wrappedValue = max(0, depth.wrappedValue - 1)
-                        if depth.wrappedValue == 0 {
-                            hideFloatingTabBar.wrappedValue = hideTabBar
-                        }
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
@@ -86,9 +71,6 @@ extension View {
 struct DismissWithCompletionHandlerModifier: ViewModifier {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     // 뒤로 갈 때 수행할 클로저 저장
     let completionHandler: () -> Void
 
@@ -98,11 +80,6 @@ struct DismissWithCompletionHandlerModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        // 즉시 탭바 복원
-                        depth.wrappedValue = max(0, depth.wrappedValue - 1)
-                        if depth.wrappedValue == 0 {
-                            hideFloatingTabBar.wrappedValue = false
-                        }
                         completionHandler()
                         dismiss()
                     } label: {
@@ -124,9 +101,6 @@ extension View {
 // MARK: - 확장 버전 (색상/텍스트 지정 가능)
 struct CustomBackButtonModifier: ViewModifier {
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
 
     let title: String?       // 버튼 옆에 표시할 텍스트
     let color: Color         // 아이콘/텍스트 색상
@@ -137,11 +111,6 @@ struct CustomBackButtonModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        // 즉시 탭바 복원
-                        depth.wrappedValue = max(0, depth.wrappedValue - 1)
-                        if depth.wrappedValue == 0 {
-                            hideFloatingTabBar.wrappedValue = false
-                        }
                         dismiss()
                     } label: {
                         HStack(spacing: 4) {
