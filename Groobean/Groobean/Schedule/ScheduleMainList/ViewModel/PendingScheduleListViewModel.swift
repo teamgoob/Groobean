@@ -20,7 +20,7 @@ final class PendingScheduleListViewModel: ObservableObject {
     private let repository: ScheduleRepositoryType
 
     // 기본값은 실제 구현을 사용하고, 테스트에서는 모킹 저장소를 주입
-    init(repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+    init(repository: ScheduleRepositoryType = ScheduleFacade.shared) {
         self.repository = repository
     }
     
@@ -58,7 +58,7 @@ final class PendingScheduleListViewModel: ObservableObject {
             await repository.delete(
                 groupId: groupId,
                 documentId: schedule.documentId,
-                in: ScheduleRepository.ScheduleCollection.pending
+                in: ScheduleFacade.ScheduleCollection.pending
             )
         }
 

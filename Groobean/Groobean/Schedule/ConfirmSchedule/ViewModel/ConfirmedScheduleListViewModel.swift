@@ -54,18 +54,4 @@ final class ConfirmedScheduleListViewModel: ObservableObject {
     func stop() {
         repository.stopListening()
     }
-    // MARK: - 확정 일정 삭제
-    @MainActor
-    func deleteConfirmed(documentId: String, groupId: String) async {
-        guard !documentId.isEmpty, !groupId.isEmpty else {
-            log.error("[ConfirmedDelete] groupId 또는 documentId 비어 있음")
-            return
-        }
-        do {
-            try await repository.deleteConfirmed(documentId: documentId, groupId: groupId)
-            log.info("[ConfirmedDelete] 삭제 완료: \(documentId, privacy: .public)")
-        } catch {
-            log.error("[ConfirmedDelete] 삭제 실패: \(error.localizedDescription, privacy: .public)")
-        }
-    }
 }

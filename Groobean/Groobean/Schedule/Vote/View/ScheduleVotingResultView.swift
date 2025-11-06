@@ -77,8 +77,14 @@ struct ScheduleVotingResultView: View {
                         mySel: mySel,
                         voters: voters,
                         voteTapped: {
-                            // 한국어: 투표 종료일을 지나면 시트로 가지 않고 알림을 표시
-                            if Date() > schedule.voteEndDate {
+                            // 오늘과 마감일을 "날짜"로만 비교 (같은 날이면 투표 가능)
+                            let cal = Calendar.current
+                            let today = cal.startOfDay(for: Date())
+                            let endDay = cal.startOfDay(for: schedule.voteEndDate)
+                            let startDay = cal.startOfDay(for: schedule.voteStartDate)
+                            
+                            // 투표 종료일을 지나면 시트로 가지 않고 알림을 표시
+                            if today > endDay {
                                 showVoteClosedAlert = true
                             } else {
                                 isPresentingVotePicker = true

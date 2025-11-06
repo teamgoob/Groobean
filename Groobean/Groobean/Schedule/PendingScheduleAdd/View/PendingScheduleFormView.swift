@@ -10,7 +10,7 @@ import SwiftUI
 
 struct PendingScheduleFormView: View {
     
-    @ObservedObject var formData: PendingScheduleFormViewModel
+    @ObservedObject var formData: PendingScheduleAddFormViewModel
     
     @State private var isShowingDatePicker = false
     @State private var selectedDateIndex: Int = 0
@@ -74,5 +74,5 @@ struct PendingScheduleFormView: View {
 //        // MARK: - Previews
 //        #Preview("Form Only") {
 //            // 폼 전용 미리보기: 독립적인 더미 상태를 주입하여 화면 구성만 확인
-//            PendingScheduleFormView(formData: PendingScheduleFormViewModel())
+//            PendingScheduleFormView(formData: PendingScheduleAddFormViewModel())
 //        }

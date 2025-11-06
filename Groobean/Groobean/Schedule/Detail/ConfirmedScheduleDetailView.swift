@@ -135,7 +135,7 @@ struct ConfirmedScheduleDetailView: View {
             ParticipantsSection(
                 scheduleId: model.documentId,
                 groupId: AuthManager.shared.currentUserData?.selectedGroupId,
-                creatorUid: model.createdByUid,
+                createdByUid: model.createdByUid,
                 onCheckAttendance: { uid in
                     // 본인 또는 생성자에 의한 출석 체크
                     // TODO: AttendanceRepository 등을 통해 실제 출석 기록 저장
@@ -179,7 +179,7 @@ struct ConfirmedScheduleDetailView: View {
 private struct ParticipantsSection: View {
     let scheduleId: String
     let groupId: String?
-    let creatorUid: String?
+    let createdByUid: String?
     let onCheckAttendance: (String) -> Void
 
     @StateObject private var vm = ParticipantsViewModel()
@@ -264,7 +264,7 @@ private struct ParticipantsSection: View {
         .sheet(isPresented: $showParticipantsSheet) {
             ParticipantsSheetView(
                 vm: vm,
-                creatorUid: creatorUid,
+                createdByUid: createdByUid,
                 onCheckAttendance: onCheckAttendance
             )
             // 사용성: 중간·큰 두 단계 지원
@@ -277,7 +277,7 @@ private struct ParticipantsSection: View {
 // MARK: - 참여 인원 모달 시트
 private struct ParticipantsSheetView: View {
     @ObservedObject var vm: ParticipantsViewModel
-    let creatorUid: String?
+    let createdByUid: String?
     let onCheckAttendance: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -305,8 +305,8 @@ private struct ParticipantsSheetView: View {
                                     Text(p.displayName)
                                         .foregroundColor(Constants.Colors.textColor)
                                         .font(.subheadline)
-                                    // 한국어 주석: 역할 표기(가독성)
-                                    let isCreatorHere = (p.id == creatorUid)
+                                    // 역할 표기(가독성)
+                                    let isCreatorHere = (p.id == createdByUid)
                                     let isOwnerHere = (p.id == GroupManager.shared.currentGroupData?.ownerId)
                                     Text(
                                         p.id == myUid ? "내 계정"
@@ -318,9 +318,9 @@ private struct ParticipantsSheetView: View {
                                 }
                                 Spacer()
                                 // 한국어 주석: 권한 규칙
-                                // - 현재 사용자가 '게시글 생성자(creatorUid)' 또는 '그룹 관리자(오너)'이면 모든 행에 대해 출석 처리 가능
+                                // - 현재 사용자가 '게시글 생성자(createdByUid)' 또는 '그룹 관리자(오너)'이면 모든 행에 대해 출석 처리 가능
                                 // - 그 외 일반 사용자는 '내 계정' 행에만 출석하기 가능
-                                let isCreator = (myUid != nil && myUid == creatorUid)
+                                let isCreator = (myUid != nil && myUid == createdByUid)
                                 let isAdmin: Bool = {
                                     // 그룹 오너(관리자) 판정: GroupManager의 현재 그룹 오너와 비교
                                     if let myUid {

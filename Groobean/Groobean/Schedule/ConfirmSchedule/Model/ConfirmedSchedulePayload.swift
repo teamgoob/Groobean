@@ -14,6 +14,9 @@ struct ConfirmedSchedulePayload {
     let groupId: String          // /groups/{groupId}
     let documentId: String       // 조율 문서 ID
     
+    // 생성자 정보
+    let createdByUid: String?    // 일정 생성자 UID (관리자/생성자 권한 판별용)
+    
     // 확정 본문
     let title: String            // 확정 제목
     let finalDate: Date          // 확정된 날짜+시간
@@ -31,7 +34,8 @@ struct ConfirmedSchedulePayload {
         finalDate: Date,
         content: String,
         icon: ScheduleIcon?,
-        confirmFlag: Bool = false
+        confirmFlag: Bool = false,
+        createdByUid : String?
     ) {
         self.groupId = groupId
         self.documentId = documentId
@@ -40,5 +44,6 @@ struct ConfirmedSchedulePayload {
         self.content = content
         self.icon = icon
         self.confirmFlag = confirmFlag
+        self.createdByUid = createdByUid
     }
 }

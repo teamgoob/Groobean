@@ -22,6 +22,9 @@ struct PendingScheduleModel: Identifiable, Codable {
     var title: String
     var subtitle: String? = nil
     
+    // 이 일정을 생성한 사용자의 uid (기존 문서에는 없을 수 있으므로 옵셔널)
+    let createdByUid: String?
+    
     // 앱 내부에서는 enum으로 직접 다룸(문자열 원시값은 변환 시에만 사용)
     var tab: ScheduleSegmentedCategory
     var style: ScheduleStyle

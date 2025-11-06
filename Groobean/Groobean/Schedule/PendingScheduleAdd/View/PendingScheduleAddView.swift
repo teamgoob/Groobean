@@ -17,10 +17,10 @@ struct PendingScheduleAddView: View {
     @State private var isEditing = false
     
     
-    @StateObject private var viewModel: PendingScheduleFormViewModel
+    @StateObject private var viewModel: PendingScheduleAddFormViewModel
     // 메뉴를 수정하지 않고도, 외부에서 groupId를 주입받아 뷰모델을 구성
        init(groupId: String) {
-           _viewModel = StateObject(wrappedValue: PendingScheduleFormViewModel(groupId: groupId))
+           _viewModel = StateObject(wrappedValue: PendingScheduleAddFormViewModel(groupId: groupId))
        }
     
     var body: some View {

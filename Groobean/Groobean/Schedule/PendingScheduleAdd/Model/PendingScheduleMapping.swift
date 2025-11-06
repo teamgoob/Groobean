@@ -8,6 +8,9 @@ import Foundation
 import Firebase
 import FirebaseFirestore
 
+// PendingScheduleModel이 Firestore와 데이터를 주고받을 때 타입이 꼬이지 않도록 변환해주는 모델
+// 헷갈릴까봐 파일 분리함
+
 extension PendingScheduleModel {
     // 딕셔너리로 변환하여 setData(_:)에 사용
     // 이유: 모델 ↔ Firestore 간 변환을 한 곳에서 일관되게 처리
@@ -80,6 +83,7 @@ extension PendingScheduleModel {
             icon: icon,
             title: title,
             subtitle: subtitle,
+            createdByUid: AuthManager.shared.currentUserData?.id ?? "", // 조율일정 생성자 uid 저장
             tab: tab,
             style: style,
             expectedDates: expectedDates,

@@ -4,7 +4,7 @@
 //
 //  Created by kaeun on 8/29/25.
 //
-// MARK: - 일정 세부 터치 시 보여주는 읽기 전용 뷰 (관리자용)
+// MARK: - 일정 세부 터치 시 보여주는 읽기 전용 뷰
 
 import SwiftUI
 

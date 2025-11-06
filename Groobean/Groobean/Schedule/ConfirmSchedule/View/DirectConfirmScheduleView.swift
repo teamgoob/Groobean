@@ -18,6 +18,11 @@ struct DirectConfirmScheduleView: View {
     // 내부 상태: 날짜/시간 선택 및 내용 편집
     @State private var selectedDateOnly: Date
     @State private var selectedTimeOnly: Date
+    // 종료 시간 선택(옵셔널)
+    @State private var selectedEndTimeOnly: Date = Date()
+    @State private var didPickEndTime: Bool = false
+    // 종료 시간이 시작 시간보다 빠른 경우 알림 표시용
+    @State private var showEndTimeInvalidAlert: Bool = false
     // 예정일자 목록에서 사용자가 직접 고른 날짜 (미리 선택 방지용)
     @State private var selectedDateFromExpected: Date? = nil
     @State private var content: String
@@ -27,6 +32,7 @@ struct DirectConfirmScheduleView: View {
     
     @FocusState private var isTitleFocused: Bool
     @State private var isEditing: Bool = false
+    @StateObject private var vm = ConfirmedScheduleViewModel() // MVVM: View → ViewModel → Repository(파사드) 간접 의존
     
     // 초기화에서 기본 선택값 세팅
     init(
@@ -56,6 +62,7 @@ struct DirectConfirmScheduleView: View {
     }
     
     @State private var showTimePicker: Bool = false   // 시간 선택 시트 표시 여부
+    @State private var showEndTimePicker: Bool = false   // 종료 시간 선택 시트 표시 여부
     @State private var didPickTime: Bool = false      // 시간 선택 완료 여부
     @State private var showDatePicker: Bool = false     // 날짜 선택 시트 표시 여부 (예정일자 없음용)
     @State private var didPickDate: Bool = false        // 날짜 선택 완료 여부 (예정일자 없음용)
@@ -200,9 +207,44 @@ struct DirectConfirmScheduleView: View {
                     }
                     .buttonStyle(.plain)
 
+                    // 종료 시간 선택(옵셔널)
+                    Button {
+                        // 시작 시간이 먼저 선택되어야 종료 시간 선택 가능
+                        if didPickTime {
+                            showEndTimePicker = true
+                        } else {
+                            // 시작 시간 미지정 시 먼저 시작 시간을 유도
+                            showTimePicker = true
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                            Text(didPickEndTime ? "종료 시간: \(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))" : "종료 시간을 선택하세요 (선택)")
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .foregroundColor(didPickEndTime ? Constants.Colors.primaryColor : Constants.Colors.lightGrayColor)
+                        .background(
+                            RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                                .fill(didPickEndTime ? Constants.Colors.tintColor : Color.white)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     // 시간이 선택되었으면 선택된 시간 배지 노출
                     if didPickTime {
                         Text(DateFormatter.timeOnly.string(from: selectedTimeOnly))
+                            .foregroundColor(Constants.Colors.textColor)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding()
+                            .background(
+                                RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                                    .fill(Color(Constants.Colors.primaryColor))
+                            )
+                    }
+                    if didPickEndTime {
+                        Text(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))
                             .foregroundColor(Constants.Colors.textColor)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding()
@@ -265,7 +307,7 @@ struct DirectConfirmScheduleView: View {
         
         //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
         // MARK: 확정 버튼
-        // MARK: 확정 버튼
+
         Button {
             let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
             guard !currentGroupId.isEmpty else { return }
@@ -275,16 +317,27 @@ struct DirectConfirmScheduleView: View {
                 : (selectedDateFromExpected ?? selectedDateOnly)
             let finalDate = combinedDate(date: baseDate, time: selectedTimeOnly)
 
+            // 유효성: 종료 시간이 선택된 경우 시작 ≤ 종료 검증
+            if didPickEndTime {
+                let candidateEnd = combinedDate(date: baseDate, time: selectedEndTimeOnly)
+                if candidateEnd < finalDate {
+                    // 종료가 시작보다 빠르면 알림 표시하고 조기 종료
+                    showEndTimeInvalidAlert = true
+                    return
+                }
+            }
+
             if pendingDocumentId.isEmpty {
                 // ✅ 조율 문서 없이 +에서 시작한 경우 → 바로 생성
                 Task {
                     do {
-                        try await ScheduleRepository.shared.createConfirmedDirect(
+                        // MVVM: View → ViewModel → Repository(파사드) 순으로 위임
+                        try await vm.createConfirmedDirect(
                             groupId: currentGroupId,
                             title: inputTitle,
                             description: content,
                             finalDate: finalDate,
-                            finalEndDate: nil,
+                            finalEndDate: didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
                             icon: selectedIcon
                         )
                         dismiss()
@@ -301,7 +354,8 @@ struct DirectConfirmScheduleView: View {
                     finalDate: finalDate,
                     content: content,
                     icon: selectedIcon,
-                    confirmFlag: true
+                    confirmFlag: true,
+                    createdByUid: AuthManager.shared.currentUserData?.id ?? "" // 조율일정 생성자 uid 저장
                 )
                 NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
                 onConfirm?(finalDate, content)
@@ -330,6 +384,8 @@ struct DirectConfirmScheduleView: View {
                     Spacer()
                     Button("완료") {
                         didPickTime = true
+                        // 시작 시간 선택 시, 종료 시간이 아직 없으면 같은 시각으로 초기화
+                        if !didPickEndTime { selectedEndTimeOnly = selectedTimeOnly }
                         showTimePicker = false
                     }
                 }
@@ -339,10 +395,45 @@ struct DirectConfirmScheduleView: View {
                 DatePicker("", selection: $selectedTimeOnly, displayedComponents: [.hourAndMinute])
                     .datePickerStyle(.wheel)
                     .labelsHidden()
-                    .tint(Constants.Colors.primaryColor) 
+                    .tint(Constants.Colors.primaryColor)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal)
                 
+                Spacer(minLength: 12)
+            }
+            .presentationDetents([.height(320), .medium])
+        }
+        .sheet(isPresented: $showEndTimePicker) {
+            VStack(spacing: 12) {
+                HStack {
+                    Button("종료시간 없음") {
+                        // 종료 시간 선택 해제
+                        didPickEndTime = false
+                        showEndTimePicker = false
+                    }
+                    Spacer()
+                    Button("취소") { showEndTimePicker = false }
+                    Spacer()
+                    Button("완료") {
+                        // 종료 시간은 시작 시간과 동일하거나 이후여야 함
+                        let start = selectedTimeOnly
+                        if selectedEndTimeOnly < start {
+                            selectedEndTimeOnly = start
+                        }
+                        didPickEndTime = true
+                        showEndTimePicker = false
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 12)
+
+                DatePicker("", selection: $selectedEndTimeOnly, displayedComponents: [.hourAndMinute])
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .tint(Constants.Colors.primaryColor)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal)
+
                 Spacer(minLength: 12)
             }
             .presentationDetents([.height(320), .medium])
@@ -393,6 +484,11 @@ struct DirectConfirmScheduleView: View {
             Color(Constants.Colors.tintColor)
         )
         .toolbarBackground(.visible, for: .navigationBar)
+        .alert("종료 시간이 시작 시간보다 빠릅니다", isPresented: $showEndTimeInvalidAlert) {
+            Button("확인", role: .cancel) { }
+        } message: {
+            Text("종료 시간은 시작 시간과 같거나 이후여야 합니다.")
+        }
     }
     
     private var isTitleValid: Bool {
