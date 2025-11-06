@@ -104,7 +104,7 @@ struct CreatingGoalView: View {
                                                         .foregroundStyle(Constants.Colors.textColor)
                                                     Spacer()
                                                     Button {
-                                                        if viewModel.goalSection.count > 1 {
+                                                        if section.items.count > 1 {
                                                             viewModel.goalSectionItemsOrderChanging(section: section.wrappedValue, itemId: item.id, option: .moveUp)
                                                         }
                                                     } label: {
@@ -114,7 +114,7 @@ struct CreatingGoalView: View {
                                                             .foregroundStyle(Constants.Colors.lightGrayColor)
                                                     }
                                                     Button {
-                                                        if viewModel.goalSection.count > 1 {
+                                                        if section.items.count > 1 {
                                                             viewModel.goalSectionItemsOrderChanging(section: section.wrappedValue, itemId: item.id, option: .moveDown)
                                                         }
                                                     } label: {
