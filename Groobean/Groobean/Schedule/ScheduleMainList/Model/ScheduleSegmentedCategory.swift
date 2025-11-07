@@ -38,3 +38,23 @@ enum ScheduleSegmentedCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 }
+
+// 한글 라벨/대문자도 허용
+extension ScheduleSegmentedCategory{
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = (try? container.decode(String.self))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch raw {
+        case "pending", "PENDING", "조율 중인 일정":
+            self = .pending
+        case "confirmed", "CONFIRMED", "확정 일정":
+            self = .confirmed
+        default:
+            self = .pending
+        }
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(self.rawValue) // 저장은 표준 rawValue 유지
+    }
+}

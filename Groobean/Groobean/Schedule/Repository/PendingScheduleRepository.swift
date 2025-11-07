@@ -18,8 +18,14 @@ protocol PendingScheduleRepositoryType {
         voteEndDate: Date,
         tabRaw: String,
         styleRaw: String,
-        createdByUid: String?
+        createdByUid: String
     ) async throws -> String
+    
+    // 조율일정 삭제(문서 ID 기반) + 투표 데이터 정리
+    func deletePendingById(groupId: String, documentId: String) async
+    
+    // 조율일정 단건 조회 (서버 최신값)
+    func fetchPendingById(groupId: String, documentId: String) async throws -> PendingScheduleModel?
 }
 
 final class PendingScheduleRepository: PendingScheduleRepositoryType {
@@ -43,7 +49,7 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
         voteEndDate: Date,
         tabRaw: String,
         styleRaw: String,
-        createdByUid: String?
+        createdByUid: String
     ) async throws -> String {
         // 문서 ID 선점
         let ref = db.collection("groups")
@@ -53,6 +59,12 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
 
         let docId = ref.documentID
         let nowServer = FieldValue.serverTimestamp()
+        let currentUser = AuthManager.shared.currentUserData?.id ?? "unknown"
+        // 한글 주석: 호출부에서 전달된 생성자 UID를 우선 사용하고, 비어 있으면 현재 사용자로 대체
+        let creatorUid = {
+            let trimmed = createdByUid.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? currentUser : trimmed
+        }()
 
         // 업로드 페이로드
         let payload: [String: Any] = [
@@ -67,11 +79,14 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
             "styleRaw": styleRaw,
             "createdAt": nowServer,
             "updatedAt": nowServer,
-            // 생성자 uid는 파라미터 우선, 없으면 현재 사용자로 대체
-            "createdByUid": createdByUid ?? AuthManager.shared.currentUserData?.id ?? ""
+            // 생성자 UID
+            "createdByUid": creatorUid
         ]
 
         try await ref.setData(payload, merge: false)
+#if DEBUG
+        print("🟢 [CreatePending] createdByUid saved:", creatorUid, " docId:", docId)
+#endif
         return docId
     }
     
@@ -237,5 +252,17 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
             print("⚠️ 루트 문서 삭제 실패(무시 가능): \(error.localizedDescription)")
         }
     }
-
+    
+    // 한글 주석: FirestoreSwift 디코딩 사용(snap.data(as:)), createdByUid 등 필드가 모델로 매핑됨
+    // MARK: - Read (단건 조회)
+    /// 지정한 그룹/문서 ID로 조율일정을 단건 조회
+    func fetchPendingById(groupId: String, documentId: String) async throws -> PendingScheduleModel? {
+        let ref = db.collection("groups")
+            .document(groupId)
+            .collection("pendingSchedules")
+            .document(documentId)
+        let snap = try await ref.getDocument()
+        guard snap.exists else { return nil }
+        return try snap.data(as: PendingScheduleModel.self)
+    }
 }

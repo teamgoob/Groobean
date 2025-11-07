@@ -149,17 +149,12 @@ struct ConfirmedScheduleDetailView: View {
         }
         
 
-        
 
-
-        
-        
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
+        .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor, hideTabBar: false)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로가기 복원책임없음
         .toolbar(.hidden, for: .tabBar)
-        .customBackButton(title: "", color: Constants.Colors.primaryColor)
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
         .toolbarBackground(
@@ -264,7 +259,7 @@ private struct ParticipantsSection: View {
         .sheet(isPresented: $showParticipantsSheet) {
             ParticipantsSheetView(
                 vm: vm,
-                createdByUid: createdByUid,
+                creatorUid: createdByUid,
                 onCheckAttendance: onCheckAttendance
             )
             // 사용성: 중간·큰 두 단계 지원
@@ -277,7 +272,7 @@ private struct ParticipantsSection: View {
 // MARK: - 참여 인원 모달 시트
 private struct ParticipantsSheetView: View {
     @ObservedObject var vm: ParticipantsViewModel
-    let createdByUid: String?
+    let creatorUid: String?
     let onCheckAttendance: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -306,7 +301,7 @@ private struct ParticipantsSheetView: View {
                                         .foregroundColor(Constants.Colors.textColor)
                                         .font(.subheadline)
                                     // 역할 표기(가독성)
-                                    let isCreatorHere = (p.id == createdByUid)
+                                    let isCreatorHere = (p.id == creatorUid)
                                     let isOwnerHere = (p.id == GroupManager.shared.currentGroupData?.ownerId)
                                     Text(
                                         p.id == myUid ? "내 계정"
@@ -320,7 +315,7 @@ private struct ParticipantsSheetView: View {
                                 // 한국어 주석: 권한 규칙
                                 // - 현재 사용자가 '게시글 생성자(createdByUid)' 또는 '그룹 관리자(오너)'이면 모든 행에 대해 출석 처리 가능
                                 // - 그 외 일반 사용자는 '내 계정' 행에만 출석하기 가능
-                                let isCreator = (myUid != nil && myUid == createdByUid)
+                                let isCreator = (myUid != nil && myUid == creatorUid)
                                 let isAdmin: Bool = {
                                     // 그룹 오너(관리자) 판정: GroupManager의 현재 그룹 오너와 비교
                                     if let myUid {

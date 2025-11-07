@@ -60,7 +60,7 @@ final class ScheduleListViewModel: ObservableObject {
         // Firestore 문서 삭제 (조율일정 컬렉션)
         await repository.delete(
             groupId: groupId,
-            documentId: schedule.documentId,
+            documentId: schedule.documentId ?? "",
             in: ScheduleFacade.ScheduleCollection.pending
         )
         // 실시간 리스너가 꺼져 있는 경우에만 로컬 목록에서 제거

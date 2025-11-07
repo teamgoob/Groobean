@@ -22,7 +22,7 @@ protocol ScheduleRepositoryType {
         voteEndDate: Date,
         tabRaw: String,
         styleRaw: String,
-        createdByUid: String?
+        createdByUid: String
     ) async throws -> String
 
     // 조율 → 확정 이동
@@ -35,7 +35,8 @@ protocol ScheduleRepositoryType {
         description: String,
         finalDate: Date,
         finalEndDate: Date?,
-        icon: ScheduleIcon?
+        icon: ScheduleIcon?,
+        createdByUid: String
     ) async throws
 
     // 일정 삭제(통합 API)
@@ -93,7 +94,7 @@ final class ScheduleFacade {
         voteEndDate: Date,
         tabRaw: String,
         styleRaw: String,
-        createdByUid: String?
+        createdByUid: String
     ) async throws -> String {
         return try await pendingRepo.createPendingSchedule(
             groupId: groupId,
@@ -115,7 +116,9 @@ final class ScheduleFacade {
         description: String,
         finalDate: Date,
         finalEndDate: Date? = nil,
-        icon: ScheduleIcon? = nil
+        icon: ScheduleIcon? = nil,
+        createdByUid: String
+
     ) async throws {
         // 도메인 저장소로 위임: 권한 가드/알림 포함 구현은 ConfirmedScheduleRepository에서 단일 관리
         try await confirmedRepo.createConfirmedDirect(
@@ -124,7 +127,9 @@ final class ScheduleFacade {
             description: description,
             finalDate: finalDate,
             finalEndDate: finalEndDate,
-            icon: icon
+            icon: icon,
+            createdByUid: createdByUid
+
         )
     }
 
@@ -141,7 +146,7 @@ final class ScheduleFacade {
     /// 설명: 파사드에서 조율 삭제는 PendingScheduleRepository로 위임만 수행
     /// 왜: 관심사 분리(도메인별 로직 응집) + 테스트 용이성
     func deletePendingById(groupId: String, documentId: String) async {
-        await PendingScheduleRepository.shared.deletePendingById(groupId: groupId, documentId: documentId)
+        await pendingRepo.deletePendingById(groupId: groupId, documentId: documentId)
     }
     
     // MARK: - 일정 삭제(통합 API)

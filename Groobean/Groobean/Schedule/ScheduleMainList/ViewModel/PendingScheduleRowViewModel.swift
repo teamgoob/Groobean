@@ -77,7 +77,7 @@ final class PendingScheduleRowViewModel: ObservableObject {
             // 같은 날 비교를 안전하게 위해 자정 기준으로 정규화
             let key = Calendar.current.startOfDay(for: day)
             // 문서 ID는 비옵셔널이므로 옵셔널 바인딩이 불필요
-            let idString = schedule.documentId
+            let idString = schedule.documentId ?? ""
             // 그룹 ID를 함께 전달해야 그룹별 투표 여부를 올바르게 조회할 수 있음
             let mine = await repository.fetchMyVotes(groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "", scheduleId: idString, date: key) // 그룹 경로 사용
             if mine.isEmpty == false { any = true; break }

@@ -56,7 +56,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     
     init(schedule: PendingScheduleModel, groupId: String, repository: ScheduleVoteRepository = FirestoreScheduleVoteRepository.shared) {
         self.repository = repository
-        self.scheduleId = schedule.documentId
+        self.scheduleId = schedule.documentId ?? ""
         self.groupId = groupId
         // 시/분이 다른 동일 날짜가 여러 개 들어올 수 있어 '하루' 기준으로 통합
         let cal = Calendar.current

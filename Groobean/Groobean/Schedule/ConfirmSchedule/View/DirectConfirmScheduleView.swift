@@ -83,7 +83,6 @@ struct DirectConfirmScheduleView: View {
                     .foregroundColor(Constants.Colors.primaryColor)
                     .font(.title2)
                     .fontWeight(.semibold)
-                    .padding(8)
                     .background(Color.clear)
                     .cornerRadius(8)
                     
@@ -141,7 +140,7 @@ struct DirectConfirmScheduleView: View {
         
         
         
-        
+        // MARK: - 일정 설정
         ScrollView(.vertical, showsIndicators: false) {
             // MARK: - 일정 타입 선택
             
@@ -188,7 +187,7 @@ struct DirectConfirmScheduleView: View {
                                 Text(!didPickDate && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: selectedDateOnly))
                                     .lineLimit(1)
                             } else {
-                                Text(selectedDateFromExpected == nil && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: (selectedDateFromExpected ?? selectedDateOnly)))
+                                Text(selectedDateFromExpected == nil && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: selectedDateOnly))
                                     .lineLimit(1)
                             }
                         }
@@ -207,6 +206,18 @@ struct DirectConfirmScheduleView: View {
                     }
                     .buttonStyle(.plain)
 
+                    // 시간이 선택되었으면 선택된 시간 배지 노출
+                    if didPickTime {
+                        HStack {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                            Text("시작 시간 : \(DateFormatter.timeOnly.string(from: selectedTimeOnly))")
+
+                        }
+                        .foregroundColor(Constants.Colors.textColor)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding()
+                    }
+                    
                     // 종료 시간 선택(옵셔널)
                     Button {
                         // 시작 시간이 먼저 선택되어야 종료 시간 선택 가능
@@ -219,40 +230,15 @@ struct DirectConfirmScheduleView: View {
                     } label: {
                         HStack {
                             Image(systemName: "clock.arrow.2.circlepath")
-                            Text(didPickEndTime ? "종료 시간: \(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))" : "종료 시간을 선택하세요 (선택)")
+                            Text(didPickEndTime ? "종료 시간 : \(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))" : "종료 시간을 선택하세요 (선택)")
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .foregroundColor(didPickEndTime ? Constants.Colors.primaryColor : Constants.Colors.lightGrayColor)
-                        .background(
-                            RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
-                                .fill(didPickEndTime ? Constants.Colors.tintColor : Color.white)
-                        )
+                        .foregroundColor(didPickEndTime ? Constants.Colors.textColor : Constants.Colors.lightGrayColor)
                     }
                     .buttonStyle(.plain)
 
-                    // 시간이 선택되었으면 선택된 시간 배지 노출
-                    if didPickTime {
-                        Text(DateFormatter.timeOnly.string(from: selectedTimeOnly))
-                            .foregroundColor(Constants.Colors.textColor)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
-                                    .fill(Color(Constants.Colors.primaryColor))
-                            )
-                    }
-                    if didPickEndTime {
-                        Text(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))
-                            .foregroundColor(Constants.Colors.textColor)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
-                                    .fill(Color(Constants.Colors.primaryColor))
-                            )
-                    }
                 }
                 .padding(.vertical, 12)
                 .padding(.horizontal, 16)
@@ -302,12 +288,8 @@ struct DirectConfirmScheduleView: View {
         }
         .padding(.horizontal, 20)
 
-        
-        
-        
         //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
-        // MARK: 확정 버튼
-
+        // MARK: - 확정버튼
         Button {
             let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
             guard !currentGroupId.isEmpty else { return }
@@ -338,7 +320,9 @@ struct DirectConfirmScheduleView: View {
                             description: content,
                             finalDate: finalDate,
                             finalEndDate: didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
-                            icon: selectedIcon
+                            icon: selectedIcon,
+                            // 생성자 UID: currentUserData.id 사용(앱 전역 UID 기준 통일)
+                            createdByUid: AuthManager.shared.currentUserData?.id ?? ""
                         )
                         dismiss()
                     } catch {
@@ -371,9 +355,9 @@ struct DirectConfirmScheduleView: View {
         
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
-        
+        .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: true)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
+
         //확정 일정 날짜 선택하는 피커
         .sheet(isPresented: $showTimePicker) {
             VStack(spacing: 12) {
@@ -477,7 +461,6 @@ struct DirectConfirmScheduleView: View {
             Button("취소", role: .cancel) { }
         }
         .toolbar(.hidden, for: .tabBar)
-        .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor)
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
         .toolbarBackground(
@@ -520,6 +503,7 @@ struct DirectConfirmScheduleView: View {
         
         return cal.date(from: comps) ?? date
     }
+
     
     // MARK: - 하단 푸터 안내 문구
     private var footerHint: String {

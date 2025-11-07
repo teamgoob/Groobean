@@ -23,7 +23,9 @@ protocol ConfirmedScheduleRepositoryType {
         description: String,
         finalDate: Date,
         finalEndDate: Date?,
-        icon: ScheduleIcon?
+        icon: ScheduleIcon?,
+        createdByUid: String
+
     ) async throws
     func deleteConfirmed(documentId: String, groupId: String) async throws
 
@@ -87,15 +89,17 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         description: String,
         finalDate: Date,
         finalEndDate: Date? = nil,
-        icon: ScheduleIcon? = nil
+        icon: ScheduleIcon? = nil,
+        createdByUid: String
+
     ) async throws {
         let db = self.db
         
-        // 권한 가드: 그룹 멤버만 바로 확정 생성 가능 (관리자는 항상 통과)
-        let currentUid = AuthManager.shared.currentUser?.uid ?? ""
+        // 주입된 생성자 UID로 권한 및 작성자 저장을 일관 처리
+        let actorUid = createdByUid
         let groupDataForAuth = await GroupManager.shared.loadGroupData(for: groupId)
-        let isAdmin = (groupDataForAuth?.ownerId == currentUid)
-        let isMember = groupDataForAuth?.members[currentUid] != nil
+        let isAdmin = (groupDataForAuth?.ownerId == actorUid)
+        let isMember = groupDataForAuth?.members[actorUid] != nil
         guard isAdmin || isMember else {
             throw NSError(domain: "ConfirmedScheduleRepository", code: 403, userInfo: [
                 NSLocalizedDescriptionKey: "확정 생성 권한이 없습니다. 그룹 멤버만 생성할 수 있습니다."
@@ -118,8 +122,8 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
             "createdAt": FieldValue.serverTimestamp(),
             "updatedAt": FieldValue.serverTimestamp()
         ]
-        // 생성자 uid 저장 (바로 확정의 경우 현재 사용자)
-        payload["createdByUid"] = AuthManager.shared.currentUser?.uid ?? ""
+        // 생성자 uid 저장 (바로 확정의 경우 주입된 UID 사용)
+        payload["createdByUid"] = actorUid
         
         if let end = finalEndDate {
             payload["finalEndDate"] = Timestamp(date: end)
@@ -131,9 +135,10 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         // ✨ 일정 확정 알림 발송
         Task {
             do {
-                // 현재 사용자 ID 가져오기
-                guard let userId = AuthManager.shared.currentUser?.uid else {
-                    print("⚠️ 사용자 ID 없음 - 알림 발송 생략")
+                // 주입된 UID 사용
+                let userId = actorUid
+                if userId.isEmpty {
+                    print("⚠️ 생성자 UID 없음 - 알림 발송 생략")
                     return
                 }
 

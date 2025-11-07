@@ -20,7 +20,7 @@ extension PendingScheduleModel {
             "icon": icon,
             "title": title,
             "subtitle": subtitle as Any,
-            "tabRaw": tab.rawValue,
+            "tabRaw": tabRaw.rawValue,
             "styleRaw": style.rawValue,
             "expectedDates": expectedDates,      // Date 배열은 Timestamp로 자동 변환됨
             "voteStartDate": voteStartDate,
@@ -84,7 +84,7 @@ extension PendingScheduleModel {
             title: title,
             subtitle: subtitle,
             createdByUid: AuthManager.shared.currentUserData?.id ?? "", // 조율일정 생성자 uid 저장
-            tab: tab,
+            tabRaw: tab,
             style: style,
             expectedDates: expectedDates,
             voteStartDate: voteStartDate,

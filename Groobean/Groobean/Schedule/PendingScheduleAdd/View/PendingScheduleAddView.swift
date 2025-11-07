@@ -96,8 +96,6 @@ struct PendingScheduleAddView: View {
             .navigationTitle("일정 추가하기")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
-            // 커스텀 뒤로가기 버튼 적용
-            .customBackButton()
             .toolbar(.hidden, for: .bottomBar)
             .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
@@ -105,9 +103,8 @@ struct PendingScheduleAddView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .hideKeyboardOnTap()
-//        .hideFloatingTabBar(forNow: false , forNext: true)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
+        .customBackButton(title: "", color: Constants.Colors.tintColor, hideTabBar: false)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
     }

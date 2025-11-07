@@ -1,5 +1,5 @@
 //
-//  ConfirmedScheduleListViewModel.swift
+//  ConfirmedScheduleViewModel.swift
 //  Groobean
 //
 //  Created by kaeun on 10/19/25.

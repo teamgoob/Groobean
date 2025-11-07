@@ -15,9 +15,9 @@ struct ScheduleVotingResultView: View {
     
     // 선택된 날짜 (칩을 누르면 해당 날짜의 24시간 리스트를 바로 아래에 표시)
     @State private var selected: Date?
-    // 한국어: 투표 시간 선택 풀스크린 시트를 제어
+    // 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
-    // 한국어: 투표 기간 종료 알림 노출 상태
+    // 투표 기간 종료 알림 노출 상태
     @State private var showVoteClosedAlert: Bool = false
     
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
@@ -83,8 +83,8 @@ struct ScheduleVotingResultView: View {
                             let endDay = cal.startOfDay(for: schedule.voteEndDate)
                             let startDay = cal.startOfDay(for: schedule.voteStartDate)
                             
-                            // 투표 종료일을 지나면 시트로 가지 않고 알림을 표시
-                            if today > endDay {
+                            // 투표 기간 외에는 시트로 가지 않고 알림을 표시
+                            if today < startDay || today > endDay {
                                 showVoteClosedAlert = true
                             } else {
                                 isPresentingVotePicker = true
@@ -129,22 +129,18 @@ struct ScheduleVotingResultView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
-            .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor)
-            //스와이프-뒤로 제스처 활성화
-            .background(EnableSwipeBack())
             .toolbarBackground(
                 Color(Constants.Colors.tintColor)
             )
             .toolbarBackground(.visible, for: .navigationBar)
-//            .hideFloatingTabBar(forNow: false , forNext: true)
-            //탭바 숨김
-            .hideFloatingTabBarStacked()
-        
-        
+            .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor, hideTabBar: true)
+            .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로가도 복원책임 없음
+        //스와이프-뒤로 제스처 활성화
+            .background(EnableSwipeBack())
             .alert("투표할 수 없습니다", isPresented: $showVoteClosedAlert) {
                 Button("확인") {}
             } message: {
-                Text("투표 기간이 종료되었습니다.")
+                Text("투표 기간이 아닙니다.")
             }
 
         }

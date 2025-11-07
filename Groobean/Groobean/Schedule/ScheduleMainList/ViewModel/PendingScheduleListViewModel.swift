@@ -54,10 +54,10 @@ final class PendingScheduleListViewModel: ObservableObject {
         // Firestore 문서 삭제
         for schedule in targets {
             // 실제 경로는 pendingSchedules (투표/집계 정리 포함)
-            print("[DEL] groups/\(groupId)/pendingSchedules/\(schedule.documentId)")
+            print("[DEL] groups/\(groupId)/pendingSchedules/\(schedule.documentId ?? "")")
             await repository.delete(
                 groupId: groupId,
-                documentId: schedule.documentId,
+                documentId: schedule.documentId ?? "",
                 in: ScheduleFacade.ScheduleCollection.pending
             )
         }

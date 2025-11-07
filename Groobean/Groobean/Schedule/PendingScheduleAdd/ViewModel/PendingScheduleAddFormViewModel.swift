@@ -35,7 +35,7 @@ class PendingScheduleAddFormViewModel: ObservableObject {
 
 
     // 생성자: 메뉴에서 선택된 그룹 ID와 저장소를 주입 (기본은 실제 구현)
-    init(groupId: String, repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+    init(groupId: String, repository: ScheduleRepositoryType = ScheduleFacade.shared) {
         // 외부에서 주입된 값이 우선. 비면 AuthManager의 현재 선택 그룹을 사용
         let authSelected = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
         self.groupId = groupId.isEmpty ? authSelected : groupId
@@ -84,8 +84,7 @@ class PendingScheduleAddFormViewModel: ObservableObject {
                 voteEndDate: voteEndDate,
                 tabRaw: tab.rawValue,
                 styleRaw: style.rawValue,
-                createdByUid: AuthManager.shared.currentUserData?.id
-            )
+                createdByUid: AuthManager.shared.currentUserData?.id ?? "unknown"            )
 
             // 조율일정 생성 알림 전송 (비동기로 실행하여 업로드 응답 속도에 영향 없도록)
             Task {
