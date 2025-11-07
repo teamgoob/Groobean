@@ -12,6 +12,7 @@ import Kingfisher
 struct BoardEditingView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = BoardEditingViewModel()
+    @State private var groupManager = GroupManager.shared
     @State private var selectedCategory: String = "일반"
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     
@@ -47,7 +48,9 @@ struct BoardEditingView: View {
                 // MARK: - 스크롤뷰 (입력 폼)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        categorySelectionView
+                        if groupManager.isOwner {
+                            categorySelectionView
+                        }
                         titleInputView
                         contentInputView
                         imageSelectionView
@@ -122,7 +125,7 @@ struct BoardEditingView: View {
     
     // MARK: - 카테고리 선택 뷰
     private var categorySelectionView: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("카테고리")
                 .font(.headline)
                 .fontWeight(.bold)
@@ -139,9 +142,8 @@ struct BoardEditingView: View {
                         }
                     )
                 }
-                
-                Spacer()
             }
+            .padding(.bottom, -15)
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
@@ -167,6 +169,7 @@ struct BoardEditingView: View {
                 .foregroundColor(Constants.Colors.textColor)
         }
         .padding(.horizontal, 16)
+        .padding(.top, 16)
     }
     
     // MARK: - 내용 입력 뷰
