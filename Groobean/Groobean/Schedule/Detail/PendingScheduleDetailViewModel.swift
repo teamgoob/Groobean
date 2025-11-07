@@ -27,25 +27,34 @@ final class PendingScheduleDetailViewModel: ObservableObject {
     // Firestore에서 최신 문서를 다시 불러와 schedule 갱신
     @MainActor
     func refreshFromServer() async {
-        // 한글 주석: 그룹 ID 추출 (AuthManager > GroupManager 순서)
+        // 그룹 ID 추출 (사용자 선택 그룹 우선, 없으면 GroupManager)
         guard let gid = AuthManager.shared.currentUserData?.selectedGroupId ??
                         GroupManager.shared.currentGroupData?.id else {
             print("⚠️ [RefreshPending] groupId를 찾을 수 없음")
             return
         }
-        
+
+        // @DocumentID 는 옵셔널이므로 빈/누락 상태에서 서버 조회를 막아야 함
+        guard let docId = schedule.documentId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !docId.isEmpty else {
+            print("⚠️ [RefreshPending] documentId 비어 있음 — 서버 조회 생략")
+            return
+        }
+
         do {
-            // 레포지토리에서 최신 문서 가져오기
+            // 서버에서 최신 문서를 가져옴
             if let latest = try await PendingScheduleRepository.shared
-                .fetchPendingById(groupId: gid, documentId: schedule.documentId ?? "") {
+                .fetchPendingById(groupId: gid, documentId: docId) {
                 
-                // 한글 주석: 서버 기준 creator가 다를 경우 교체
+                // 서버 기준 creator가 다르면 교체 로그 출력
                 if latest.createdByUid != schedule.createdByUid {
                     print("🟢 [RefreshPending] creator 교체:", schedule.createdByUid, "→", latest.createdByUid)
                 }
+
+                // 최신 문서로 교체
                 self.schedule = latest
             } else {
-                print("⚠️ [RefreshPending] 서버에서 문서를 찾을 수 없음:", schedule.documentId)
+                print("⚠️ [RefreshPending] 서버에서 문서를 찾을 수 없음:", docId)
             }
         } catch {
             print("⚠️ [RefreshPending] 서버 갱신 실패:", error)

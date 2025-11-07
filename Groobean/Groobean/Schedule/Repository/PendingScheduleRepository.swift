@@ -8,6 +8,11 @@
 import Foundation
 import FirebaseFirestore
 
+enum PendingRepoError: Error {
+    case emptyGroupId
+    case emptyDocumentId
+}
+
 protocol PendingScheduleRepositoryType {
     func createPendingSchedule(
         groupId: String,
@@ -257,10 +262,27 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
     // MARK: - Read (단건 조회)
     /// 지정한 그룹/문서 ID로 조율일정을 단건 조회
     func fetchPendingById(groupId: String, documentId: String) async throws -> PendingScheduleModel? {
+        // 한글 주석: 경로 안전성 체크 (빈 문자열이면 Firestore가 "Document path cannot be empty." 예외를 던짐)
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let docId = documentId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            #if DEBUG
+            print("⚠️ [FetchPending] groupId 비어 있음")
+            #endif
+            throw PendingRepoError.emptyGroupId
+        }
+        guard !docId.isEmpty else {
+            #if DEBUG
+            print("⚠️ [FetchPending] documentId 비어 있음")
+            #endif
+            throw PendingRepoError.emptyDocumentId
+        }
+
         let ref = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("pendingSchedules")
-            .document(documentId)
+            .document(docId)
+
         let snap = try await ref.getDocument()
         guard snap.exists else { return nil }
         return try snap.data(as: PendingScheduleModel.self)
