@@ -87,6 +87,12 @@ struct ScheduleVotingResultView: View {
                             if today < startDay || today > endDay {
                                 showVoteClosedAlert = true
                             } else {
+                                // 시트 오픈 전에 뷰모델에 식별자(gid/sid) 주입
+                                let gid = AuthManager.shared.currentUserData?.selectedGroupId
+                                    ?? GroupManager.shared.currentGroupData?.id
+                                vm.setGroupIdIfNeeded(gid)
+                                vm.setScheduleIdIfNeeded(schedule.documentId)
+
                                 isPresentingVotePicker = true
                             }
                         }
@@ -188,30 +194,21 @@ private struct VoteSheet: View {
                 schedule: schedule,
                 selectedDate: selected
             ) { (slots: Set<TimeSlot>) in
-                // 한국어: 확인 버튼 탭 시 처리 (분기/await를 함수처럼 나눠 타입체커 부담 경감)
-                _ = Task {
+                // 한국어: 확인 버튼 탭 시 처리 (동일 VM 인스턴스 사용 + 중복 알림 제거)
+                Task {
+                    // 선택된 날짜가 없으면 종료
                     guard let day = selected else { return }
                     let dayKey = Calendar.current.startOfDay(for: day)
 
-                    //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
-                    await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
+                    // 1) 저장 (VM 내부에서 gid/sid 가드 + didSubmitVotes 알림 전송까지 처리)
+                    await vm.saveMyVotes(for: dayKey, slots: slots)
 
-                    // 내 투표 직후: 낙관적 갱신으로 즉시 내 아바타 반영 + 한 번 더 서버에서 최신화
+                    // 2) 낙관적 아바타 반영 후 서버에서 최신화
                     await vm.applyOptimisticMyAvatar(for: dayKey, slots: slots)
                     await vm.reloadVotersBySlot(for: dayKey)
 
-                    // 그룹별로 집계/리스트를 갱신하기 위해 groupId를 함께 전달
-                    NotificationCenter.default.post(
-                        name: .didSubmitVotes,
-                        object: nil,
-                        userInfo: [
-                            "scheduleId": schedule.documentId,
-                            "groupId": AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 그룹 식별자도 함께 전송
-                        ]
-                    )
-
-                    // 3) 집계 재조회
-                    await vm.loadAggregates(for: schedule)
+                    // 3) 집계 재조회 (같은 날짜 기준)
+                    await vm.loadAggregates(for: dayKey)
 
                     // 4) 시트 닫기
                     await MainActor.run { isPresenting = false }
@@ -225,4 +222,3 @@ private struct VoteSheet: View {
         .presentationDragIndicator(.visible)
     }
 }
-

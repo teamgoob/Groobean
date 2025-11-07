@@ -26,17 +26,8 @@ struct PendingScheduleAddView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // MARK: - 배경색
-                LinearGradient(
-                    gradient: Gradient(stops: [
-                        .init(color: Constants.Colors.primaryColor, location: 0.0),
-                        .init(color: Constants.Colors.primaryColor, location: 0.4),
-                        .init(color: .white, location: 0.7),
-                        .init(color: .white, location: 1.0)
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                // MARK: - 배경색 (단색)
+                Color(Constants.Colors.primaryColor.opacity(0.5))
                 .ignoresSafeArea()
                 // MARK: - UI본문 PendingSchduleFormView
                 ScrollView {

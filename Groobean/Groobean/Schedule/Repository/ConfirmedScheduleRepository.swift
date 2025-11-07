@@ -48,12 +48,19 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         onChange: @escaping ([ConfirmedScheduleModel]) -> Void,
         onError: @escaping (Error) -> Void
     ) {
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            listener?.remove()
+            listener = nil
+            onChange([]) // 그룹 ID가 없으면 리스너를 시작하지 않음
+            return
+        }
         stopListening()
 
         // Required Firestore index: collection "confirmedSchedules" with field "finalDate" (type: timestamp) ascending
         // /groups/{groupId}/confirmedSchedules 경로에서 finalDate 기준 정렬
         let ref = db
-            .collection("groups").document(groupId)
+            .collection("groups").document(gid)
             .collection("confirmedSchedules")
             .order(by: "finalDate", descending: false)
 
@@ -95,9 +102,16 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
     ) async throws {
         let db = self.db
         
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            throw NSError(domain: "ConfirmedScheduleRepository", code: 400, userInfo: [
+                NSLocalizedDescriptionKey: "groupId가 비어 있습니다."
+            ])
+        }
+        
         // 주입된 생성자 UID로 권한 및 작성자 저장을 일관 처리
         let actorUid = createdByUid
-        let groupDataForAuth = await GroupManager.shared.loadGroupData(for: groupId)
+        let groupDataForAuth = await GroupManager.shared.loadGroupData(for: gid)
         let isAdmin = (groupDataForAuth?.ownerId == actorUid)
         let isMember = groupDataForAuth?.members[actorUid] != nil
         guard isAdmin || isMember else {
@@ -107,14 +121,14 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         }
         
         let ref = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("confirmedSchedules")
             .document()                  // 새 문서 ID 생성
         let docId = ref.documentID
 
         var payload: [String: Any] = [
             "id": docId,
-            "groupId": groupId,
+            "groupId": gid,
             "title": title,
             "description": description,
             "finalDate": Timestamp(date: finalDate),
@@ -143,17 +157,17 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
                 }
 
                 // 표시 이름 가져오기 (별명 우선, 없으면 본명)
-                let displayName = await ConfirmedScheduleRepository.shared.getDisplayName(userId: userId, groupId: groupId)
+                let displayName = await ConfirmedScheduleRepository.shared.getDisplayName(userId: userId, groupId: gid)
 
                 // 그룹명 가져오기
-                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupData = await GroupManager.shared.loadGroupData(for: gid)
                 let groupName = groupData?.name ?? "그룹"
 
                 _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
                     scheduleId: docId,
                     scheduleTitle: title,
                     confirmerName: displayName,
-                    groupId: groupId,
+                    groupId: gid,
                     groupName: groupName
                 )
                 print("✅ 바로 확정 알림 발송 성공: \(title)")
@@ -270,11 +284,19 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         let groupId = payload.groupId
         let pendingId = payload.documentId
 
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pid = pendingId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !pid.isEmpty else {
+            throw NSError(domain: "ConfirmedScheduleRepository", code: 400, userInfo: [
+                NSLocalizedDescriptionKey: "groupId/documentId가 비어 있습니다."
+            ])
+        }
+
         // 1️⃣ 조율 일정 문서를 읽기
         let pendingRef = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("pendingSchedules")
-            .document(pendingId)
+            .document(pid)
 
         guard let pendingData = try await pendingRef.getDocument().data() else {
             throw NSError(domain: "ConfirmedScheduleRepository", code: 404, userInfo: [
@@ -286,7 +308,7 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         // 현재 로그인한 사용자 uid
         let currentUid = AuthManager.shared.currentUser?.uid ?? ""
         // 그룹 정보 로드로 관리자(owner) 여부 판정
-        let groupDataForAuth = await GroupManager.shared.loadGroupData(for: groupId)
+        let groupDataForAuth = await GroupManager.shared.loadGroupData(for: gid)
         let isAdmin = (groupDataForAuth?.ownerId == currentUid)
         // 조율일정 생성자 uid (기존 문서에 없을 수 있어 옵셔널 처리)
         let createdByUid = (pendingData["createdByUid"] as? String) ?? ""
@@ -301,8 +323,8 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         // 2️⃣ 읽은 데이터를 확정 일정 컬렉션으로 복사(확정 전용 필드 보강 + 조율 전용 필드 정리)
         var confirmedPayload = pendingData // 기존 조율 데이터 복사
 
-        confirmedPayload["id"] = pendingId
-        confirmedPayload["groupId"] = groupId
+        confirmedPayload["id"] = pid
+        confirmedPayload["groupId"] = gid
         confirmedPayload["title"] = payload.title
         confirmedPayload["description"] = payload.content
         confirmedPayload["finalDate"] = Timestamp(date: payload.finalDate)
@@ -327,24 +349,24 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
         confirmedPayload["voteAggregates"] = FieldValue.delete()
 
         let confirmedRef = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("confirmedSchedules")
-            .document(pendingId)
+            .document(pid)
 
         try await confirmedRef.setData(confirmedPayload, merge: true)
 
         // 확정 성공 후: 투표 데이터 정리 (C안 평탄화 + 집계 + 레거시 보조)
         do {
-            let groupDoc = db.collection("groups").document(groupId)
+            let groupDoc = db.collection("groups").document(gid)
 
             // 1) /groups/{groupId}/voteEntries (where scheduleId == pendingId) 일괄 삭제
-            try await PendingScheduleRepository.shared.deleteVoteEntriesBySchedule(groupId: groupId, scheduleId: pendingId)
+            try await PendingScheduleRepository.shared.deleteVoteEntriesBySchedule(groupId: gid, scheduleId: pid)
 
             // 2) 평탄화된 경로 삭제: /groups/{groupId}/voteAggregates/{scheduleId}_{dayKey} 전체 삭제
             // 이유: dates 서브컬렉션을 제거하고 문서ID를 {scheduleId}_{dayKey}로 평탄화했으므로,
             //       {pendingId}_ 프리픽스를 가진 문서들을 범위 쿼리로 일괄 삭제
             let aggCol = groupDoc.collection("voteAggregates")
-            let prefix = pendingId + "_"
+            let prefix = pid + "_"
             let upperBound = prefix + "\u{F7FF}" // Firestore 범위 쿼리용 상한
 
             let snap = try await aggCol
@@ -379,17 +401,17 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
                 }
 
                 // 표시 이름 가져오기 (별명 우선, 없으면 본명)
-                let displayName = await self.getDisplayName(userId: userId, groupId: groupId)
+                let displayName = await self.getDisplayName(userId: userId, groupId: gid)
 
                 // 그룹명 가져오기
-                let groupData = await GroupManager.shared.loadGroupData(for: groupId)
+                let groupData = await GroupManager.shared.loadGroupData(for: gid)
                 let groupName = groupData?.name ?? "그룹"
 
                 _ = try await NotificationAPI.shared.sendScheduleConfirmationNotification(
-                    scheduleId: pendingId,
+                    scheduleId: pid,
                     scheduleTitle: payload.title,
                     confirmerName: displayName,
-                    groupId: groupId,
+                    groupId: gid,
                     groupName: groupName
                 )
                 print("✅ 일정 확정 알림 발송 성공: \(payload.title)")

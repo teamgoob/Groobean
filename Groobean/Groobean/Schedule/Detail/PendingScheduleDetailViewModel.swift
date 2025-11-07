@@ -23,6 +23,11 @@ final class PendingScheduleDetailViewModel: ObservableObject {
         // 한글 주석: 변경된 모델로 교체하여 canShowBothButtons 등 계산 프로퍼티가 최신 값으로 동작
         self.schedule = new
     }
+    @MainActor
+    func updateScheduleAndRefresh(_ newSchedule: PendingScheduleModel) async {
+        self.schedule = newSchedule
+        await refreshFromServer()
+    }
     
     // Firestore에서 최신 문서를 다시 불러와 schedule 갱신
     @MainActor

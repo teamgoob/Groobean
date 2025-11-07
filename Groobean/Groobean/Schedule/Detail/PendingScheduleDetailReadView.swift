@@ -143,7 +143,7 @@ struct PendingScheduleDetailView: View {
         ZStack{
             
             // MARK: - 배경색
-            backgroundGradient
+            Color(Constants.Colors.primaryColor.opacity(0.5))
             .ignoresSafeArea()
             
             ScrollView(.vertical, showsIndicators: true) {
@@ -321,10 +321,10 @@ struct PendingScheduleDetailScreen: View {
             }
             // 문서가 바뀌면 VM의 schedule만 교체 + 서버 최신값으로 재동기화
             .onChange(of: schedule.documentId) { _ in
-                vm.updateSchedule(schedule) // 한글 주석: 새 문서로 갱신
-                Task { await vm.refreshFromServer() }
+                // 문서 ID가 채워지면 다시 서버 새로고침
+                Task { await vm.updateScheduleAndRefresh(schedule) }
             }
-            // 문서 ID 기준으로 뷰 트리를 재계산하고 싶다면 함께 사용 가능(옵션)
-            .id(schedule.documentId)
+            // ID가 변경되면 뷰 전체 리빌드 (documentId nil 방지)
+            .id(schedule.documentId ?? UUID().uuidString)
     }
 }

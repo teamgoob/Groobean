@@ -47,8 +47,34 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     
     // Firestore 접근을 뷰모델에서 직접 하지 않고 저장소(Repository)로 위임
     private let repository: ScheduleVoteRepository
-    private let scheduleId: String
-    private let groupId: String
+    // 한글 주석: 런타임에 식별자(gid/sid)를 주입/갱신할 수 있도록 변경
+    @Published var scheduleId: String
+    @Published var groupId: String
+
+    // MARK: - 외부에서 그룹/스케줄 ID 안전 주입
+    @MainActor
+    func setGroupIdIfNeeded(_ newId: String?) {
+        let gid = newId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !gid.isEmpty else { return }
+        if self.groupId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || self.groupId != gid {
+            self.groupId = gid
+            #if DEBUG
+            print("🟢 [ResultVM] groupId 갱신: \(gid)")
+            #endif
+        }
+    }
+
+    @MainActor
+    func setScheduleIdIfNeeded(_ newId: String?) {
+        let sid = newId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !sid.isEmpty else { return }
+        if self.scheduleId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || self.scheduleId != sid {
+            self.scheduleId = sid
+            #if DEBUG
+            print("🟢 [ResultVM] scheduleId 갱신: \(sid)")
+            #endif
+        }
+    }
     
     // 프로필 URL 캐싱 서비스 (공용 ProfileService 사용)
     private let profileService = ProfileService.shared
@@ -75,9 +101,15 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 특정 날짜의 집계만 로딩 (이미 로딩했다면 건너뜀)
     func loadAggregate(forDay date: Date) async {
         let day = normalize(date)
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [ResultVM] loadAggregate(forDay:): 빈 ID(gid:'\(gid)' sid:'\(sid)') → 조회 생략")
+            return
+        }
         // 이미 로딩된 날짜면 스킵
         if loadedAggregateDays.contains(day) { return }
-        let map = await repository.fetchAggregatedCounts(groupId: groupId, scheduleId: scheduleId, date: day)
+        let map = await repository.fetchAggregatedCounts(groupId: gid, scheduleId: sid, date: day)
         await MainActor.run {
             // 날짜별 집계 맵만 갱신
             self.voteCountsByDate[day] = map
@@ -88,6 +120,12 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 특정 날짜의 투표자 아바타만 로딩 (이미 로딩했다면 건너뜀)
     func loadVotersBySlot(forDay date: Date) async {
         let day = normalize(date)
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [ResultVM] loadVotersBySlot(forDay:): 빈 ID(gid:'\(gid)' sid:'\(sid)') → 조회 생략")
+            return
+        }
         // 이미 로딩된 날짜면 스킵
         if loadedVoterDays.contains(day) { return }
 
@@ -95,9 +133,9 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         let dayKey = dayKeyString(for: day)
         do {
             // 경로: /groups/{groupId}/voteEntries where scheduleId == X AND dayKey == Y
-            let col = db.collection("groups").document(groupId).collection("voteEntries")
+            let col = db.collection("groups").document(gid).collection("voteEntries")
             let snap = try await col
-                .whereField("scheduleId", isEqualTo: scheduleId)
+                .whereField("scheduleId", isEqualTo: sid)
                 .whereField("dayKey", isEqualTo: dayKey)
                 .getDocuments()
 
@@ -116,7 +154,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
             }
 
             // uid → url 배치 조회 (그룹 우선)
-            let urlMap = await profileService.urls(for: allUIDs, groupId: groupId)
+            let urlMap = await profileService.urls(for: allUIDs, groupId: gid)
 
             // 슬롯별로 URL 배열 구성
             var map: VoterAvatarMap = [:]
@@ -163,17 +201,37 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         }
     }
 
+    // 한글 주석: 특정 날짜의 집계 카운트를 서버에서 읽어서 캐시에 반영
+    func loadAggregates(for date: Date) async {
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [ResultVM] loadAggregates(for:): 빈 ID(gid:'\(gid)' sid:'\(sid)') → 조회 생략")
+            return
+        }
+        let map = await repository.fetchAggregatedCounts(groupId: gid, scheduleId: sid, date: date)
+        await MainActor.run {
+            self.voteCountsByDate[date] = map
+        }
+    }
+
     // MARK: - 실시간 대체: 강제 재로딩(1회 fetch) + 낙관적 갱신
 
     /// 캐시 여부와 무관하게 해당 날짜의 투표자 아바타 맵을 강제 재로딩
     func reloadVotersBySlot(for date: Date) async {
         let day = normalize(date)
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [ResultVM] reloadVotersBySlot: 빈 ID(gid:'\(gid)' sid:'\(sid)') → 조회 생략")
+            return
+        }
         let db = Firestore.firestore()
         let dayKey = dayKeyString(for: day)
         do {
-            let col = db.collection("groups").document(groupId).collection("voteEntries")
+            let col = db.collection("groups").document(gid).collection("voteEntries")
             let snap = try await col
-                .whereField("scheduleId", isEqualTo: scheduleId)
+                .whereField("scheduleId", isEqualTo: sid)
                 .whereField("dayKey", isEqualTo: dayKey)
                 .getDocuments()
 
@@ -189,7 +247,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
                 allUIDs.append(uid)
             }
 
-            let urlMap = await profileService.urls(for: allUIDs, groupId: groupId)
+            let urlMap = await profileService.urls(for: allUIDs, groupId: gid)
 
             var map: VoterAvatarMap = [:]
             for (uid, slots) in slotsByUID {
@@ -300,24 +358,33 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 날짜별 나의 선택 슬롯 (하이라이트용) – 뷰가 재생성돼도 유지됨
     @Published var mySelectionsByDate: [Date: Set<TimeSlot>] = [:]
     
-    
-    // 사용자의 투표 저장 + 로컬 상태 반영 (Firestore 직접 접근)
-    func saveMyVotes(for schedule: PendingScheduleModel, date: Date, slots: Set<TimeSlot>) async {
+    // 한글 주석: 시트에서 선택한 시간대를 저장(이 VM이 보유한 gid/sid 사용)
+    func saveMyVotes(for date: Date, slots: Set<TimeSlot>) async {
         let dayKey = Calendar.current.startOfDay(for: date)
-        
-        
-        // 저장 책임을 저장소로 위임하여 경로/포맷/UID 일관성 확보
-        await repository.saveVotes(groupId: groupId, scheduleId: scheduleId, date: dayKey, slots: slots) // 그룹 경로 사용
-        // 로컬 하이라이트 반영 + 방금 투표한 일정만 즉시 갱신하도록 알림 전송
+
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [ResultVM] saveMyVotes(for:slots:): 빈 ID(gid:'\(gid)' sid:'\(sid)') → 저장 생략")
+            return
+        }
+        guard !slots.isEmpty else {
+            print("⚠️ [ResultVM] saveMyVotes(for:slots:): 선택 슬롯 없음 → 저장 생략")
+            return
+        }
+
+        await repository.saveVotes(groupId: gid, scheduleId: sid, date: dayKey, slots: slots)
+
         await MainActor.run {
-            // 선택 상태를 즉시 반영
             self.mySelectionsByDate[dayKey] = slots
-            // 리스트/행이 scheduleId로 필터링하여 자기 셀만 리프레시할 수 있도록 문서 ID 포함
             NotificationCenter.default.post(
                 name: .didSubmitVotes,
                 object: nil,
-                userInfo: ["scheduleId": schedule.documentId, "groupId": groupId]
+                userInfo: ["scheduleId": sid, "groupId": gid]
             )
+            #if DEBUG
+            print("🟢 [ResultVM] didSubmitVotes posted — gid:\(gid) sid:\(sid) day:\(DateFormatter.pendingSchedule.string(from: dayKey))")
+            #endif
         }
     }
     
