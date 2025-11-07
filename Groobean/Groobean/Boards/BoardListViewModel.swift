@@ -82,12 +82,15 @@ class BoardListViewModel: ObservableObject {
     private let pageSize = 40
 
     // MARK: - Private Properties
-    
+
     /// 현재 조회 중인 그룹 ID (게시글이 속한 그룹)
     private var groupId: String
-    
+
     /// Combine 구독 관리용 (메모리 누수 방지)
     private var cancellables = Set<AnyCancellable>()
+
+    /// 좋아요 토글 작업 관리 (동시성 제어용)
+    private var likeOperations: [String: Task<Void, Never>] = [:]
     
     // MARK: - Initialization
     
@@ -310,7 +313,10 @@ class BoardListViewModel: ObservableObject {
             showError("로그인이 필요합니다.")
             return
         }
-        
+
+        // 이전 작업 취소 (동시성 제어)
+        likeOperations[postID]?.cancel()
+
         // 즉시 UI 업데이트 (낙관적 업데이트)
         if let index = self.posts.firstIndex(where: { $0.postID == postID }) {
             self.posts[index].isLikedByAuthUser.toggle()
@@ -324,11 +330,15 @@ class BoardListViewModel: ObservableObject {
                 self.posts[index].likedByUsers.removeAll { $0 == userId }
             }
         }
-        
-        Task {
+
+        // 새로운 작업 생성 및 저장
+        likeOperations[postID] = Task {
             let result = await BoardManager.shared.toggleLike(groupId: groupId, postId: postID, userId: userId)
-            
+
             await MainActor.run {
+                // Task가 취소되었으면 상태 업데이트 하지 않음
+                guard !Task.isCancelled else { return }
+
                 switch result {
                 case .success(let updatedPost):
                     // 서버에서 받은 업데이트된 게시글 정보로 로컬 상태 업데이트
@@ -351,6 +361,9 @@ class BoardListViewModel: ObservableObject {
                     }
                     self.showError(error.localizedDescription)
                 }
+
+                // 작업 완료 후 딕셔너리에서 제거
+                self.likeOperations[postID] = nil
             }
         }
     }

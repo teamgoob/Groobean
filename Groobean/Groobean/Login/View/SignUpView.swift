@@ -39,7 +39,7 @@ struct SignUpView: View {
                                     Task { await signUpViewModel.checkEmailAvailability()
                                     }
                                 } label: {
-                                    Text("중복 검사")
+                                    Text("중복 확인")
                                         .foregroundStyle(Constants.Colors.textColor)
                                         .font(.caption)
                                         .padding(4)

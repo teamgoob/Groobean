@@ -291,6 +291,8 @@ struct BoardDetailView: View {
             }
         }
         .onDisappear {
+            // 메모리 누수 방지: 클로저 참조 해제
+            commentViewModel.onCommentCountChanged = nil
             // 화면이 사라질 때 ViewModel의 조회수만 업데이트 (효율적)
             viewModel.updateViewCount(for: post.postID, newViewCount: post.viewCount)
         }

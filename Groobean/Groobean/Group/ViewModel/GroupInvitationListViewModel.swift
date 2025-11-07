@@ -19,8 +19,8 @@ final class GroupInvitationListViewModel {
     var showToast: Bool = false
     
     // 그룹 초대 목록 불러오기
-    func loadGroupInvitations() async {
-        self.invitations = await GroupManager.shared.fetchGroupInvitations()
+    func loadGroupInvitations() {
+        self.invitations = GroupManager.shared.groupInvitationList
     }
     
     // 입력한 문자열을 토스트 메세지로 표시

@@ -9,22 +9,34 @@
 import Foundation
 import Combine
 import FirebaseFirestore
+import os
+
 @MainActor
 final class ConfirmedScheduleListViewModel: ObservableObject {
     
     @Published var confirmedSchedules: [ConfirmedScheduleModel] = []
     @Published var loadErrorMessage: String?
 
+    // 저장소는 구현체가 아닌 프로토콜에 의존 (의존성 주입)
+    private let repository: ConfirmedScheduleRepositoryType
+    // 운영 로깅 (print 대신 Logger 사용)
+    private let log = Logger(subsystem: "com.song.Groobean", category: "ConfirmedVM")
+
+    // 기본값은 실제 구현, 테스트에서는 모킹 저장소를 주입
+    init(repository: ConfirmedScheduleRepositoryType = ConfirmedScheduleRepository.shared) {
+        self.repository = repository
+    }
+
     // 선택된 그룹이 바뀔 때마다 리스너 재시작
     func bind(groupId: String) {
 
         guard !groupId.isEmpty else {
             confirmedSchedules = []
-            ConfirmedScheduleRepository.shared.stopListening()
+            repository.stopListening()
             return
         }
 
-        ConfirmedScheduleRepository.shared.startListeningConfirmedSchedules(
+        repository.startListeningConfirmedSchedules(
             groupId: groupId,
             onChange: { [weak self] items in
                 Task { @MainActor in
@@ -40,29 +52,20 @@ final class ConfirmedScheduleListViewModel: ObservableObject {
     }
 
     func stop() {
-        ConfirmedScheduleRepository.shared.stopListening()
+        repository.stopListening()
     }
     // MARK: - 확정 일정 삭제
     @MainActor
     func deleteConfirmed(documentId: String, groupId: String) async {
         guard !documentId.isEmpty, !groupId.isEmpty else {
-            print("[ConfirmedDelete] groupId 또는 documentId가 비어 있습니다.")
+            log.error("[ConfirmedDelete] groupId 또는 documentId 비어 있음")
             return
         }
-
         do {
-            let db = Firestore.firestore()
-            try await db
-                .collection("groups").document(groupId)
-                .collection("confirmedSchedules")
-                .document(documentId)
-                .delete()
-
-            // 실시간 리스너가 .removed 이벤트를 내려주므로
-            // 여기서 confirmedSchedules 배열을 직접 수정할 필요는 없습니다.
-            print("[ConfirmedDelete] ✅ 삭제 완료: \(documentId)")
+            try await repository.deleteConfirmed(documentId: documentId, groupId: groupId)
+            log.info("[ConfirmedDelete] 삭제 완료: \(documentId, privacy: .public)")
         } catch {
-            print("[ConfirmedDelete] ❌ 삭제 실패: \(error)")
+            log.error("[ConfirmedDelete] 삭제 실패: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

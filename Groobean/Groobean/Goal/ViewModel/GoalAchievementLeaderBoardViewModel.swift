@@ -60,7 +60,13 @@ class GoalAchievementLeaderBoardViewModel {
     
     // 각 멤버별 정보를 가져오는 메서드
     func fetchMembersData() async {
-        guard let membersProgressData else { return }
+        print("membersProgressData 확인")
+        guard let membersProgressData else {
+            print("membersProgressData 없음")
+            return
+        }
+        dump(membersProgressData)
+        print("membersProgressData 있음")
 
         // 강의를 많이 들은 순서로 배열에 저장
         let ranked = membersProgressData.sorted { $0.completedItems.count > $1.completedItems.count }

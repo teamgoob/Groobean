@@ -15,3 +15,7 @@ extension Notification.Name {
     static let didSubmitVotes = Notification.Name("didSubmitVotes")
 }
 
+extension Notification.Name {
+    /// 사용자가 일정 확정을 완료했을 때 포스트되는 노티
+    static let didConfirmSchedule = Notification.Name("didConfirmSchedule")
+}

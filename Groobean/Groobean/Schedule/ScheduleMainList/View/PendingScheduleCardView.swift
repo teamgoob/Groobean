@@ -8,7 +8,8 @@
 import SwiftUI
 
 // 개별 행 뷰: 내부에서 @StateObject를 보유해 타입체킹 복잡도를 낮춤
-struct ScheduleRow: View {
+// 역할: 개별 확정 카드 UI + 탭/스와이프 제스처 처리 (실제 네비/삭제는 클로저로 상위에 위임)
+struct PendingScheduleCardView: View {
     let schedule: PendingScheduleModel
     let refreshTick: Int
     let onTap: () -> Void
@@ -27,17 +28,23 @@ struct ScheduleRow: View {
     
     var body: some View {
         
-        PendingScheduleListView(schedule: schedule, didVote: rowVM.didVote)
+        PendingScheduleRowView(schedule: schedule, didVote: rowVM.didVote)
             // 탭/스와이프 제스처가 전체 카드 영역에서 동작하도록 히트영역 지정
             .contentShape(Rectangle())
             // 셀 탭 시 디테일로 수동 네비게이션 (체브론 없음)
             .onTapGesture { onTap() }
             // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button("삭제", role: .destructive) { onDelete() }
+                Button {
+                    onDelete()
+                } label: {
+                    Text("삭제")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .tint(Color(Constants.Colors.redColor)) // ← 원하는 색상으로 변경
             }
             // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
-            .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
             // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리
             .listRowBackground(Color.clear)
             // 행 단위 구분선까지 확실히 숨김 (iOS 버전별 글리치 방지)
