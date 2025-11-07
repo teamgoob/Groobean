@@ -11,9 +11,6 @@ import SwiftUI
 struct DismissButtonModifier: ViewModifier {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
 
     func body(content: Content) -> some View {
         content
@@ -21,7 +18,6 @@ struct DismissButtonModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        /// 깊이/탭바 복원은 manageTabBarDepth()에서 onDisappear 시점에 일괄 처리
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
@@ -45,8 +41,6 @@ struct DismissWithSettingTabBarModifier: ViewModifier {
     @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
     // 입력한 값에 따라 플로팅 탭 바 표시
     let hideTabBar: Bool
 
@@ -56,8 +50,6 @@ struct DismissWithSettingTabBarModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        /// 깊이/탭바 복원은 manageTabBarDepth()에서 onDisappear 시점에 일괄 처리
-                        /// hideTabBar 파라미터는 즉시 반영하지 않고 상위 수명주기 정책으로 처리
                         dismiss()
                     } label: {
                         Image(systemName: "chevron.left")
@@ -79,9 +71,6 @@ extension View {
 struct DismissWithCompletionHandlerModifier: ViewModifier {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
     // 뒤로 갈 때 수행할 클로저 저장
     let completionHandler: () -> Void
 
@@ -91,7 +80,6 @@ struct DismissWithCompletionHandlerModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        /// 깊이/탭바 복원은 manageTabBarDepth()에서 onDisappear 시점에 일괄 처리
                         completionHandler()
                         dismiss()
                     } label: {
@@ -115,9 +103,6 @@ extension View {
 struct DismissWithTabBarModifier: ViewModifier {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
-    // 플로팅 탭바 depth 관리
-    @Environment(\.hideFloatingTabBarDepth) var depth
-    @Environment(\.hideFloatingTabBar) var hideFloatingTabBar
 
     let hideTabBar: Bool          // 플로팅 탭바 표시 여부
     let title: String?            // 버튼 옆에 표시할 텍스트
@@ -129,8 +114,6 @@ struct DismissWithTabBarModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        /// 깊이/탭바 복원은 manageTabBarDepth()에서 onDisappear 시점에 일괄 처리
-                        /// 여러 단계(depth>1)에서 스와이프/버튼 뒤로가기가 섞일 때의 타이밍 문제를 방지
                         dismiss()
                     } label: {
                         HStack(spacing: 4) {

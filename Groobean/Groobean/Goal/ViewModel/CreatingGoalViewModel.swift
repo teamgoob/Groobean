@@ -80,4 +80,49 @@ class CreatingGoalViewModel {
         markupViewModel.inputText = MarkupGoalParser.makeMarkup(from: goal)
         
     }
+    
+    func goalSectionOrderChanging(section: GoalSections, option: GoalSectionOrderOption) {
+        goalSection.enumerated().forEach { idx, sec in
+            if sec.id == section.id {
+                if option == .moveDown, idx < goalSection.count - 1 {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        goalSection.swapAt(idx, idx + 1)
+                    }
+                }
+                
+                if option == .moveUp, idx > 0 {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        goalSection.swapAt(idx, idx - 1)
+                    }
+                }
+                
+            }
+        }
+    }
+    
+    func goalSectionItemsOrderChanging(section: GoalSections, itemId: String, option: GoalSectionOrderOption) {
+        goalSection.enumerated().forEach { idx, sec in
+            if sec.id == section.id {
+                sec.items.enumerated().forEach { itemIdx, item in
+                    if item.id == itemId {
+                        if option == .moveDown, itemIdx < sec.items.count - 1 {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                goalSection[idx].items.swapAt(itemIdx, itemIdx + 1)
+                            }
+                        }
+                        if option == .moveUp, itemIdx > 0 {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                goalSection[idx].items.swapAt(itemIdx, itemIdx - 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+enum GoalSectionOrderOption {
+    case moveUp
+    case moveDown
 }
