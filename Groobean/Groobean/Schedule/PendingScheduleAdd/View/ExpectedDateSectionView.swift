@@ -10,7 +10,7 @@ import SwiftUI
 import SwiftUI
 
 struct ExpectedDateSectionView: View {
-    @ObservedObject var formData: PendingScheduleFormViewModel
+    @ObservedObject var formData: PendingScheduleAddFormViewModel
     @Binding var isShowingDatePicker: Bool
     @Binding var selectedDateIndex: Int
 

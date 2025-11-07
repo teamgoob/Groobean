@@ -34,7 +34,12 @@ struct ConfirmedScheduleView: View {
 
     // 일정 성격 아이콘 선택 상태
     @State private var selectedIcon: ScheduleIcon? = nil
+    // 제목 편집 상태
+    @State private var editableTitle: String
     
+    @FocusState private var isTitleFocused: Bool
+    @State private var isEditing: Bool = false
+
     
     // 초기화에서 기본 선택값 세팅
     init(
@@ -60,6 +65,8 @@ struct ConfirmedScheduleView: View {
         _selectedDateOnly = State(initialValue: baseDate)
         _selectedTimeOnly = State(initialValue: baseDate) // 시간 전용으로 사용
         _content = State(initialValue: initialContent)
+        // 제목 편집 초기값은 부모가 넘겨준 타이틀
+        _editableTitle = State(initialValue: title)
     }
     
     @State private var showTimePicker: Bool = false   // 시간 선택 시트 표시 여부
@@ -69,19 +76,70 @@ struct ConfirmedScheduleView: View {
     
     var body: some View {
         
-
+        
         // MARK: - 조율 일정에서 받아온 타이틀
-        VStack(spacing: 2) {
-            Text(title) // 조율일정에서 받아온 타이틀
-                .font(.title2).fontWeight(.semibold)
-                .foregroundColor(Constants.Colors.primaryColor)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .lineLimit(1)            // 한 줄로 제한
-                .truncationMode(.tail)   // 길면 말줄임표 처리
-                .padding(.top, 8)
-                .padding(.vertical, 30)
-                .padding(.horizontal, 30)
+        VStack(alignment: .center, spacing: 8) {
+            
+            if isEditing {
+                HStack {
+                    TextField("", text: $editableTitle, onCommit: {
+                        isEditing = false
+                    })
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(Constants.Colors.primaryColor)
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .background(Color.clear)
+                    .cornerRadius(8)
+                    
+                    .focused($isTitleFocused)
+                    .submitLabel(.return)
+                    .onSubmit {
+                        isEditing = false
+                        isTitleFocused = false
+                    }
+                    .onAppear {
+                        // 상태 전환 직후 한 텀 뒤에 포커스를 주어 키보드가 확실히 뜨도록 처리
+                        DispatchQueue.main.async {
+                            isTitleFocused = true
+                        }
+                    }
+                    
+                }
+            } else {
+                ZStack {
+                    let displayTitle = editableTitle.isEmpty ? "제목을 입력하세요" : editableTitle
+                    let displayColor = editableTitle.isEmpty ? Color.gray.opacity(0.5) : Constants.Colors.primaryColor
+                    
+                    // 가운데에 제목 텍스트만 배치
+                    Text(displayTitle)
+                        .foregroundColor(displayColor)
+                        .fontWeight(.semibold)
+                        .font(.title2)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                
+                .frame(maxWidth: .infinity)
+                // 프레임의 가장 오른쪽에 아이콘 고정
+                .overlay(
+                    Image(systemName: "pencil")
+                        .font(.title2)
+                        .foregroundColor(.gray)
+                        .padding(.trailing, 30)
+                        .allowsHitTesting(false),
+                    alignment: .trailing
+                )
+                .onTapGesture {
+                    isEditing = true
+                }
+            }
         }
+        .padding(.top, 8)
+        .padding(.vertical, 30)
+        .padding(.horizontal, 30)
         .background(Color(Constants.Colors.tintColor))
         
         
@@ -204,48 +262,48 @@ struct ConfirmedScheduleView: View {
             .padding(.top)
         }
         .padding(.horizontal, 20)
-
+        
         
         
         
         //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
         // MARK: 확정 버튼
-            Button {
-                // 확정 버튼 액션 시작부에 추가
-                let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
-                print("현재 선택된 그룹 ID:", currentGroupId.isEmpty ? "<빈 값>" : currentGroupId)
-                
-                let baseDate: Date = expectedDates.isEmpty ? selectedDateOnly : (selectedDateFromExpected ?? selectedDateOnly)
-                let finalDate = combinedDate(date: baseDate, time: selectedTimeOnly)
-                // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
-                let payload = ConfirmedSchedulePayload(
-                    groupId: currentGroupId,             // 새 필드 추가
-                        documentId: pendingDocumentId,       // 이름 변경
-                    title: title,
-                    finalDate: finalDate,
-                    content: content,
-                    icon: selectedIcon, // 선택한 일정 성격을 함께 전달 (옵셔널)
-                    confirmFlag: true   // 조율일정 -> 확정일정 삭제할지말지 결정
-                )
-                NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
-
-                
-                onConfirm?(finalDate, content)   // 부모에게 확정 결과 전달
-                dismiss()                        // 화면 닫기
-            } label: {
-                Text("일정 확정하기")
-                    .frame(maxWidth: .infinity)
-            }
-            .floatingCapsuleStyle()
-            .padding()
-            .disabled(!canConfirm)
+        Button {
+            // 확정 버튼 액션 시작부에 추가
+            let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+            print("현재 선택된 그룹 ID:", currentGroupId.isEmpty ? "<빈 값>" : currentGroupId)
+            
+            let baseDate: Date = expectedDates.isEmpty ? selectedDateOnly : (selectedDateFromExpected ?? selectedDateOnly)
+            let finalDate = combinedDate(date: baseDate, time: selectedTimeOnly)
+            // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
+            let payload = ConfirmedSchedulePayload(
+                groupId: currentGroupId,             // 새 필드 추가
+                documentId: pendingDocumentId,       // 이름 변경
+                title: editableTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+                finalDate: finalDate,
+                content: content,
+                icon: selectedIcon, // 선택한 일정 성격을 함께 전달 (옵셔널)
+                confirmFlag: true,   // 조율일정 -> 확정일정 삭제할지말지 결정
+                createdByUid: (AuthManager.shared.currentUserData?.id ?? "") // 생성자 UID는 전역 AuthManager에서 직접 주입
+            )
+            NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
+            
+            
+            onConfirm?(finalDate, content)   // 부모에게 확정 결과 전달
+            dismiss()                        // 화면 닫기
+        } label: {
+            Text("일정 확정하기")
+                .frame(maxWidth: .infinity)
+        }
+        .floatingCapsuleStyle()
+        .padding()
+        .disabled(!canConfirm)
 
         
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
-        
+        .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: true)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로 복원 아님
         //확정 일정 날짜 선택하는 피커
         .sheet(isPresented: $showTimePicker) {
             VStack(spacing: 12) {
@@ -285,7 +343,7 @@ struct ConfirmedScheduleView: View {
             Button("취소", role: .cancel) { }
         }
         .toolbar(.hidden, for: .tabBar)
-        .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor)
+        .hideKeyboardOnTap()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
         .toolbarBackground(
@@ -350,4 +408,3 @@ struct ConfirmedScheduleView: View {
         )
     }
 }
-

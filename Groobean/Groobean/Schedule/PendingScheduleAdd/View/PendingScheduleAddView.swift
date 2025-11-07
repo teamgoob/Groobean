@@ -17,26 +17,17 @@ struct PendingScheduleAddView: View {
     @State private var isEditing = false
     
     
-    @StateObject private var viewModel: PendingScheduleFormViewModel
+    @StateObject private var viewModel: PendingScheduleAddFormViewModel
     // 메뉴를 수정하지 않고도, 외부에서 groupId를 주입받아 뷰모델을 구성
        init(groupId: String) {
-           _viewModel = StateObject(wrappedValue: PendingScheduleFormViewModel(groupId: groupId))
+           _viewModel = StateObject(wrappedValue: PendingScheduleAddFormViewModel(groupId: groupId))
        }
     
     var body: some View {
         NavigationStack {
             ZStack {
-                // MARK: - 배경색
-                LinearGradient(
-                    gradient: Gradient(stops: [
-                        .init(color: Constants.Colors.primaryColor, location: 0.0),
-                        .init(color: Constants.Colors.primaryColor, location: 0.4),
-                        .init(color: .white, location: 0.7),
-                        .init(color: .white, location: 1.0)
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                // MARK: - 배경색 (단색)
+                Color(Constants.Colors.primaryColor.opacity(0.5))
                 .ignoresSafeArea()
                 // MARK: - UI본문 PendingSchduleFormView
                 ScrollView {
@@ -96,8 +87,6 @@ struct PendingScheduleAddView: View {
             .navigationTitle("일정 추가하기")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
-            // 커스텀 뒤로가기 버튼 적용
-            .customBackButton()
             .toolbar(.hidden, for: .bottomBar)
             .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
@@ -105,9 +94,8 @@ struct PendingScheduleAddView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .hideKeyboardOnTap()
-//        .hideFloatingTabBar(forNow: false , forNext: true)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
+        .customBackButton(title: "", color: Constants.Colors.tintColor, hideTabBar: false)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
     }

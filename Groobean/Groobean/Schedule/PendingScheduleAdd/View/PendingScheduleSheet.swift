@@ -9,7 +9,7 @@ import SwiftUI
 
 //폼뷰의 .sheet 본문을 외부로 뺀 래퍼 뷰
 struct PendingScheduleSheet: View {
-    @ObservedObject var formData: PendingScheduleFormViewModel
+    @ObservedObject var formData: PendingScheduleAddFormViewModel
     @Binding var isShowingDatePicker: Bool
     @Binding var selectedDateIndex: Int
 
