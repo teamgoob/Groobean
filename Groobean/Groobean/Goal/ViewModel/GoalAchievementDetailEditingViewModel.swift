@@ -82,6 +82,47 @@ class GoalAchievementDetailEditingViewModel {
         }
     }
     
+    func goalSectionOrderChanging(section: GoalSections, option: GoalSectionOrderOption) {
+        draft.sectionItems.enumerated().forEach { idx, sec in
+            if sec.id == section.id {
+                if option == .moveDown, idx < draft.sectionItems.count - 1 {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        draft.sectionItems.swapAt(idx, idx + 1)
+                    }
+                }
+                
+                if option == .moveUp, idx > 0 {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        draft.sectionItems.swapAt(idx, idx - 1)
+                    }
+                }
+                
+            }
+        }
+    }
+    
+    func goalSectionItemsOrderChanging(section: GoalSections, itemId: String, option: GoalSectionOrderOption) {
+        draft.sectionItems.enumerated().forEach { idx, sec in
+            if sec.id == section.id {
+                sec.items.enumerated().forEach { itemIdx, item in
+                    if item.id == itemId {
+                        if option == .moveDown, itemIdx < sec.items.count - 1 {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                draft.sectionItems[idx].items.swapAt(itemIdx, itemIdx + 1)
+                            }
+                        }
+                        if option == .moveUp, itemIdx > 0 {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                draft.sectionItems[idx].items.swapAt(itemIdx, itemIdx - 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+
     
     // MARK: - 수정 취소
     func cancelUpdate() {
