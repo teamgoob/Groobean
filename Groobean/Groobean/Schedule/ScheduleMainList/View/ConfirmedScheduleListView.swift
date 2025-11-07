@@ -25,7 +25,7 @@ struct ConfirmedScheduleListView: View {
                     onDelete: { onDeleteRow(item) }
                 )
             }
-            .onDelete(perform: onDeleteIndices) // 편집 모드 다중 삭제
+
         }
         // 리스트 스타일/여백/인디케이터 통일
         .listStyle(.plain)

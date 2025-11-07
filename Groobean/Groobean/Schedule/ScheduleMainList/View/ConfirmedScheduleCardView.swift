@@ -28,13 +28,20 @@ struct ConfirmedScheduleCardView: View {
         .onTapGesture { onTap() }
         // 스와이프 삭제(커스텀 색상)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button {
-                onDelete()
-            } label: {
-                Text("삭제")
-                    .font(.system(size: 16, weight: .semibold))
+            // 리더(그룹 오너)만 삭제 가능 — 나머지는 버튼 자체를 노출하지 않음
+            let myUid = AuthManager.shared.currentUserData?.id
+            let ownerUid = GroupManager.shared.currentGroupData?.ownerId
+            let isLeader = (myUid != nil && myUid == ownerUid)
+
+            if isLeader {
+                Button {
+                    onDelete()
+                } label: {
+                    Text("삭제")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .tint(Color(Constants.Colors.redColor)) // 삭제 버튼 배경색 커스터마이징
             }
-            .tint(Color(Constants.Colors.redColor)) // 삭제 버튼 배경색 커스터마이징
         }
         // 리스트 행 스타일(인셋/배경/구분선) — 카드 라운드와 그림자가 잘 보이도록
         .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
