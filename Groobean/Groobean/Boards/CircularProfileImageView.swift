@@ -41,12 +41,11 @@ struct CircularProfileImageView: View {
                 .frame(width: size.dimension, height: size.dimension)
                 .clipShape(Circle())
         } else {
-            Image(systemName: "person.circle.fill")
+            Constants.Images.mainImage
                 .resizable()
                 .scaledToFill()
                 .frame(width: size.dimension, height: size.dimension)
                 .clipShape(Circle())
-                .foregroundColor(Constants.Colors.lightGrayColor)
         }
     }
 }
