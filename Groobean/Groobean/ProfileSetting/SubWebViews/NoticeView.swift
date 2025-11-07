@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct NoticeView: View {
-    let noticeURL: URL = URL(string:"https://interesting-amount-1e3.notion.site/Groobean-28b82e4b6cdd8023be46fad8703ccd10?source=copy_link")!
+    let noticeURL: URL = URL(string:"https://cosmic-crayon-e07.notion.site/2a477cced03380b18eaeed9206691a68?source=copy_link")!
     
     var body: some View {
         WebViewScreen(url: noticeURL, title: "공지사항")
