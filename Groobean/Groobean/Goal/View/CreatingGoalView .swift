@@ -12,6 +12,7 @@ struct CreatingGoalView: View {
     @State var viewModel = CreatingGoalViewModel()
     var updateGoalData: () -> Void
     @State var markup : Bool = false
+    @State var isBlankSection : Bool = false
     var body: some View {
         VStack {
             if !markup {
@@ -201,9 +202,13 @@ struct CreatingGoalView: View {
                         .padding(.horizontal, 30)
                     // MARK: - 목표 등록 버튼
                     Button {
-                        viewModel.createGoal()
-                        updateGoalData()
-                        dismiss()
+                        if viewModel.isBlackCheck() == true {
+                            isBlankSection = true
+                        } else {
+                            viewModel.createGoal()
+                            updateGoalData()
+                            dismiss()
+                        }
                     } label: {
                         Text("목표 등록하기")
                             .floatingCapsuleStyle()
@@ -250,7 +255,7 @@ struct CreatingGoalView: View {
             }
         }
         .hideFloatingTabBarStacked()
-//        .toolbarBackground(.hidden)
+        .toastMessage(isPresented: $isBlankSection, message: .constant("비어있는 항목이 있습니다."))
     }
 }
 

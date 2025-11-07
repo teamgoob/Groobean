@@ -120,6 +120,25 @@ class CreatingGoalViewModel {
             }
         }
     }
+    
+    func isBlackCheck() -> Bool {
+        if goalTitle.isBlank == true {
+            return true
+        }
+        
+        for section in goalSection {
+            if section.title.isBlank == true {
+                return true
+            }
+            
+            for item in section.items {
+                if item.title.isBlank == true {
+                    return true
+                }
+            }
+        }
+        return false
+    }
 }
 
 enum GoalSectionOrderOption {
