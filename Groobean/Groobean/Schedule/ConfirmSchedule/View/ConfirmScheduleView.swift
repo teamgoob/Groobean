@@ -171,8 +171,10 @@ struct ConfirmedScheduleView: View {
             }
             .padding(.top)
 
-
-            // MARK: - 날짜/시간 섹션
+            
+            // MARK: 날짜/시간 섹션
+            
+            // MARK: 날짜/시간 섹션
             VStack(alignment: .center, spacing: 12) {
                 Text("날짜 및 시간 지정")
                     .foregroundColor(Constants.Colors.textColor)
@@ -264,7 +266,7 @@ struct ConfirmedScheduleView: View {
             }
             .padding(.top)
             
-            // MARK: - 일정내용 섹션
+            // MARK: 일정내용 섹션
             VStack {
                 Text("일정 소개")
                     .foregroundColor(Constants.Colors.textColor)
@@ -288,13 +290,9 @@ struct ConfirmedScheduleView: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 0))
             }
             .padding(.top)
-            
-            
-            .hideKeyboardOnTapTap()
-
         }
         .padding(.horizontal, 20)
-
+        
         
         
         
@@ -334,32 +332,22 @@ struct ConfirmedScheduleView: View {
                 didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
                 content
             )
-            // 1) 현재 화면(시트/상단 스택 한 단계) 닫기
-            dismiss()
-            
-            // 2) 루트 리스트로 복귀 요청(부모 컨테이너가 NavigationPath를 비우도록 알림)
-            NotificationCenter.default.post(name: .popToMainList, object: nil)
+            dismiss()                        // 화면 닫기
         } label: {
             Text("일정 확정하기")
                 .frame(maxWidth: .infinity)
         }
         .floatingCapsuleStyle()
         .padding()
-        
         .disabled(!canConfirm)
-        
         .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로 복원 아님
-
-        
-        // MARK: - picker sheet 모음
+        //확정 일정 날짜 선택하는 피커
         .sheet(isPresented: $showTimePicker) {
             VStack(spacing: 12) {
                 HStack {
                     Button("취소") {
                         showTimePicker = false
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
-
                     Spacer()
                     Button("완료") {
                         didPickTime = true
@@ -367,8 +355,6 @@ struct ConfirmedScheduleView: View {
                         if !didPickEndTime { selectedEndTimeOnly = selectedTimeOnly }
                         showTimePicker = false
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
-
                 }
                 .padding(.horizontal)
                 .padding(.top, 12)
@@ -392,7 +378,8 @@ struct ConfirmedScheduleView: View {
                         didPickEndTime = false
                         showEndTimePicker = false
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
+                    Spacer()
+                    Button("취소") { showEndTimePicker = false }
                     Spacer()
                     Button("완료") {
                         // 종료 시간은 시작 시간과 동일하거나 이후여야 함
@@ -403,8 +390,6 @@ struct ConfirmedScheduleView: View {
                         didPickEndTime = true
                         showEndTimePicker = false
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
-
                 }
                 .padding(.horizontal)
                 .padding(.top, 12)
@@ -426,7 +411,6 @@ struct ConfirmedScheduleView: View {
                     Button("취소") {
                         showDatePicker = false
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
                     Spacer()
                     Button("다음") {
                         didPickDate = true
@@ -434,15 +418,12 @@ struct ConfirmedScheduleView: View {
                         // 날짜 선택 후 시간 선택으로 이어서 표시
                         showTimePicker = true
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
-
                 }
                 .padding(.horizontal)
                 .padding(.top, 12)
 
                 DatePicker("", selection: $selectedDateOnly, displayedComponents: [.date])
                     .datePickerStyle(.graphical)
-                    .tint(Constants.Colors.primaryColor)
                     .labelsHidden()
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal)
@@ -456,17 +437,13 @@ struct ConfirmedScheduleView: View {
             ForEach(expectedDates, id: \.self) { date in
                 Button(DateFormatter.pendingSchedule.string(from: date)) {
                     selectedDateFromExpected = date
-                    selectedDateOnly = Calendar.current.startOfDay(for: date) // 날짜 상태 동기화
                     // 날짜 선택 후 시간 피커를 이어서 열기
                     showTimePicker = true
                 }
             }
             Button("취소", role: .cancel) { }
-            
-            
         }
-        
-        .hideKeyboardOnTapTap()
+        .hideKeyboardOnTap()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
         .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: false)
@@ -531,13 +508,7 @@ struct ConfirmedScheduleView: View {
     }
 }
 
-#// MARK: - 네비게이션 루트로 복귀 알림 이름
-#extension Notification.Name {
-#    /// 확정 완료 후 메인 리스트(루트)로 복귀시키기 위한 알림
-#    static let popToMainList = Notification.Name("popToMainList")
-#}
-
-#// MARK: - 미리보기
+// MARK: - 미리보기
 #Preview {
     NavigationStack {
         ConfirmedScheduleView(

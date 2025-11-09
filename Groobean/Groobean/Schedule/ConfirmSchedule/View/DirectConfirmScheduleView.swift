@@ -360,15 +360,13 @@ struct DirectConfirmScheduleView: View {
             .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: true)
             .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
             
-            // MARK: - picker sheet 모음
+            //확정 일정 날짜 선택하는 피커
             .sheet(isPresented: $showTimePicker) {
                 VStack(spacing: 12) {
                     HStack {
                         Button("취소") {
                             showTimePicker = false
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
-
                         Spacer()
                         Button("완료") {
                             didPickTime = true
@@ -376,8 +374,6 @@ struct DirectConfirmScheduleView: View {
                             if !didPickEndTime { selectedEndTimeOnly = selectedTimeOnly }
                             showTimePicker = false
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
-
                     }
                     .padding(.horizontal)
                     .padding(.top, 12)
@@ -401,7 +397,8 @@ struct DirectConfirmScheduleView: View {
                             didPickEndTime = false
                             showEndTimePicker = false
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
+                        Spacer()
+                        Button("취소") { showEndTimePicker = false }
                         Spacer()
                         Button("완료") {
                             // 종료 시간은 시작 시간과 동일하거나 이후여야 함
@@ -412,19 +409,17 @@ struct DirectConfirmScheduleView: View {
                             didPickEndTime = true
                             showEndTimePicker = false
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
-
                     }
                     .padding(.horizontal)
                     .padding(.top, 12)
-
+                    
                     DatePicker("", selection: $selectedEndTimeOnly, displayedComponents: [.hourAndMinute])
                         .datePickerStyle(.wheel)
                         .labelsHidden()
                         .tint(Constants.Colors.primaryColor)
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal)
-
+                    
                     Spacer(minLength: 12)
                 }
                 .presentationDetents([.height(320), .medium])
@@ -435,7 +430,6 @@ struct DirectConfirmScheduleView: View {
                         Button("취소") {
                             showDatePicker = false
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
                         Spacer()
                         Button("다음") {
                             didPickDate = true
@@ -443,19 +437,16 @@ struct DirectConfirmScheduleView: View {
                             // 날짜 선택 후 시간 선택으로 이어서 표시
                             showTimePicker = true
                         }
-                        .foregroundStyle(Color(Constants.Colors.textColor))
-
                     }
                     .padding(.horizontal)
                     .padding(.top, 12)
-
+                    
                     DatePicker("", selection: $selectedDateOnly, displayedComponents: [.date])
                         .datePickerStyle(.graphical)
-                        .tint(Constants.Colors.primaryColor)
                         .labelsHidden()
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal)
-
+                    
                     Spacer(minLength: 12)
                 }
                 .presentationDetents([.medium, .large])
@@ -465,12 +456,9 @@ struct DirectConfirmScheduleView: View {
                 ForEach(expectedDates, id: \.self) { date in
                     Button(DateFormatter.pendingSchedule.string(from: date)) {
                         selectedDateFromExpected = date
-                        selectedDateOnly = Calendar.current.startOfDay(for: date) // 날짜 상태 동기화
                         // 날짜 선택 후 시간 피커를 이어서 열기
                         showTimePicker = true
                     }
-                    .foregroundStyle(Color(Constants.Colors.textColor))
-
                 }
                 Button("취소", role: .cancel) { }
             }

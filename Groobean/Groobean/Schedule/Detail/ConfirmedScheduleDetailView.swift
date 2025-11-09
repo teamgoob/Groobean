@@ -12,24 +12,6 @@ import FirebaseFirestore
 struct ConfirmedScheduleDetailView: View {
     
     let model: ConfirmedScheduleModel
-    @State private var showActionSheet = false
-    @State private var goToEdit = false  // 수정 화면으로 네비게이션 푸시 트리거
-    
-    // 편집 화면 목적지 뷰(의존성 생성 포함)
-    private var editDestination: some View {
-        // 현재 선택된 그룹 ID를 가져와 편집 뷰모델에 주입
-        let groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
-        // 싱글톤 레포지토리 인스턴스 사용
-        let repo = ConfirmedScheduleRepository.shared as ConfirmedScheduleRepositoryType
-        // 편집용 뷰모델 생성
-        let vm = ConfirmedScheduleEditViewModel(
-            model: model,
-            groupId: groupId,
-            repository: repo
-        )
-        // 편집 뷰 반환
-        return ConfirmedScheduleDetailEditView(model: model, vm: vm)
-    }
     
     var body: some View {
         
@@ -161,38 +143,6 @@ struct ConfirmedScheduleDetailView: View {
 
         .toolbar(.hidden, for: .tabBar)
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showActionSheet = true
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .rotationEffect(.degrees(90)) // 가로 ... → 세로 ⋮ 회전
-                        .foregroundColor(Constants.Colors.primaryColor)
-                        .fontWeight(.ultraLight)
-                }
-            }
-        }
-        .confirmationDialog("옵션", isPresented: $showActionSheet) {
-            Button("수정하기") {
-                // 시트가 아닌 네비게이션 푸시로 이동
-                goToEdit = true
-            }
-            .foregroundStyle(Color(Constants.Colors.tintColor))
-            Button("달력으로 옮기기") {
-                print("달력으로 옮기기 선택됨")
-            }
-            .foregroundStyle(Color(Constants.Colors.tintColor))
-
-            Button("취소", role: .cancel) {}
-                .foregroundStyle(Color(Constants.Colors.primaryColor))
-                .background(Color(Constants.Colors.tintColor).opacity(0.5))
-        }
-        // iOS 17+ 권장 API: Boolean 기반 네비게이션 전환
-        .navigationDestination(isPresented: $goToEdit) {
-            // 편집 화면 목적지
-            editDestination
-        }
 //            .scrollContentBackground(.hidden)
         .navigationBarHidden(false)
         .toolbar(.hidden, for: .bottomBar)
