@@ -28,7 +28,9 @@ struct ScheduleListView: View {
     
     @Namespace private var tabNamespace
     
-    
+    // 네비게이션 루트 복귀를 위한 경로 상태 (NavigationStack과 연동)
+    @State private var path = NavigationPath()
+
     @State private var isShowingDetailView = false
     
     // 디테일 화면 전환용 상태 (체브론 제거를 위해 수동 네비게이션)
@@ -85,7 +87,8 @@ struct ScheduleListView: View {
     
     var body: some View {
         
-        VStack(spacing: 0) {
+        NavigationStack(path: $path) {
+            VStack(spacing: 0) {
             VStack(spacing: 16) {
                 // 임박한 확정일정
                 ConfirmedNextCardView(
@@ -153,90 +156,97 @@ struct ScheduleListView: View {
                     onDeleteRow: onPendingDeleteRow
                 )
             }
-        }
-        .navigationDestination(isPresented: $isShowingDetailView) {
-            ScheduleDetailRouter(
-                selectedTab: listVM.selectedTab,
-                pending: selectedScheduleForPush,
-                confirmed: selectedConfirmedForPush
+            }
+            .navigationDestination(isPresented: $isShowingDetailView) {
+                ScheduleDetailRouter(
+                    selectedTab: listVM.selectedTab,
+                    pending: selectedScheduleForPush,
+                    confirmed: selectedConfirmedForPush
+                )
+            }
+            .ignoresSafeArea(edges: .top)
+            
+            //  ConfirmedScheduleView에서 보낸 확정 완료 노티 수신
+            // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
+            .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
+                guard let payload = note.object as? ConfirmedSchedulePayload else { return }
+                Task {
+                    await listVM.confirmPendingSchedule(with: payload) // 비동기 이동 수행
+                    listVM.switchToConfirmedTab()                      // 동기 전환 (selectedTab만 변경)
+                    refreshTick &+= 1                                  // 리스트 강제 갱신
+                }
+            }
+            
+            .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
+                // 투표 집계 변경됨 → 리스트 갱신
+                refreshTick &+= 1
+            }
+            // 페이지 제목 설정
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("일정")
+                        .font(.title2)
+                        .foregroundStyle(Constants.Colors.textColor)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            // +버튼 띄우는 플로팅 액션 버튼
+            .overlay(
+                FloatingPlusSpeedDial(
+                    label1: "조율할 일정 만들기",
+                    dest1: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) },
+                    label2: "바로 확정된 약속 만들기",
+                    dest2: {
+                        AnyView(DirectConfirmScheduleView(
+                            pendingDocumentId: "",
+                            initialTitle: "",
+                            expectedDates: [],
+                            initialContent: ""   // 부모 조율문서 없음 → 빈 문자열로 전달
+                        ))
+                    }, // 필요 시 목적지 변경
+                    size: 56,
+                    trailing: 20,
+                    bottom: 150
+                )
             )
-        }
-        .ignoresSafeArea(edges: .top)
-        
-        //  ConfirmedScheduleView에서 보낸 확정 완료 노티 수신
-        // 페이로드를 받아 Firestore에서 조율→확정 이동(뷰모델) 후, 탭을 확정으로 전환하고 리스트 리빌드
-        .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
-            guard let payload = note.object as? ConfirmedSchedulePayload else { return }
-            Task {
-                await listVM.confirmPendingSchedule(with: payload) // 비동기 이동 수행
-                listVM.switchToConfirmedTab()                      // 동기 전환 (selectedTab만 변경)
-                refreshTick &+= 1                                  // 리스트 강제 갱신
+            .background(Color.white)
+            .onAppear {
+                // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
+                UITableView.appearance().separatorStyle = .none
+                UITableView.appearance().separatorColor = .clear
+                
+                let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
+                currentGroupId = seeded
+                
+                confirmedVM.bind(groupId: currentGroupId) // 확정일정 리스너 시작
+                
+                // 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
+                Task {
+                    await GroupManager.shared.loadCurrentGroupData()
+                }
+                
+                //화면 진입 시, 선택된 그룹 하위 컬렉션을 실시간 구독
+                //실시간 구독은 뷰모델에서 관리
+                listVM.startListening(groupId: currentGroupId)
             }
-        }
-        
-        .onReceive(NotificationCenter.default.publisher(for: .votesDidChange)) { _ in
-            // 투표 집계 변경됨 → 리스트 갱신
-            refreshTick &+= 1
-        }
-        // 페이지 제목 설정
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("일정")
-                    .font(.title2)
-                    .foregroundStyle(Constants.Colors.textColor)
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        // +버튼 띄우는 플로팅 액션 버튼
-        .overlay(
-            FloatingPlusSpeedDial(
-                label1: "조율할 일정 만들기",
-                dest1: { AnyView(PendingScheduleAddView(groupId: currentGroupId)) },
-                label2: "바로 확정된 약속 만들기",
-                dest2: {
-                    AnyView(DirectConfirmScheduleView(
-                        pendingDocumentId: "",
-                        initialTitle: "",
-                        expectedDates: [],
-                        initialContent: ""   // 부모 조율문서 없음 → 빈 문자열로 전달
-                    ))
-                }, // 필요 시 목적지 변경
-                size: 56,
-                trailing: 20,
-                bottom: 150
-            )
-        )
-        .background(Color.white)
-        .onAppear {
-            // 일부 iOS 버전에서 List 구분선이 남는 현상 대응 (UIKit 브리지)
-            UITableView.appearance().separatorStyle = .none
-            UITableView.appearance().separatorColor = .clear
-            
-            let seeded = (AuthManager.shared.currentUserData?.selectedGroupId ?? "")
-            currentGroupId = seeded
-            
-            confirmedVM.bind(groupId: currentGroupId) // 확정일정 리스너 시작
-            
-            // 화면 진입 시 현재 그룹의 세부 정보(GroupData)도 동기화
-            Task {
-                await GroupManager.shared.loadCurrentGroupData()
+            .onDisappear {
+                listVM.stopListening()
+                confirmedVM.stop() // 확정일정 리스너 해제
             }
             
-            //화면 진입 시, 선택된 그룹 하위 컬렉션을 실시간 구독
-            //실시간 구독은 뷰모델에서 관리
-            listVM.startListening(groupId: currentGroupId)
+            .onChange(of: selectedGroupId) { oldId, newId in
+                if oldId == newId { return }
+                currentGroupId = newId
+                listVM.startListening(groupId: newId)
+                confirmedVM.bind(groupId: newId)
+            }
+            // 확정 완료 후 루트 리스트로 복귀 (ConfirmScheduleView → 노티 수신)
+            .onReceive(NotificationCenter.default.publisher(for: .popToMainList)) { _ in
+                // 네비게이션 스택을 루트로 복원
+                path.removeAll()
+                // 필요 시 기본 탭으로 전환 (확정 탭 예시)
+                // listVM.selectedTab = .confirmed
+            }
         }
-        .onDisappear {
-            listVM.stopListening()
-            confirmedVM.stop() // 확정일정 리스너 해제
-        }
-        
-        .onChange(of: selectedGroupId) { oldId, newId in
-            if oldId == newId { return }
-            currentGroupId = newId
-            listVM.startListening(groupId: newId)
-            confirmedVM.bind(groupId: newId)
-        }
-
     }
 }
