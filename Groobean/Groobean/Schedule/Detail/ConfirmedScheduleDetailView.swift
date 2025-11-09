@@ -14,6 +14,11 @@ struct ConfirmedScheduleDetailView: View {
     let model: ConfirmedScheduleModel
     @State private var showActionSheet = false
     @State private var goToEdit = false  // 수정 화면으로 네비게이션 푸시 트리거
+    // 편집 권한 안내용 상태
+    @State private var showNoPermissionAlert = false
+    @State private var permissionAlertMessage: String = ""
+    // 로컬 권한 캐시(오너/생성자 여부): preflight 성공 시에만 true로 설정
+    @State private var canEditCache = false
     
     // 편집 화면 목적지 뷰(의존성 생성 포함)
     private var editDestination: some View {
@@ -31,6 +36,68 @@ struct ConfirmedScheduleDetailView: View {
         return ConfirmedScheduleDetailEditView(model: model, vm: vm)
     }
     
+    // 편집 권한 사전 체크: 그룹 오너 또는 생성자인지 확인 후 편집 화면으로 이동
+    @MainActor
+    private func preflightEditPermissionAndRoute() {
+        // 이전 상태 초기화 (잔여 true로 인한 오작동 방지)
+        goToEdit = false
+        canEditCache = false
+
+        Task { @MainActor in
+            // 현재 사용자 UID
+            let currentUid = AuthManager.shared.currentUser?.uid ?? ""
+            guard !currentUid.isEmpty else {
+                permissionAlertMessage = "로그인이 필요합니다."
+                showNoPermissionAlert = true
+                return
+            }
+
+            // 선택된 그룹 ID 사용 (모델에 groupId가 없다면 현재 선택값으로 대체)
+            let groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+            guard !groupId.isEmpty else {
+                permissionAlertMessage = "그룹 정보가 없습니다."
+                showNoPermissionAlert = true
+                return
+            }
+
+            do {
+                // 그룹 오너(ownerId) 확인
+                let groupSnap = try await Firestore.firestore().collection("groups").document(groupId).getDocument()
+                let ownerId = groupSnap.data()? ["ownerId"] as? String
+                let isAdmin = (ownerId == currentUid)
+
+                // 확정 일정 문서에서 createdByUid 확인 (없으면 명시적으로 거부)
+                let docSnap = try await Firestore.firestore()
+                    .collection("groups").document(groupId)
+                    .collection("confirmedSchedules").document(model.documentId)
+                    .getDocument()
+                guard let data = docSnap.data() else {
+                    permissionAlertMessage = "일정 정보를 불러올 수 없습니다."
+                    showNoPermissionAlert = true
+                    return
+                }
+                let createdByUid = (data["createdByUid"] as? String)?.nilIfEmpty
+
+                // 최종 판정: 오너 또는 생성자만 허용
+                let allowed = isAdmin || (createdByUid == currentUid)
+                if allowed {
+                    // 시트 닫은 뒤 네비게이션 트리거 (UI 레이스 방지)
+                    canEditCache = true
+                    showActionSheet = false
+                    goToEdit = true
+                } else {
+                    permissionAlertMessage = "수정 권한이 없습니다. 관리자 또는 일정 작성자만 수정할 수 있습니다."
+                    showNoPermissionAlert = true
+                    goToEdit = false
+                }
+            } catch {
+                permissionAlertMessage = "권한 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+                showNoPermissionAlert = true
+                goToEdit = false
+            }
+        }
+    }
+
     var body: some View {
         
         // MARK: - 타이틀
@@ -46,6 +113,11 @@ struct ConfirmedScheduleDetailView: View {
                 .padding(.horizontal, 30)
         }
         .background(Color(Constants.Colors.tintColor))
+        .onAppear {
+            // 화면 진입 시 항상 초기화
+            goToEdit = false
+            canEditCache = false
+        }
         
         ScrollView{
             
@@ -175,18 +247,16 @@ struct ConfirmedScheduleDetailView: View {
         }
         .confirmationDialog("옵션", isPresented: $showActionSheet) {
             Button("수정하기") {
-                // 시트가 아닌 네비게이션 푸시로 이동
-                goToEdit = true
+                // 권한 확인 후 라우팅 (그룹 오너/생성자만 허용)
+                preflightEditPermissionAndRoute()
             }
-            .foregroundStyle(Color(Constants.Colors.tintColor))
+            
             Button("달력으로 옮기기") {
                 print("달력으로 옮기기 선택됨")
             }
-            .foregroundStyle(Color(Constants.Colors.tintColor))
 
             Button("취소", role: .cancel) {}
-                .foregroundStyle(Color(Constants.Colors.primaryColor))
-                .background(Color(Constants.Colors.tintColor).opacity(0.5))
+
         }
         // iOS 17+ 권장 API: Boolean 기반 네비게이션 전환
         .navigationDestination(isPresented: $goToEdit) {
@@ -198,6 +268,12 @@ struct ConfirmedScheduleDetailView: View {
         .toolbar(.hidden, for: .bottomBar)
         .toolbarBackground(Color(Constants.Colors.tintColor), for: .navigationBar)
         
+        // 권한 안내 알림
+        .alert("수정 불가", isPresented: $showNoPermissionAlert) {
+            Button("확인", role: .cancel) { showNoPermissionAlert = false }
+        } message: {
+            Text(permissionAlertMessage)
+        }
     }
     
 }

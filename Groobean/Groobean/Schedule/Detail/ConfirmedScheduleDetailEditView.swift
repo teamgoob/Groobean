@@ -306,6 +306,19 @@ struct ConfirmedScheduleDetailEditView: View {
         .padding(.horizontal, 20)
         // 스크롤뷰 끝
         
+        //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
+        // MARK: 확정 버튼
+        Button {
+
+            dismiss()
+            
+
+        } label: {
+            Text("일정 수정하기")
+                .frame(maxWidth: .infinity)
+        }
+        .floatingCapsuleStyle()
+        .padding()
         
         // MARK: - picker sheet 모음
         .sheet(isPresented: $showTimePicker) {
@@ -422,7 +435,7 @@ struct ConfirmedScheduleDetailEditView: View {
             Button("취소", role: .cancel) { }
         }
         
-        .hideKeyboardOnTap()
+        .hideKeyboardOnTapTap()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
         .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: false)
@@ -441,7 +454,7 @@ struct ConfirmedScheduleDetailEditView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .navigationBarBackButtonHidden(true)
-//            .scrollContentBackground(.hidden)
+            .scrollContentBackground(.hidden)
         .navigationBarHidden(false)
         .toolbar(.hidden, for: .bottomBar)
         .toolbarBackground(Color(Constants.Colors.tintColor), for: .navigationBar)

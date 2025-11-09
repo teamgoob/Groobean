@@ -357,6 +357,7 @@ struct DirectConfirmScheduleView: View {
             .floatingCapsuleStyle()
             .padding()
             .disabled(!canConfirm)
+            
             .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: true)
             .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
             
@@ -476,6 +477,7 @@ struct DirectConfirmScheduleView: View {
             }
             //스와이프-뒤로 제스처 활성화
             .background(EnableSwipeBack())
+            .hideKeyboardOnTapTap()
 
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -489,14 +491,14 @@ struct DirectConfirmScheduleView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .navigationBarBackButtonHidden(true)
-//            .scrollContentBackground(.hidden)
+            .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
             .toolbar(.hidden, for: .bottomBar)
             .toolbarBackground(Color(Constants.Colors.tintColor), for: .navigationBar)
             
      
             // 상단 안전영역까지 배경을 확장해 색 경계선이 보이지 않도록 처리
-            .background(Color(Constants.Colors.tintColor).ignoresSafeArea(edges: .top))
+//            .background(Color(Constants.Colors.tintColor).ignoresSafeArea(edges: .top))
             .alert("종료 시간이 시작 시간보다 빠릅니다", isPresented: $showEndTimeInvalidAlert) {
                 Button("확인", role: .cancel) { }
             } message: {
