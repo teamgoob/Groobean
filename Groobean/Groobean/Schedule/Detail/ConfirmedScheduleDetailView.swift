@@ -39,6 +39,11 @@ struct ConfirmedScheduleDetailView: View {
     @State private var liveDescription: String?
     @State private var liveFinalDate: Date
     @State private var liveFinalEndDate: Date?
+    // 삭제 확인 다이얼로그 표시 여부
+    @State private var showDeleteConfirm: Bool = false
+
+    // 화면 닫기(dismiss)용 환경 값
+    @Environment(\.dismiss) private var dismiss
     
     // 편집 화면 목적지 뷰(의존성 생성 포함)
     private var editDestination: some View {
@@ -121,6 +126,86 @@ struct ConfirmedScheduleDetailView: View {
                 showNoPermissionAlert = true
                 goToEdit = false
             }
+        }
+    }
+
+    // 한국어 주석: 삭제 전 권한을 확인하고, 통과하면 삭제 확인 알림을 띄움
+    @MainActor
+    private func preflightDeletePermissionAndAsk() {
+        // 매번 초기화
+        showDeleteConfirm = false
+
+        Task { @MainActor in
+            let currentUid = AuthManager.shared.currentUser?.uid ?? ""
+            guard !currentUid.isEmpty else {
+                permissionAlertMessage = "로그인이 필요합니다."
+                showNoPermissionAlert = true
+                return
+            }
+
+            let groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+            guard !groupId.isEmpty else {
+                permissionAlertMessage = "그룹 정보가 없습니다."
+                showNoPermissionAlert = true
+                return
+            }
+
+            do {
+                // 그룹 오너 체크
+                let groupSnap = try await Firestore.firestore()
+                    .collection("groups").document(groupId)
+                    .getDocument()
+                let ownerId = groupSnap.data()?["ownerId"] as? String
+                let isAdmin = (ownerId == currentUid)
+
+                // 확정 일정 작성자 체크
+                let docSnap = try await Firestore.firestore()
+                    .collection("groups").document(groupId)
+                    .collection("confirmedSchedules").document(model.documentId)
+                    .getDocument()
+
+                guard let data = docSnap.data() else {
+                    permissionAlertMessage = "일정 정보를 불러올 수 없습니다."
+                    showNoPermissionAlert = true
+                    return
+                }
+                let createdByUid = (data["createdByUid"] as? String)?.nilIfEmpty
+
+                // 권한 판정: 오너 또는 작성자만 허용
+                let allowed = isAdmin || (createdByUid == currentUid)
+                if allowed {
+                    showDeleteConfirm = true
+                } else {
+                    permissionAlertMessage = "삭제 권한이 없습니다. 관리자 또는 일정 작성자만 삭제할 수 있습니다."
+                    showNoPermissionAlert = true
+                }
+            } catch {
+                permissionAlertMessage = "권한 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+                showNoPermissionAlert = true
+            }
+        }
+    }
+
+    // 한국어 주석: 실제 삭제 수행 (성공 시 화면을 닫음)
+    @MainActor
+    private func performDelete() async {
+        let groupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
+        guard !groupId.isEmpty else { return }
+        do {
+            // 확정 일정 문서 삭제
+            try await Firestore.firestore()
+                .collection("groups").document(groupId)
+                .collection("confirmedSchedules").document(model.documentId)
+                .delete()
+
+            // TODO: 관련 서브컬렉션(출석/메모/알림 등)이 있다면 여기에서 추가 정리
+            // 현재는 단일 문서만 제거
+
+            // 성공 시 화면 닫기
+            dismiss()
+        } catch {
+            permissionAlertMessage = "삭제 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+            showNoPermissionAlert = true
         }
     }
 
@@ -283,8 +368,9 @@ struct ConfirmedScheduleDetailView: View {
                 preflightEditPermissionAndRoute()
             }
             
-            Button("달력으로 옮기기") {
-                print("달력으로 옮기기 선택됨")
+            Button("삭제하기", role: .destructive) {
+                // 한국어 주석: 삭제 권한(오너/작성자) 사전 확인 → 확인 알림 표시
+                preflightDeletePermissionAndAsk()
             }
 
             Button("취소", role: .cancel) {}
@@ -305,6 +391,16 @@ struct ConfirmedScheduleDetailView: View {
             Button("확인", role: .cancel) { showNoPermissionAlert = false }
         } message: {
             Text(permissionAlertMessage)
+        }
+        // 삭제 확인 알림
+        .alert("일정을 삭제할까요?", isPresented: $showDeleteConfirm) {
+            Button("삭제", role: .destructive) {
+                // 한국어 주석: 실제 삭제 수행
+                Task { await performDelete() }
+            }
+            Button("취소", role: .cancel) { showDeleteConfirm = false }
+        } message: {
+            Text("이 작업은 되돌릴 수 없습니다.")
         }
     }
     
