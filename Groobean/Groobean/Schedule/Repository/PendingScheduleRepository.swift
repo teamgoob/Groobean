@@ -111,7 +111,7 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
         }()
 
         // 업로드 페이로드 (모델 스키마와 키 일치)
-        var dict: [String: Any] = [
+        let dict: [String: Any] = [
             "title": title,
             "description": description,
             "expectedDates": expectedDates.map { Timestamp(date: $0) }, // Date → Timestamp 배열

@@ -13,8 +13,9 @@ struct DirectConfirmScheduleView: View {
     @State private var inputTitle: String
     let expectedDates: [Date]
     let initialContent: String
-    var onConfirm: ((Date, String) -> Void)?
     
+    // 콜백 시그니처 변경
+    var onConfirm: ((Date, Date?, String) -> Void)? // (시작, 종료?, 내용)
     // 내부 상태: 날짜/시간 선택 및 내용 편집
     @State private var selectedDateOnly: Date
     @State private var selectedTimeOnly: Date
@@ -40,7 +41,7 @@ struct DirectConfirmScheduleView: View {
         initialTitle: String,
         expectedDates: [Date],
         initialContent: String,
-        onConfirm: ((Date, String) -> Void)? = nil
+        onConfirm: ((Date, Date?, String) -> Void)? = nil
     ) {
         self.pendingDocumentId = pendingDocumentId
         // 예정일자 정렬(오름차순)
@@ -165,8 +166,7 @@ struct DirectConfirmScheduleView: View {
             .padding(.top)
 
             
-            // MARK: 날짜/시간 섹션
-            
+            // MARK: 날짜/시간 섹션     
             VStack(alignment: .center, spacing: 12) {
                 Text("날짜 및 시간 지정")
                     .foregroundColor(Constants.Colors.textColor)
@@ -336,13 +336,18 @@ struct DirectConfirmScheduleView: View {
                     documentId: pendingDocumentId,
                     title: inputTitle,
                     finalDate: finalDate,
+                    finalEndDate: didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
                     content: content,
                     icon: selectedIcon,
                     confirmFlag: true,
                     createdByUid: AuthManager.shared.currentUserData?.id ?? "" // 조율일정 생성자 uid 저장
                 )
                 NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
-                onConfirm?(finalDate, content)
+                onConfirm?(
+                    finalDate,
+                    didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
+                    content
+                )
                 dismiss()
             }
         } label: {

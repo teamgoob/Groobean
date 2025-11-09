@@ -102,11 +102,12 @@ struct PendingScheduleDetailView: View {
             // 확정하기: 확정 화면으로 Push
             NavigationLink {
                 ConfirmedScheduleView(
-                    pendingDocumentId: viewModel.schedule.documentId ?? "", // 조율일정의 Firestore 문서 ID
+                    pendingDocumentId: viewModel.schedule.documentId, // 조율일정의 Firestore 문서 ID
                     title: viewModel.schedule.title,
                     expectedDates: viewModel.schedule.expectedDates,
                     initialContent: viewModel.schedule.description
-        ) { finalDate, memo in
+        ) { start, end, memo in
+                    // 종료 시간(end)은 선택값(nil 허용) — 현재는 사용하지 않지만 필요 시 후처리에 활용 가능
                     // 선택적으로 확정된 값(finalDate, memo)을 사용하려면 여기서 사용 가능
                     // ConfirmedScheduleView 내부에서 didConfirmSchedule 노티를 발송하므로
                     // 여기서는 별도 작업 없이 화면만 닫아도 충분함
@@ -320,11 +321,12 @@ struct PendingScheduleDetailScreen: View {
                 await vm.refreshFromServer()
             }
             // 문서가 바뀌면 VM의 schedule만 교체 + 서버 최신값으로 재동기화
-            .onChange(of: schedule.documentId) { _ in
-                // 문서 ID가 채워지면 다시 서버 새로고침
+            .onChange(of: schedule.documentId) { oldValue, newValue in
+                // 문서 ID가 바뀌었을 때만 서버 새로고침
+                guard newValue != oldValue else { return }
                 Task { await vm.updateScheduleAndRefresh(schedule) }
             }
             // ID가 변경되면 뷰 전체 리빌드 (documentId nil 방지)
-            .id(schedule.documentId ?? UUID().uuidString)
+            .id(schedule.documentId)
     }
 }

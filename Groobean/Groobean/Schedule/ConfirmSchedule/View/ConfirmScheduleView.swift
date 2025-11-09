@@ -23,7 +23,7 @@ struct ConfirmedScheduleView: View {
     let title: String
     let expectedDates: [Date]
     let initialContent: String
-    var onConfirm: ((Date, String) -> Void)?
+    var onConfirm: ((Date, Date?, String) -> Void)?
     
     // 내부 상태: 날짜/시간 선택 및 내용 편집
     @State private var selectedDateOnly: Date
@@ -47,7 +47,7 @@ struct ConfirmedScheduleView: View {
         title: String,
         expectedDates: [Date],
         initialContent: String,
-        onConfirm: ((Date, String) -> Void)? = nil
+        onConfirm: ((Date, Date?, String) -> Void)? = nil
     ) {
         self.pendingDocumentId = pendingDocumentId
         // 예정일자 정렬(오름차순)
@@ -70,7 +70,12 @@ struct ConfirmedScheduleView: View {
     }
     
     @State private var showTimePicker: Bool = false   // 시간 선택 시트 표시 여부
+    @State private var showEndTimePicker: Bool = false   // 종료 시간 선택 시트 표시 여부
     @State private var didPickTime: Bool = false      // 시간 선택 완료 여부
+    @State private var didPickEndTime: Bool = false       // 종료 시간 선택 여부
+    @State private var selectedEndTimeOnly: Date = Date() // 종료 시간 값(옵셔널)
+    @State private var showDatePicker: Bool = false     // 날짜 선택 시트 표시 여부 (예정일자 없음용)
+    @State private var didPickDate: Bool = false        // 날짜 선택 완료 여부 (예정일자 없음용)
     // 예정일자가 있어도 처음엔 버튼만 보이고, 탭하면 날짜 선택 다이얼로그 → 시간 피커 순으로 진행
     @State private var showDateChoice: Bool = false
     
@@ -169,51 +174,78 @@ struct ConfirmedScheduleView: View {
             
             // MARK: 날짜/시간 섹션
             
+            // MARK: 날짜/시간 섹션
             VStack(alignment: .center, spacing: 12) {
                 Text("날짜 및 시간 지정")
                     .foregroundColor(Constants.Colors.textColor)
                 VStack(spacing: 12) {
-                    if expectedDates.isEmpty {
-                        // 예정일자가 없는 경우: 날짜+시간을 한 번에 추가
-                        DatePicker("날짜 및 시간 지정", selection: $selectedDateOnly, displayedComponents: [.date, .hourAndMinute])
-                            .datePickerStyle(.graphical)
-                            .labelsHidden()
-                            .onChange(of: selectedDateOnly) {
-                                // 날짜+시간을 함께 받는 경우, 내부적으로 시간 전용 상태도 동기화
-                                selectedTimeOnly = selectedDateOnly
-                            }
-                    } else {
-                        // 예정일자가 있는 경우: 처음엔 버튼만 노출 → 버튼 탭 시 날짜 선택 다이얼로그 → 시간 피커
-                        Button {
+                    //예정일자가 없는 경우/있는 경우 모두 동일 버튼 엔트리
+                    Button {
+                        if expectedDates.isEmpty {
+                            // 예정일자가 없는 경우: 날짜 선택 시트부터 표시
+                            showDatePicker = true
+                        } else {
+                            // 예정일자가 있는 경우: 날짜 선택 다이얼로그
                             showDateChoice = true
-                        } label: {
-                            HStack {
-                                Image(systemName: "calendar.badge.clock")
-                                Text(selectedDateFromExpected == nil && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: (selectedDateFromExpected ?? expectedDates.first!) ))
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "calendar.badge.clock")
+                            if expectedDates.isEmpty {
+                                Text(!didPickDate && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: selectedDateOnly))
+                                    .lineLimit(1)
+                            } else {
+                                Text(selectedDateFromExpected == nil && !didPickTime ? "날짜와 시간을 선택하세요" : DateFormatter.pendingSchedule.string(from: selectedDateOnly))
                                     .lineLimit(1)
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .foregroundColor(selectedDateFromExpected == nil && !didPickTime ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor)
-                            .background(
-                                RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
-                                    .fill(didPickTime ? Constants.Colors.tintColor : Color.white)
-                            )
                         }
-                        .buttonStyle(.plain)
-
-                        // 시간이 선택되었으면 선택된 시간 배지 노출
-                        if didPickTime {
-                            Text(DateFormatter.timeOnly.string(from: selectedTimeOnly))
-                                .foregroundColor(Constants.Colors.textColor)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .padding()
-                                .background(
-                                    RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
-                                        .fill(Color(Constants.Colors.primaryColor))
-                                )
-                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .foregroundColor(
+                            (
+                                (expectedDates.isEmpty && !didPickDate && !didPickTime) ||
+                                (!expectedDates.isEmpty && selectedDateFromExpected == nil && !didPickTime)
+                            ) ? Constants.Colors.lightGrayColor : Constants.Colors.primaryColor
+                        )
+                        .background(
+                            RoundedRectangle(cornerRadius: Constants.CornerRadius.block)
+                                .fill(didPickTime ? Constants.Colors.tintColor : Color.white)
+                        )
                     }
+                    .buttonStyle(.plain)
+
+                    // 시작 시간이 선택되었으면 배지 노출
+                    if didPickTime {
+                        HStack {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                            Text("시작 시간 : \(DateFormatter.timeOnly.string(from: selectedTimeOnly))")
+                        }
+                        .foregroundColor(Constants.Colors.textColor)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding()
+                    }
+
+                    // 종료 시간 선택(옵셔널)
+                    Button {
+                        // 시작 시간이 먼저 선택되어야 종료 시간 선택 가능
+                        if didPickTime {
+                            showEndTimePicker = true
+                        } else {
+                            // 시작 시간 미지정 시 먼저 시작 시간을 유도
+                            showTimePicker = true
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                            Text(didPickEndTime ? "종료 시간 : \(DateFormatter.timeOnly.string(from: selectedEndTimeOnly))" : "종료 시간을 선택하세요 (선택)")
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .foregroundColor(didPickEndTime ? Constants.Colors.textColor : Constants.Colors.lightGrayColor)
+                    }
+                    .buttonStyle(.plain)
+
                 }
                 .padding(.vertical, 12)
                 .padding(.horizontal, 16)
@@ -231,8 +263,6 @@ struct ConfirmedScheduleView: View {
                         )
                 )
                 .contentShape(Rectangle())
-                
-                
             }
             .padding(.top)
             
@@ -269,18 +299,26 @@ struct ConfirmedScheduleView: View {
         //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
         // MARK: 확정 버튼
         Button {
+            
             // 확정 버튼 액션 시작부에 추가
             let currentGroupId = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
             print("현재 선택된 그룹 ID:", currentGroupId.isEmpty ? "<빈 값>" : currentGroupId)
-            
+            guard !currentGroupId.isEmpty else {
+                print("[Confirm] groupId가 비어 있어 확정을 중단합니다.")
+                return
+            }
             let baseDate: Date = expectedDates.isEmpty ? selectedDateOnly : (selectedDateFromExpected ?? selectedDateOnly)
             let finalDate = combinedDate(date: baseDate, time: selectedTimeOnly)
+            
+            
+            
             // 확정 완료를 노티로 전달하여 상위 리스트(ScheduleListView)에서 Firestore 이동(조율→확정) 처리
             let payload = ConfirmedSchedulePayload(
                 groupId: currentGroupId,             // 새 필드 추가
                 documentId: pendingDocumentId,       // 이름 변경
                 title: editableTitle.trimmingCharacters(in: .whitespacesAndNewlines),
                 finalDate: finalDate,
+                finalEndDate: didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
                 content: content,
                 icon: selectedIcon, // 선택한 일정 성격을 함께 전달 (옵셔널)
                 confirmFlag: true,   // 조율일정 -> 확정일정 삭제할지말지 결정
@@ -289,7 +327,11 @@ struct ConfirmedScheduleView: View {
             NotificationCenter.default.post(name: .didConfirmSchedule, object: payload)
             
             
-            onConfirm?(finalDate, content)   // 부모에게 확정 결과 전달
+            onConfirm?(
+                finalDate,
+                didPickEndTime ? combinedDate(date: baseDate, time: selectedEndTimeOnly) : nil,
+                content
+            )
             dismiss()                        // 화면 닫기
         } label: {
             Text("일정 확정하기")
@@ -314,6 +356,8 @@ struct ConfirmedScheduleView: View {
                     Spacer()
                     Button("완료") {
                         didPickTime = true
+                        // 시작 시간 선택 시, 종료 시간이 아직 없으면 같은 시각으로 초기화
+                        if !didPickEndTime { selectedEndTimeOnly = selectedTimeOnly }
                         showTimePicker = false
                     }
                 }
@@ -330,6 +374,68 @@ struct ConfirmedScheduleView: View {
                 Spacer(minLength: 12)
             }
             .presentationDetents([.height(320), .medium])
+        }
+        .sheet(isPresented: $showEndTimePicker) {
+            VStack(spacing: 12) {
+                HStack {
+                    Button("종료시간 없음") {
+                        // 종료 시간 선택 해제
+                        didPickEndTime = false
+                        showEndTimePicker = false
+                    }
+                    Spacer()
+                    Button("취소") { showEndTimePicker = false }
+                    Spacer()
+                    Button("완료") {
+                        // 종료 시간은 시작 시간과 동일하거나 이후여야 함
+                        let start = selectedTimeOnly
+                        if selectedEndTimeOnly < start {
+                            selectedEndTimeOnly = start
+                        }
+                        didPickEndTime = true
+                        showEndTimePicker = false
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 12)
+
+                DatePicker("", selection: $selectedEndTimeOnly, displayedComponents: [.hourAndMinute])
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .tint(Constants.Colors.primaryColor)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal)
+
+                Spacer(minLength: 12)
+            }
+            .presentationDetents([.height(320), .medium])
+        }
+        .sheet(isPresented: $showDatePicker) {
+            VStack(spacing: 12) {
+                HStack {
+                    Button("취소") {
+                        showDatePicker = false
+                    }
+                    Spacer()
+                    Button("다음") {
+                        didPickDate = true
+                        showDatePicker = false
+                        // 날짜 선택 후 시간 선택으로 이어서 표시
+                        showTimePicker = true
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 12)
+
+                DatePicker("", selection: $selectedDateOnly, displayedComponents: [.date])
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal)
+
+                Spacer(minLength: 12)
+            }
+            .presentationDetents([.medium, .large])
         }
         // 예정일자 선택 다이얼로그 (버튼 탭 시 표시)
         .confirmationDialog("날짜 선택", isPresented: $showDateChoice, titleVisibility: .visible) {
@@ -402,8 +508,8 @@ struct ConfirmedScheduleView: View {
                 Calendar.current.date(byAdding: .day, value: 1, to: Date())!
             ],
             initialContent: "안건: iOS 일정 조율 및 DB 스키마 확정",
-            onConfirm: { date, memo in
-                print("확정된 일정:", date, "내용:", memo)
+            onConfirm: { start, end, memo in
+                print("확정된 일정:", start, "종료:", end as Any, "내용:", memo)
             }
         )
     }

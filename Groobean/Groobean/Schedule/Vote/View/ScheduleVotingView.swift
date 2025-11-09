@@ -67,7 +67,7 @@ struct ScheduleVotingView: View {
         self.onConfirm = onConfirm
         // 선택된 그룹 ID를 주입하여 그룹별 경로(/groups/{groupId}/…)로 접근
         _viewModel = StateObject(wrappedValue: ScheduleVotingViewModel(
-            scheduleId: schedule.documentId ?? "",
+            scheduleId: schedule.documentId ,
             groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 비어있으면 상위에서 진입 차단 권장
         ))
     }
