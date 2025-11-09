@@ -52,7 +52,7 @@ final class ConfirmedScheduleEditViewModel: ObservableObject {
         )
     }
 
-    // 한국어 주석: 수정 권한 — 그룹 오너 또는 생성자만 가능
+    // 수정 권한 — 그룹 오너 또는 생성자만 가능
     var canEdit: Bool {
         // 현재 사용자 id가 비어있으면 권한 없음 처리
         guard !currentUid.isEmpty else { return false }
@@ -61,7 +61,7 @@ final class ConfirmedScheduleEditViewModel: ObservableObject {
         return false
     }
 
-    // 한국어 주석: 간단 검증 예시
+    //  간단 검증 예시
     func validate() -> Bool {
         if draft.title.trimmingCharacters(in: .whitespaces).isEmpty {
             errorMessage = "제목을 입력해 주세요."
@@ -93,5 +93,68 @@ final class ConfirmedScheduleEditViewModel: ObservableObject {
         } catch {
             errorMessage = "저장에 실패했습니다. 잠시 후 다시 시도해 주세요."
         }
+    }
+
+    // MARK: - 확정일정 업데이트 (파라미터 기반)
+    /// View에서 정제한 값을 전달받아 저장소에 반영하고, 로컬 draft를 동기화합니다.
+    /// - 왜: 화면 단에서 계산/보정된 값을 그대로 저장하기 위해 별도 메서드를 제공
+    /// - 권한: canEdit가 true여야 함(그룹 오너 또는 생성자)
+    @MainActor
+    func updateConfirmed(
+        documentId: String,
+        title: String,
+        icon: ScheduleIcon?,
+        finalDate: Date,
+        finalEndDate: Date?,
+        description: String?
+    ) async {
+        // 권한/검증
+        guard canEdit else {
+            errorMessage = "수정 권한이 없습니다."
+            return
+        }
+        var newTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if newTitle.isEmpty { newTitle = draft.title } // 제목 비었으면 기존 유지
+
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            // 저장소에 업데이트 위임
+            try await repository.updateConfirmed(
+                groupId: groupId,
+                documentId: documentId,
+                title: newTitle,
+                description: description,
+                finalDate: finalDate,
+                finalEndDate: finalEndDate,
+                icon: icon
+            )
+
+            // 원격 저장 성공 → 로컬 draft 동기화 (UI 즉시 반영)
+            draft.title = newTitle
+            draft.icon = icon
+            draft.finalDate = finalDate
+            draft.finalEndDate = finalEndDate
+            draft.description = description
+
+        } catch {
+            // 실패 처리
+            errorMessage = "저장에 실패했습니다. 잠시 후 다시 시도해 주세요."
+            print("[ConfirmedScheduleEditVM.updateConfirmed] error: \(error)")
+        }
+    }
+
+    // MARK: - 확정일정 업데이트 (현재 draft 저장)
+    /// 현재 draft 값을 그대로 저장합니다. 외부에서 별도 파라미터를 전달하지 않을 때 사용합니다.
+    @MainActor
+    func updateConfirmedFromDraft() async {
+        await updateConfirmed(
+            documentId: documentId,
+            title: draft.title,
+            icon: draft.icon,
+            finalDate: draft.finalDate,
+            finalEndDate: draft.finalEndDate,
+            description: draft.description
+        )
     }
 }

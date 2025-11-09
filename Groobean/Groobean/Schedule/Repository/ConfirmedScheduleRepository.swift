@@ -27,6 +27,7 @@ protocol ConfirmedScheduleRepositoryType {
         createdByUid: String
 
     ) async throws
+    
     func deleteConfirmed(documentId: String, groupId: String) async throws
 
     // 확정일정 업데이트 (제목/설명/시간/아이콘)
@@ -40,7 +41,7 @@ protocol ConfirmedScheduleRepositoryType {
         icon: ScheduleIcon?
     ) async throws
 
-    // 한국어: 조율 → 확정 이동 (권한/정리/알림 포함)
+    // 조율 → 확정 이동 (권한/정리/알림 포함)
     func moveFromPending(payload: ConfirmedSchedulePayload) async throws
 }
 

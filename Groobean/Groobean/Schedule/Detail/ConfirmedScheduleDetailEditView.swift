@@ -308,15 +308,49 @@ struct ConfirmedScheduleDetailEditView: View {
         
         //  selectedIcon.rawValue 를 Firestore 필드로 저장하거나, 상위 onConfirm 콜백에 함께 전달 가능
         // MARK: 확정 버튼
-        Button {
 
-            dismiss()
+                Button {
+                    // 사용자가 수정한 값들을 공통 유틸 combinedDate로 병합하여 저장
+                    // 1) 날짜 + 시간 합성 → 시작 시각 생성
+                    let startDate = combinedDate(date: selectedDateOnly, time: selectedTimeOnly)
+
+                    // 2) 종료 시각(옵션) 계산: 선택됐으면 합성하고, 시작보다 빠르면 시작으로 보정
+                    let endDate: Date? = {
+                        if didPickEndTime {
+                            let merged = combinedDate(date: selectedDateOnly, time: selectedEndTimeOnly)
+                            return max(merged, startDate)
+                        } else {
+                            return nil
+                        }
+                    }()
+
+                    // 3) 제목/아이콘/내용 정리: 제목이 비어있으면 기존 제목 유지
+                    let titleToSave = editableTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? title : editableTitle
+                    let iconToSave = selectedIcon
+                    let contentToSave = content
+
+                    // 4) 저장 및 닫기 처리
+                    Task {
+                        // 외부 콜백이 주어졌으면 먼저 호출
+                        onConfirm?(startDate, endDate, contentToSave)
+
+                        // ViewModel에 변경사항 반영 (updateConfirmed 메서드는 VM에 구현되어 있어야 함)
+                        await vm.updateConfirmed(
+                            documentId: confirmedDocumentId,
+                            title: titleToSave,
+                            icon: iconToSave,
+                            finalDate: startDate,
+                            finalEndDate: endDate,
+                            description: contentToSave
+                        )
+
+                        dismiss()
+                    }
+                } label: {
+                    Text("일정 수정하기")
+                        .frame(maxWidth: .infinity)
+                }
             
-
-        } label: {
-            Text("일정 수정하기")
-                .frame(maxWidth: .infinity)
-        }
         .floatingCapsuleStyle()
         .padding()
         
