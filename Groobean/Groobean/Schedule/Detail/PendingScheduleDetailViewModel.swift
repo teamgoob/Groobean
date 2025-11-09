@@ -39,9 +39,9 @@ final class PendingScheduleDetailViewModel: ObservableObject {
             return
         }
 
-        // @DocumentID 는 옵셔널이므로 빈/누락 상태에서 서버 조회를 막아야 함
-        guard let docId = schedule.documentId?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !docId.isEmpty else {
+        // documentId는 이제 비옵셔널(String)이므로 옵셔널 바인딩 불필요
+        let docId = schedule.documentId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !docId.isEmpty else {
             print("⚠️ [RefreshPending] documentId 비어 있음 — 서버 조회 생략")
             return
         }

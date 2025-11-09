@@ -15,18 +15,22 @@ extension PendingScheduleModel {
     // 딕셔너리로 변환하여 setData(_:)에 사용
     // 이유: 모델 ↔ Firestore 간 변환을 한 곳에서 일관되게 처리
     func toFirestoreData() -> [String: Any] {
-        return [
-            // 문서 키는 Firestore documentID로 관리하므로 별도 id 필드는 저장하지 않음
-            "icon": icon,
+        // 딕셔너리를 단계적으로 구성하여 옵셔널( nil )은 저장하지 않음
+        var dict: [String: Any] = [
+            // 문서 키는 documentID로 관리하므로 별도 id 필드는 저장하지 않음
             "title": title,
-            "subtitle": subtitle as Any,
-            "tabRaw": tabRaw.rawValue,
-            "styleRaw": style.rawValue,
-            "expectedDates": expectedDates,      // Date 배열은 Timestamp로 자동 변환됨
-            "voteStartDate": voteStartDate,
-            "voteEndDate": voteEndDate,
-            "description": description
+            "tabRaw": tabRaw.rawValue,        // enum → rawValue 저장
+            "styleRaw": style.rawValue,       // enum → rawValue 저장
+            "expectedDates": expectedDates,   // Date 배열은 Firestore에서 Timestamp로 변환됨
+            "voteStartDate": voteStartDate,   // Date → Timestamp
+            "voteEndDate": voteEndDate,       // Date → Timestamp
+            "description": description,
+            "createdByUid": createdByUid      // 조율일정 생성자 uid (확정 이동/권한 체크에 필요)
         ]
+        // 아이콘/서브타이틀은 값이 있을 때만 저장
+        if let icon = icon { dict["icon"] = icon }           // 값이 nil이면 키 자체를 저장하지 않음
+        if let subtitle = subtitle { dict["subtitle"] = subtitle }
+        return dict
     }
 
     // DocumentSnapshot에서 모델로 복원 (안정/관대 파싱)
@@ -78,12 +82,15 @@ extension PendingScheduleModel {
 
         let description = (data["description"] as? String) ?? ""
 
+        // 문서에 저장된 생성자 uid를 복원 (문서에 없던 과거 데이터는 빈 문자열로 보정)
+        let createdByUid = (data["createdByUid"] as? String) ?? ""
+
         return PendingScheduleModel(
             documentId: doc.documentID,   // 문서 ID 주입
             icon: icon,
             title: title,
             subtitle: subtitle,
-            createdByUid: AuthManager.shared.currentUserData?.id ?? "", // 조율일정 생성자 uid 저장
+            createdByUid: createdByUid, // 조율일정 생성자 uid 저장
             tabRaw: tab,
             style: style,
             expectedDates: expectedDates,

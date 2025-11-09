@@ -13,10 +13,9 @@ import FirebaseFirestore
 struct PendingScheduleModel: Identifiable, Codable {
     // Firestore 문서 ID (문자열) — 스냅샷의 documentID를 그대로 사용
     // 변경(문서 스냅샷의 ID를 자동 매핑)
-    @DocumentID var documentId: String?
-    
+    let documentId: String
     // SwiftUI Identifiable이 요구하는 id는 documentId로 매핑
-    var id: String { documentId ?? "" }
+    var id: String { documentId }
     
     // UI 표시에 필요한 기본 필드
     var icon: String?
@@ -38,9 +37,20 @@ struct PendingScheduleModel: Identifiable, Codable {
     let description: String
     
     // 필요 시 UUID로 접근(문서 ID가 UUID 문자열인 경우에만 유효)
-    var uuid: UUID? { UUID(uuidString:  documentId ?? "") }
+    var uuid: UUID? { UUID(uuidString: documentId) }
     
-    init(documentId: String? = nil, icon: String? = nil, title: String, subtitle: String? = nil, createdByUid: String, tabRaw: ScheduleSegmentedCategory, style: ScheduleStyle, expectedDates: [Date], voteStartDate: Date, voteEndDate: Date, description: String) {
+    // 명시 이니셜라이저: 새 문서 생성 시 Firestore documentID를 주입해야 함
+    init(documentId: String,
+         icon: String? = nil,
+         title: String,
+         subtitle: String? = nil,
+         createdByUid: String,
+         tabRaw: ScheduleSegmentedCategory,
+         style: ScheduleStyle,
+         expectedDates: [Date],
+         voteStartDate: Date,
+         voteEndDate: Date,
+         description: String) {
         self.documentId = documentId
         self.icon = icon
         self.title = title
@@ -53,6 +63,40 @@ struct PendingScheduleModel: Identifiable, Codable {
         self.voteEndDate = voteEndDate
         self.description = description
     }
+    
+    // 디코딩 커스텀 구현: Firestore 페이로드에는 documentId 필드가 없으므로 여기서는 빈 값으로 두고,
+    // 스냅샷 기반 복원 경로(fromSnapshot)에서 실제 doc.documentID를 주입한다.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.icon = try c.decodeIfPresent(String.self, forKey: .icon)
+        self.title = try c.decode(String.self, forKey: .title)
+        self.subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
+        self.createdByUid = try c.decodeIfPresent(String.self, forKey: .createdByUid) ?? ""
+        self.expectedDates = try c.decode([Date].self, forKey: .expectedDates)
+        self.voteStartDate = try c.decode(Date.self, forKey: .voteStartDate)
+        self.voteEndDate = try c.decode(Date.self, forKey: .voteEndDate)
+        self.description = try c.decode(String.self, forKey: .description)
+        self.tabRaw = try c.decode(ScheduleSegmentedCategory.self, forKey: .tabRaw)
+        self.style = try c.decode(ScheduleStyle.self, forKey: .style)
+        // 주의: documentId는 페이로드에 포함되지 않으므로 여기서는 빈 문자열로 초기화
+        self.documentId = ""
+    }
+    
+    // 인코딩 커스텀 구현: Firestore에는 documentId를 필드로 저장하지 않음
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(icon, forKey: .icon)
+        try c.encode(title, forKey: .title)
+        try c.encodeIfPresent(subtitle, forKey: .subtitle)
+        try c.encode(createdByUid, forKey: .createdByUid)
+        try c.encode(expectedDates, forKey: .expectedDates)
+        try c.encode(voteStartDate, forKey: .voteStartDate)
+        try c.encode(voteEndDate, forKey: .voteEndDate)
+        try c.encode(description, forKey: .description)
+        try c.encode(tabRaw, forKey: .tabRaw)
+        try c.encode(style, forKey: .style)
+    }
+    
     //  Firestore 필드 키 매핑 (tab/style은 *_Raw로 저장됨)
     private enum CodingKeys: String, CodingKey {
         case icon
