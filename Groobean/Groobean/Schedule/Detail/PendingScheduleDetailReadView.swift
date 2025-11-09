@@ -286,7 +286,7 @@ struct PendingScheduleDetailView: View {
             }
         }
         .toolbar(.hidden, for: .tabBar)
-        .toolbarBackground(Color(Constants.Colors.primaryColor))
+        .toolbarBackground(Color(Constants.Colors.primaryColor).opacity(0.5))
         .customBackButton(title: "", color: Constants.Colors.tintColor, hideTabBar: true)
         .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
 

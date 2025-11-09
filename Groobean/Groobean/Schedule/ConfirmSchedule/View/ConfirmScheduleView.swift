@@ -340,11 +340,6 @@ struct ConfirmedScheduleView: View {
         .floatingCapsuleStyle()
         .padding()
         .disabled(!canConfirm)
-
-        
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: true)
         .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로 복원 아님
         //확정 일정 날짜 선택하는 피커
         .sheet(isPresented: $showTimePicker) {
@@ -448,14 +443,30 @@ struct ConfirmedScheduleView: View {
             }
             Button("취소", role: .cancel) { }
         }
-        .toolbar(.hidden, for: .tabBar)
         .hideKeyboardOnTap()
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
-        .toolbarBackground(
-            Color(Constants.Colors.tintColor)
-        )
-        .toolbarBackground(.visible, for: .navigationBar)
+        .customBackButton(title: "", color: Constants.Colors.primaryColor, hideTabBar: false)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로가기 복원책임없음
+        
+        // MARK: - 네비게이션 바 그림자 or 헤어라인 삭제
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // 제목 색상 변경: principal 자리에 직접 커스텀 텍스트 뷰를 넣어 색상 지정
+            ToolbarItem(placement: .principal) {
+                Text("일정 확정하기")
+                    .font(.headline) // 시스템 타이틀 대비 가독성 유지
+                    .foregroundColor(Constants.Colors.primaryColor) // 원하는 색상 적용
+            }
+        }
+        .toolbar(.hidden, for: .tabBar)
+        .navigationBarBackButtonHidden(true)
+//            .scrollContentBackground(.hidden)
+        .navigationBarHidden(false)
+        .toolbar(.hidden, for: .bottomBar)
+        .toolbarBackground(Color(Constants.Colors.tintColor), for: .navigationBar)
+        
     }
     
     // MARK: - 유효성: 날짜/시간 선택이 완료되어야 확정 가능

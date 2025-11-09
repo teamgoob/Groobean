@@ -132,20 +132,22 @@ struct ConfirmedScheduleDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             
         }
-        
 
-
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor, hideTabBar: false)
         .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로가기 복원책임없음
-        .toolbar(.hidden, for: .tabBar)
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
-        .toolbarBackground(
-            Color(Constants.Colors.tintColor)
-        )
-        .toolbarBackground(.visible, for: .navigationBar)
+        // MARK: - 네비게이션 바 그림자 or 헤어라인 삭제
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+
+        .toolbar(.hidden, for: .tabBar)
+        .navigationBarBackButtonHidden(true)
+//            .scrollContentBackground(.hidden)
+        .navigationBarHidden(false)
+        .toolbar(.hidden, for: .bottomBar)
+        .toolbarBackground(Color(Constants.Colors.tintColor), for: .navigationBar)
+        
     }
     
 }
