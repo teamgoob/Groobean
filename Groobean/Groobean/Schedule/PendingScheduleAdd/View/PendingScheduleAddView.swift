@@ -75,21 +75,15 @@ struct PendingScheduleAddView: View {
                     }
                 }
             }
-            .onAppear { //네비게이션바 관련 UI 수정
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithOpaqueBackground()
-                appearance.backgroundColor = UIColor(Constants.Colors.primaryColor)
-                appearance.shadowImage = UIImage()
-                appearance.shadowColor = .clear
-                UINavigationBar.appearance().standardAppearance = appearance
-                UINavigationBar.appearance().scrollEdgeAppearance = appearance
-            }
+
             .navigationTitle("일정 추가하기")
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar(.hidden, for: .bottomBar)
             .scrollContentBackground(.hidden)
             .navigationBarHidden(false)
+            .toolbar(.hidden, for: .tabBar)
+            .toolbarBackground(Color(Constants.Colors.primaryColor).opacity(0.5))
             
         }
         .toolbar(.hidden, for: .tabBar)

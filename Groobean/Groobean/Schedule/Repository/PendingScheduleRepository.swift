@@ -37,6 +37,45 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
     static let shared = PendingScheduleRepository()
     private let db: Firestore
 
+    // MARK: - Snapshot → Model 매핑 유틸
+    /// 단건 문서 스냅샷을 PendingScheduleModel로 복원하면서 Firestore documentID를 주입
+    private func mapPending(from snap: DocumentSnapshot) throws -> PendingScheduleModel {
+        // 페이로드 디코드 (documentId는 ""로 들어있음)
+        let decoded = try snap.data(as: PendingScheduleModel.self)
+        // 스냅샷의 실제 documentID를 주입해 비옵셔널 보장
+        return PendingScheduleModel(
+            documentId: snap.documentID,
+            icon: decoded.icon,
+            title: decoded.title,
+            subtitle: decoded.subtitle,
+            createdByUid: decoded.createdByUid,
+            tabRaw: decoded.tabRaw,
+            style: decoded.style,
+            expectedDates: decoded.expectedDates,
+            voteStartDate: decoded.voteStartDate,
+            voteEndDate: decoded.voteEndDate,
+            description: decoded.description
+        )
+    }
+
+    /// 쿼리 문서 스냅샷 버전 (목록 디코딩 시 사용)
+    private func mapPending(from qdoc: QueryDocumentSnapshot) throws -> PendingScheduleModel {
+        let decoded = try qdoc.data(as: PendingScheduleModel.self)
+        return PendingScheduleModel(
+            documentId: qdoc.documentID,
+            icon: decoded.icon,
+            title: decoded.title,
+            subtitle: decoded.subtitle,
+            createdByUid: decoded.createdByUid,
+            tabRaw: decoded.tabRaw,
+            style: decoded.style,
+            expectedDates: decoded.expectedDates,
+            voteStartDate: decoded.voteStartDate,
+            voteEndDate: decoded.voteEndDate,
+            description: decoded.description
+        )
+    }
+
     // 주입형 초기화: 테스트/에뮬레이터 주입 가능
     init(db: Firestore = Firestore.firestore()) {
         self.db = db
@@ -71,24 +110,25 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
             return trimmed.isEmpty ? currentUser : trimmed
         }()
 
-        // 업로드 페이로드
-        let payload: [String: Any] = [
-            "id": docId,
-            "groupId": groupId,
+        // 업로드 페이로드 (모델 스키마와 키 일치)
+        let dict: [String: Any] = [
             "title": title,
             "description": description,
-            "expectedDates": expectedDates.map { Timestamp(date: $0) },
+            "expectedDates": expectedDates.map { Timestamp(date: $0) }, // Date → Timestamp 배열
             "voteStartDate": Timestamp(date: voteStartDate),
             "voteEndDate": Timestamp(date: voteEndDate),
-            "tabRaw": tabRaw,
-            "styleRaw": styleRaw,
+            "tabRaw": tabRaw,           // enum rawValue 문자열
+            "styleRaw": styleRaw,       // enum rawValue 문자열
+            "createdByUid": creatorUid, // 생성자 UID
             "createdAt": nowServer,
-            "updatedAt": nowServer,
-            // 생성자 UID
-            "createdByUid": creatorUid
+            "updatedAt": nowServer
         ]
+        // 옵션 필드(icon/subtitle)는 값이 있을 때만 저장 (불필요한 nil 필드 방지)
+        // 값 전달 경로가 따로 있다면, 이 함수 시그니처를 확장해 조건부 주입하세요.
+        // 예: if let icon = icon { dict["icon"] = icon }
+        //     if let subtitle = subtitle { dict["subtitle"] = subtitle }
 
-        try await ref.setData(payload, merge: false)
+        try await ref.setData(dict, merge: false)
 #if DEBUG
         print("🟢 [CreatePending] createdByUid saved:", creatorUid, " docId:", docId)
 #endif
@@ -285,6 +325,7 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
 
         let snap = try await ref.getDocument()
         guard snap.exists else { return nil }
-        return try snap.data(as: PendingScheduleModel.self)
+        // 스냅샷 → 모델 매핑 유틸 사용 (documentID 주입 포함)
+        return try mapPending(from: snap)
     }
 }

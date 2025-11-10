@@ -90,9 +90,10 @@ final class PendingScheduleRowViewModel: ObservableObject {
             self.didVote = nil
             return
         }
-        // 한글 주석: 문서 ID는 @DocumentID 옵셔널 → 비어 있으면 조회 생략
-        guard let docId = schedule.documentId?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !docId.isEmpty else {
+        
+        // documentId는 이제 비옵셔널(String)이므로 옵셔널 바인딩 불필요
+        let docId = schedule.documentId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !docId.isEmpty else {
             self.didVote = nil
             return
         }

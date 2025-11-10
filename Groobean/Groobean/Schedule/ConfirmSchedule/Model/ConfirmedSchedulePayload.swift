@@ -32,6 +32,7 @@ struct ConfirmedSchedulePayload {
         documentId: String,
         title: String,
         finalDate: Date,
+        finalEndDate: Date?,
         content: String,
         icon: ScheduleIcon?,
         confirmFlag: Bool = false,

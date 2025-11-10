@@ -168,9 +168,9 @@ struct ScheduleListView: View {
         .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
             guard let payload = note.object as? ConfirmedSchedulePayload else { return }
             Task {
-                await listVM.confirmPendingSchedule(with: payload)
-                await listVM.switchToConfirmedTab()
-                refreshTick &+= 1
+                await listVM.confirmPendingSchedule(with: payload) // 비동기 이동 수행
+                listVM.switchToConfirmedTab()                      // 동기 전환 (selectedTab만 변경)
+                refreshTick &+= 1                                  // 리스트 강제 갱신
             }
         }
         

@@ -27,9 +27,21 @@ protocol ConfirmedScheduleRepositoryType {
         createdByUid: String
 
     ) async throws
+    
     func deleteConfirmed(documentId: String, groupId: String) async throws
 
-    // 한국어: 조율 → 확정 이동 (권한/정리/알림 포함)
+    // 확정일정 업데이트 (제목/설명/시간/아이콘)
+    func updateConfirmed(
+        groupId: String,
+        documentId: String,
+        title: String,
+        description: String?,
+        finalDate: Date,
+        finalEndDate: Date?,
+        icon: ScheduleIcon?
+    ) async throws
+
+    // 조율 → 확정 이동 (권한/정리/알림 포함)
     func moveFromPending(payload: ConfirmedSchedulePayload) async throws
 }
 
@@ -271,6 +283,93 @@ final class ConfirmedScheduleRepository: ConfirmedScheduleRepositoryType {
 
         // 삭제 실행
         try await confirmedRef.delete()
+    }
+
+    // MARK: - 확정일정 업데이트
+    /// 확정 일정의 제목/설명/시간/아이콘을 수정합니다.
+    /// 권한: 그룹 오너(owner) 또는 문서 생성자(createdByUid)만 허용
+    func updateConfirmed(
+        groupId: String,
+        documentId: String,
+        title: String,
+        description: String?,
+        finalDate: Date,
+        finalEndDate: Date?,
+        icon: ScheduleIcon?
+    ) async throws {
+        // 필수 파라미터 검증
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let did = documentId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !did.isEmpty else {
+            throw NSError(
+                domain: "ConfirmedScheduleRepository",
+                code: 400,
+                userInfo: [NSLocalizedDescriptionKey: "groupId/documentId 비어 있음"]
+            )
+        }
+
+        // 현재 사용자 uid
+        let currentUid = AuthManager.shared.currentUser?.uid ?? ""
+        guard !currentUid.isEmpty else {
+            throw NSError(
+                domain: "ConfirmedScheduleRepository",
+                code: 401,
+                userInfo: [NSLocalizedDescriptionKey: "로그인이 필요합니다."]
+            )
+        }
+
+        // 대상 문서 참조 및 로드
+        let confirmedRef = db.collection("groups").document(gid)
+            .collection("confirmedSchedules").document(did)
+        let snap = try await confirmedRef.getDocument()
+        guard snap.exists, let data = snap.data() else {
+            throw NSError(
+                domain: "ConfirmedScheduleRepository",
+                code: 404,
+                userInfo: [NSLocalizedDescriptionKey: "확정 일정 문서가 존재하지 않습니다."]
+            )
+        }
+
+        // 권한 가드: 그룹 오너 또는 생성자
+        let groupDoc = try await db.collection("groups").document(gid).getDocument()
+        let ownerId = groupDoc.data()? ["ownerId"] as? String
+        let isAdmin = (ownerId == currentUid)
+        let createdByUid = (data["createdByUid"] as? String) ?? ""
+        guard isAdmin || (!createdByUid.isEmpty && createdByUid == currentUid) else {
+            throw NSError(
+                domain: "ConfirmedScheduleRepository",
+                code: 403,
+                userInfo: [NSLocalizedDescriptionKey: "수정 권한이 없습니다. 관리자 또는 일정 작성자만 수정할 수 있습니다."]
+            )
+        }
+
+        // 업데이트 페이로드 구성
+        var update: [String: Any] = [
+            "title": title,
+            "finalDate": Timestamp(date: finalDate),
+            "updatedAt": FieldValue.serverTimestamp()
+        ]
+        // 설명: nil이면 필드 삭제, 값 있으면 저장
+        if let desc = description, !desc.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            update["description"] = desc
+        } else {
+            update["description"] = FieldValue.delete()
+        }
+        // 종료시간: nil이면 필드 삭제
+        if let end = finalEndDate {
+            update["finalEndDate"] = Timestamp(date: end)
+        } else {
+            update["finalEndDate"] = FieldValue.delete()
+        }
+        // 아이콘: nil이면 필드 삭제, 있으면 rawValue 저장
+        if let icon = icon {
+            update["iconRaw"] = icon.rawValue
+        } else {
+            update["iconRaw"] = FieldValue.delete()
+        }
+
+        // 실제 업데이트 수행 (merge)
+        try await confirmedRef.setData(update, merge: true)
     }
     
     
