@@ -12,6 +12,7 @@ struct CreatingGoalView: View {
     @State var viewModel = CreatingGoalViewModel()
     var updateGoalData: () -> Void
     @State var markup : Bool = false
+    @State var isBlankSection : Bool = false
     var body: some View {
         VStack {
             if !markup {
@@ -61,6 +62,26 @@ struct CreatingGoalView: View {
                                         // 섹션 삭제 버튼
                                         Button {
                                             if viewModel.goalSection.count > 1 {
+                                                viewModel.goalSectionOrderChanging(section: section.wrappedValue, option: .moveUp)
+                                            }
+                                        } label: {
+                                            Image(systemName: "chevron.up")
+                                                .resizable()
+                                                .frame(width: 13, height: 8)
+                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+                                        }
+                                        Button {
+                                            if viewModel.goalSection.count > 1 {
+                                                viewModel.goalSectionOrderChanging(section: section.wrappedValue, option: .moveDown)
+                                            }
+                                        } label: {
+                                            Image(systemName: "chevron.down")
+                                                .resizable()
+                                                .frame(width: 13, height: 8)
+                                                .foregroundStyle(Constants.Colors.lightGrayColor)
+                                        }
+                                        Button {
+                                            if viewModel.goalSection.count > 1 {
                                                 viewModel.deleteSection(sectionId: section.id)
                                             }
                                         } label: {
@@ -83,6 +104,27 @@ struct CreatingGoalView: View {
                                                         .background(Constants.Colors.backgroundColor)
                                                         .foregroundStyle(Constants.Colors.textColor)
                                                     Spacer()
+                                                    Button {
+                                                        if section.items.count > 1 {
+                                                            viewModel.goalSectionItemsOrderChanging(section: section.wrappedValue, itemId: item.id, option: .moveUp)
+                                                        }
+                                                    } label: {
+                                                        Image(systemName: "chevron.up")
+                                                            .resizable()
+                                                            .frame(width: 13, height: 8)
+                                                            .foregroundStyle(Constants.Colors.lightGrayColor)
+                                                    }
+                                                    Button {
+                                                        if section.items.count > 1 {
+                                                            viewModel.goalSectionItemsOrderChanging(section: section.wrappedValue, itemId: item.id, option: .moveDown)
+                                                        }
+                                                    } label: {
+                                                        Image(systemName: "chevron.down")
+                                                            .resizable()
+                                                            .frame(width: 13, height: 8)
+                                                            .foregroundStyle(Constants.Colors.lightGrayColor)
+                                                    }
+                                                    
                                                     Button {
                                                         viewModel.deleteGoalItem(sectionId: section.id, itemId: item.id)
                                                     } label: {
@@ -135,7 +177,7 @@ struct CreatingGoalView: View {
                         .padding(.horizontal, 30)
                     }
                     // MARK: - 섹션 추가 버튼
-                    Spacer()
+//                    Spacer()
                     Button {
                         viewModel.addSection()
                     } label: {
@@ -160,9 +202,13 @@ struct CreatingGoalView: View {
                         .padding(.horizontal, 30)
                     // MARK: - 목표 등록 버튼
                     Button {
-                        viewModel.createGoal()
-                        updateGoalData()
-                        dismiss()
+                        if viewModel.isBlackCheck() == true {
+                            isBlankSection = true
+                        } else {
+                            viewModel.createGoal()
+                            updateGoalData()
+                            dismiss()
+                        }
                     } label: {
                         Text("목표 등록하기")
                             .floatingCapsuleStyle()
@@ -209,7 +255,7 @@ struct CreatingGoalView: View {
             }
         }
         .hideFloatingTabBarStacked()
-        .toolbarBackground(.hidden)
+        .toastMessage(isPresented: $isBlankSection, message: .constant("비어있는 항목이 있습니다."))
     }
 }
 

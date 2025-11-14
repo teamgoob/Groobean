@@ -1,16 +1,16 @@
 //
-//  PendingScheduleFormViewModel.swift
+//  PendingScheduleAddFormViewModel.swift
 //  Groobean
 //
 //  Created by kaeun on 8/22/25.
 //
 
-// PendingScheduleFormViewModel.swift
+// PendingScheduleAddFormViewModel.swift
 import SwiftUI
 import Combine
 import FirebaseFirestore
 
-class PendingScheduleFormViewModel: ObservableObject {
+class PendingScheduleAddFormViewModel: ObservableObject {
     
     // 그룹 ID: 외부 주입 우선, 없으면 AuthManager의 현재 선택값 사용
     let groupId: String
@@ -35,7 +35,7 @@ class PendingScheduleFormViewModel: ObservableObject {
 
 
     // 생성자: 메뉴에서 선택된 그룹 ID와 저장소를 주입 (기본은 실제 구현)
-    init(groupId: String, repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+    init(groupId: String, repository: ScheduleRepositoryType = ScheduleFacade.shared) {
         // 외부에서 주입된 값이 우선. 비면 AuthManager의 현재 선택 그룹을 사용
         let authSelected = AuthManager.shared.currentUserData?.selectedGroupId ?? ""
         self.groupId = groupId.isEmpty ? authSelected : groupId
@@ -52,7 +52,7 @@ class PendingScheduleFormViewModel: ObservableObject {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !expectedDates.isEmpty
     }
     
-    // MARK: - 조율일정 추가 메서드 (작성 즉시 Firestore 업로드)
+    // MARK: - 조율일정 추가 메서드 : 유효성검사할 뿐 실제로는 레포지토리
     @MainActor
     func addPendingSchedule() async -> Bool {
         // 간단 유효성 검사 (제목/예정일자 필수)
@@ -83,8 +83,8 @@ class PendingScheduleFormViewModel: ObservableObject {
                 voteStartDate: voteStartDate,
                 voteEndDate: voteEndDate,
                 tabRaw: tab.rawValue,
-                styleRaw: style.rawValue
-            )
+                styleRaw: style.rawValue,
+                createdByUid: AuthManager.shared.currentUserData?.id ?? "unknown"            )
 
             // 조율일정 생성 알림 전송 (비동기로 실행하여 업로드 응답 속도에 영향 없도록)
             Task {

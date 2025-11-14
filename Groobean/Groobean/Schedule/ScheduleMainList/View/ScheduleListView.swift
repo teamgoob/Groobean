@@ -38,7 +38,7 @@ struct ScheduleListView: View {
     
     // 탭 선택값에 따른 필터링 결과 (타입 추론 안정화를 위해 간단한 표현으로 유지)
     private var filteredSchedules: [PendingScheduleModel] {
-        listVM.pendingSchedules.filter { $0.tab == listVM.selectedTab }
+        listVM.pendingSchedules.filter { $0.tabRaw == listVM.selectedTab }
     }
     
     private func handleDeleteConfirmed(_ indexSet: IndexSet) {
@@ -49,9 +49,11 @@ struct ScheduleListView: View {
         }
         Task {
             for item in targets {
-                await confirmedVM.deleteConfirmed(
+                // 삭제 책임을 파사드로 위임 (ViewModel에서 직접 Firestore 접근 금지)
+                await ScheduleFacade.shared.delete(
+                    groupId: currentGroupId,
                     documentId: item.documentId,
-                    groupId: currentGroupId
+                    in: ScheduleFacade.ScheduleCollection.confirmed
                 )
             }
         }
@@ -73,7 +75,7 @@ struct ScheduleListView: View {
                 if selectedTab == .confirmed, let c = confirmed {
                     AnyView(ConfirmedScheduleDetailView(model: c))
                 } else if let s = pending {
-                    AnyView(PendingScheduleDetailView(viewModel: .init(schedule: s)))
+                    AnyView(PendingScheduleDetailScreen(schedule: s))
                 } else {
                     AnyView(EmptyView())
                 }
@@ -123,9 +125,11 @@ struct ScheduleListView: View {
                     onDeleteRow: { item in
                         // 스와이프 삭제 액션 → 확정 일정 삭제
                         Task {
-                            await confirmedVM.deleteConfirmed(
+                            // 삭제 책임을 파사드로 위임 (확정 일정 삭제)
+                            await ScheduleFacade.shared.delete(
+                                groupId: currentGroupId,
                                 documentId: item.documentId,
-                                groupId: currentGroupId
+                                in: ScheduleFacade.ScheduleCollection.confirmed
                             )
                         }
                     },
@@ -164,9 +168,9 @@ struct ScheduleListView: View {
         .onReceive(NotificationCenter.default.publisher(for: .didConfirmSchedule)) { note in
             guard let payload = note.object as? ConfirmedSchedulePayload else { return }
             Task {
-                await listVM.confirmPendingSchedule(with: payload)
-                await listVM.switchToConfirmedTab()
-                refreshTick &+= 1
+                await listVM.confirmPendingSchedule(with: payload) // 비동기 이동 수행
+                listVM.switchToConfirmedTab()                      // 동기 전환 (selectedTab만 변경)
+                refreshTick &+= 1                                  // 리스트 강제 갱신
             }
         }
         
@@ -233,6 +237,6 @@ struct ScheduleListView: View {
             listVM.startListening(groupId: newId)
             confirmedVM.bind(groupId: newId)
         }
+
     }
 }
-

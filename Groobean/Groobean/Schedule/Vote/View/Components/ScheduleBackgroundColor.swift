@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import SwiftUICore
+import SwiftUI
 
 // MARK: - 내부 뷰 조각 및 유틸
 // 복잡한 body를 쪼개어 컴파일러 타입체킹 부담을 줄이기 위함

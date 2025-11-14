@@ -97,7 +97,7 @@ struct GroupInfoModifyingView: View {
                         dismiss()
                     }
                 }
-                .disabled(viewModel.newGroupName.isEmpty && viewModel.newGroupDescription.isEmpty)
+                .disabled(viewModel.newGroupName.isEmpty || viewModel.newGroupDescription.isEmpty)
             }
         }
         // 화면 빈 공간 터치 시 입력 키보드 내리기

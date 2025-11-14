@@ -15,9 +15,9 @@ struct ScheduleVotingResultView: View {
     
     // 선택된 날짜 (칩을 누르면 해당 날짜의 24시간 리스트를 바로 아래에 표시)
     @State private var selected: Date?
-    // 한국어: 투표 시간 선택 풀스크린 시트를 제어
+    // 투표 시간 선택 풀스크린 시트를 제어
     @State private var isPresentingVotePicker = false
-    // 한국어: 투표 기간 종료 알림 노출 상태
+    // 투표 기간 종료 알림 노출 상태
     @State private var showVoteClosedAlert: Bool = false
     
     // 한국어: 이니셜라이저에서 schedule을 주입받고, ViewModel을 생성
@@ -77,10 +77,22 @@ struct ScheduleVotingResultView: View {
                         mySel: mySel,
                         voters: voters,
                         voteTapped: {
-                            // 한국어: 투표 종료일을 지나면 시트로 가지 않고 알림을 표시
-                            if Date() > schedule.voteEndDate {
+                            // 오늘과 마감일을 "날짜"로만 비교 (같은 날이면 투표 가능)
+                            let cal = Calendar.current
+                            let today = cal.startOfDay(for: Date())
+                            let endDay = cal.startOfDay(for: schedule.voteEndDate)
+                            let startDay = cal.startOfDay(for: schedule.voteStartDate)
+                            
+                            // 투표 기간 외에는 시트로 가지 않고 알림을 표시
+                            if today < startDay || today > endDay {
                                 showVoteClosedAlert = true
                             } else {
+                                // 시트 오픈 전에 뷰모델에 식별자(gid/sid) 주입
+                                let gid = AuthManager.shared.currentUserData?.selectedGroupId
+                                    ?? GroupManager.shared.currentGroupData?.id
+                                vm.setGroupIdIfNeeded(gid)
+                                vm.setScheduleIdIfNeeded(schedule.documentId)
+
                                 isPresentingVotePicker = true
                             }
                         }
@@ -123,22 +135,18 @@ struct ScheduleVotingResultView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
-            .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor)
-            //스와이프-뒤로 제스처 활성화
-            .background(EnableSwipeBack())
             .toolbarBackground(
                 Color(Constants.Colors.tintColor)
             )
             .toolbarBackground(.visible, for: .navigationBar)
-//            .hideFloatingTabBar(forNow: false , forNext: true)
-            //탭바 숨김
-            .hideFloatingTabBarStacked()
-        
-        
+            .customBackButton(title: "조율 중인 일정", color: Constants.Colors.primaryColor, hideTabBar: true)
+            .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: false) // 진입 시 숨김, 뒤로가도 복원책임 없음
+        //스와이프-뒤로 제스처 활성화
+            .background(EnableSwipeBack())
             .alert("투표할 수 없습니다", isPresented: $showVoteClosedAlert) {
                 Button("확인") {}
             } message: {
-                Text("투표 기간이 종료되었습니다.")
+                Text("투표 기간이 아닙니다.")
             }
 
         }
@@ -186,30 +194,21 @@ private struct VoteSheet: View {
                 schedule: schedule,
                 selectedDate: selected
             ) { (slots: Set<TimeSlot>) in
-                // 한국어: 확인 버튼 탭 시 처리 (분기/await를 함수처럼 나눠 타입체커 부담 경감)
-                _ = Task {
+                // 한국어: 확인 버튼 탭 시 처리 (동일 VM 인스턴스 사용 + 중복 알림 제거)
+                Task {
+                    // 선택된 날짜가 없으면 종료
                     guard let day = selected else { return }
                     let dayKey = Calendar.current.startOfDay(for: day)
 
-                    //API가 Set<TimeSlot>을 기대하므로 변환 없이 그대로 전달
-                    await vm.saveMyVotes(for: schedule, date: dayKey, slots: slots)
+                    // 1) 저장 (VM 내부에서 gid/sid 가드 + didSubmitVotes 알림 전송까지 처리)
+                    await vm.saveMyVotes(for: dayKey, slots: slots)
 
-                    // 내 투표 직후: 낙관적 갱신으로 즉시 내 아바타 반영 + 한 번 더 서버에서 최신화
+                    // 2) 낙관적 아바타 반영 후 서버에서 최신화
                     await vm.applyOptimisticMyAvatar(for: dayKey, slots: slots)
                     await vm.reloadVotersBySlot(for: dayKey)
 
-                    // 그룹별로 집계/리스트를 갱신하기 위해 groupId를 함께 전달
-                    NotificationCenter.default.post(
-                        name: .didSubmitVotes,
-                        object: nil,
-                        userInfo: [
-                            "scheduleId": schedule.documentId,
-                            "groupId": AuthManager.shared.currentUserData?.selectedGroupId ?? "" // 그룹 식별자도 함께 전송
-                        ]
-                    )
-
-                    // 3) 집계 재조회
-                    await vm.loadAggregates(for: schedule)
+                    // 3) 집계 재조회 (같은 날짜 기준)
+                    await vm.loadAggregates(for: dayKey)
 
                     // 4) 시트 닫기
                     await MainActor.run { isPresenting = false }
@@ -223,4 +222,3 @@ private struct VoteSheet: View {
         .presentationDragIndicator(.visible)
     }
 }
-

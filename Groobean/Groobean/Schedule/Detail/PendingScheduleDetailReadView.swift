@@ -4,7 +4,7 @@
 //
 //  Created by kaeun on 8/29/25.
 //
-// MARK: - 일정 세부 터치 시 보여주는 읽기 전용 뷰 (관리자용)
+// MARK: - 일정 세부 터치 시 보여주는 읽기 전용 뷰
 
 import SwiftUI
 
@@ -74,6 +74,27 @@ struct PendingScheduleDetailView: View {
         }
     }
 
+    // 하단 플로팅 액션바(단일 버튼: 투표만)
+    @ViewBuilder
+    private var BottomVoteOnlyBar: some View {
+        HStack(spacing: 12) {
+            // 투표 화면 열기: 투표 화면으로 Push
+            NavigationLink {
+                ScheduleVotingResultView(schedule: viewModel.schedule) // 타입이 아니라 인스턴스를 넘겨야 함
+            } label: {
+                Text("투표 화면 열기")
+                    // 공통 플로팅 캡슐 스타일 적용
+                    .floatingCapsuleStyle(
+                        foreground: Constants.Colors.primaryColor,
+                        background: Constants.Colors.tintColor,
+                        cornerRadius: 16
+                    )
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 30)
+    }
+
     // 하단 플로팅 액션바 분리
     @ViewBuilder
     private var BottomActionBar: some View {
@@ -85,7 +106,8 @@ struct PendingScheduleDetailView: View {
                     title: viewModel.schedule.title,
                     expectedDates: viewModel.schedule.expectedDates,
                     initialContent: viewModel.schedule.description
-        ) { finalDate, memo in
+        ) { start, end, memo in
+                    // 종료 시간(end)은 선택값(nil 허용) — 현재는 사용하지 않지만 필요 시 후처리에 활용 가능
                     // 선택적으로 확정된 값(finalDate, memo)을 사용하려면 여기서 사용 가능
                     // ConfirmedScheduleView 내부에서 didConfirmSchedule 노티를 발송하므로
                     // 여기서는 별도 작업 없이 화면만 닫아도 충분함
@@ -115,14 +137,14 @@ struct PendingScheduleDetailView: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 30)  // ✅ 거의 바닥에 붙여 배치
+        .padding(.bottom, 30)
     }
     
     var body: some View {
         ZStack{
             
             // MARK: - 배경색
-            backgroundGradient
+            Color(Constants.Colors.primaryColor.opacity(0.5))
             .ignoresSafeArea()
             
             ScrollView(.vertical, showsIndicators: true) {
@@ -224,30 +246,87 @@ struct PendingScheduleDetailView: View {
                 .navigationTitle("조율 중인 일정")
                 .navigationBarTitleDisplayMode(.inline)
                 .padding(.bottom, 100)
-                .onAppear {
-                    // 네비게이션 바 하단 구분선(헤어라인) 제거
-                    let appearance = UINavigationBarAppearance()
-                    appearance.configureWithOpaqueBackground()
-                    appearance.backgroundColor = UIColor(Constants.Colors.primaryColor)
-                    appearance.shadowColor = .clear
-                    appearance.shadowImage = UIImage()
-
-                    UINavigationBar.appearance().standardAppearance = appearance
-                    UINavigationBar.appearance().scrollEdgeAppearance = appearance
-                    UINavigationBar.appearance().compactAppearance = appearance                }
+//                .onAppear {
+//                    // 네비게이션 바 하단 구분선(헤어라인) 제거
+//                    let appearance = UINavigationBarAppearance()
+//                    appearance.configureWithOpaqueBackground()
+//                    appearance.backgroundColor = UIColor(Constants.Colors.primaryColor)
+//                    appearance.shadowColor = .clear
+//                    appearance.shadowImage = UIImage()
+//
+//                    UINavigationBar.appearance().standardAppearance = appearance
+//                    UINavigationBar.appearance().scrollEdgeAppearance = appearance
+//                    UINavigationBar.appearance().compactAppearance = appearance                }
             }
             
             // 하단 플로팅 액션바를 본문과 겹치도록 의도적으로 배치하고 거의 바닥에 붙임
-            .overlay(alignment: .bottom) { BottomActionBar }
+            .overlay(alignment: .bottom) {
+                if viewModel.canShowBothButtons {
+                    BottomActionBar       // 그룹 리더/생성자: 확정하기 + 투표 열기
+                } else {
+                    BottomVoteOnlyBar     // 그 외: 투표 열기만 노출
+                }
+                
+                
+            }
+            .onAppear {
+                #if DEBUG
+                let me = viewModel.currentUserId ?? "nil"
+                let owner = viewModel.groupOwnerId ?? "nil"
+                let creator = viewModel.scheduleCreatorId
+                let isOwner = (!owner.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && me.trimmingCharacters(in: .whitespacesAndNewlines) == owner.trimmingCharacters(in: .whitespacesAndNewlines))
+                let isCreator = (!creator.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && me.trimmingCharacters(in: .whitespacesAndNewlines) == creator.trimmingCharacters(in: .whitespacesAndNewlines))
+                print("🟢 [Auth Debug] me:", me)
+                print("🟢 [Auth Debug] owner:", owner)
+                print("🟢 [Auth Debug] creator:", creator)
+                print("🟢 [Auth Debug] isOwner:", isOwner)
+                print("🟢 [Auth Debug] isCreator:", isCreator)
+                print("🟢 [Auth Debug] canShowBoth:", isOwner || isCreator)
+                #endif
+            }
         }
         .toolbar(.hidden, for: .tabBar)
-        .customBackButton()
+        .toolbarBackground(Color(Constants.Colors.primaryColor).opacity(0.5))
+        .customBackButton(title: "", color: Constants.Colors.tintColor, hideTabBar: true)
+        .manageTabBarDepth(hideOnAppear: true, restoreOnDisappear: true) // 진입 시 숨김, 뒤로가면 복원
+
         //스와이프-뒤로 제스처 활성화
         .background(EnableSwipeBack())
-//        .hideFloatingTabBar(forNow: false , forNext: true)
-        //탭바 숨김
-        .hideFloatingTabBarStacked()
+
 
     }
     
+}
+
+// MARK: - 래퍼 스크린 (상위에서 schedule만 넘기고, 여기서 VM을 보존/갱신)
+// 설명: 동일한 @StateObject를 유지하면서 문서가 바뀔 때만 내부 schedule만 교체
+struct PendingScheduleDetailScreen: View {
+    // 상위에서 전달된 모델(선택된 조율일정)
+    let schedule: PendingScheduleModel
+
+    // 상세 화면에서 사용할 ViewModel을 이 래퍼가 소유(@StateObject)
+    @StateObject private var vm: PendingScheduleDetailViewModel
+
+    // 커스텀 init으로 초기 schedule로 VM을 생성
+    init(schedule: PendingScheduleModel) {
+        self.schedule = schedule
+        _vm = StateObject(wrappedValue: PendingScheduleDetailViewModel(schedule: schedule))
+    }
+
+    var body: some View {
+        // 실제 상세 View에는 VM만 주입
+        PendingScheduleDetailView(viewModel: vm)
+            // 화면 최초 진입 시 서버 최신값으로 동기화
+            .task {
+                await vm.refreshFromServer()
+            }
+            // 문서가 바뀌면 VM의 schedule만 교체 + 서버 최신값으로 재동기화
+            .onChange(of: schedule.documentId) { oldValue, newValue in
+                // 문서 ID가 바뀌었을 때만 서버 새로고침
+                guard newValue != oldValue else { return }
+                Task { await vm.updateScheduleAndRefresh(schedule) }
+            }
+            // ID가 변경되면 뷰 전체 리빌드 (documentId nil 방지)
+            .id(schedule.documentId)
+    }
 }

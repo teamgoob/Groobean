@@ -13,26 +13,6 @@ struct NoticeSettingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                // 고무줄 네비게이션바
-                ZStack(alignment: .top) {
-                    GeometryReader { geo in
-                        Constants.Colors.primaryColor
-                            .frame(height: max(0, geo.frame(in: .global).minY + 40))
-                            .clipShape(Constants.RoundedCornerShape(radius: 14, corners: [.bottomLeft, .bottomRight]))
-                            .offset(y: -geo.frame(in: .global).minY)
-                    }
-                    .frame(height: 0)
-
-                    VStack(spacing: 10) {
-                        // 커스텀 네비바
-                        Text("알림 설정")
-                            .font(.title3)
-                            .foregroundStyle(Constants.Colors.textColor)
-                            .bold()
-                    }
-                }
-                .padding(.bottom, 30)
-
                 // MARK: - 알림 설정 리스트
                 VStack(spacing: 8) {
                     // 전체 알림 설정 섹션
@@ -97,9 +77,11 @@ struct NoticeSettingView: View {
                         .animation(.easeInOut(duration: 0.3), value: notificationManager.settings.isAllEnabled)
                     }
                 }
+                .padding(.top, 15)
                 .padding(.bottom, 100)
             }
         }
+        .navigationTitle("알림 설정")
         .tint(.black)
         .background(EnableSwipeBack())
         .customBackButton()

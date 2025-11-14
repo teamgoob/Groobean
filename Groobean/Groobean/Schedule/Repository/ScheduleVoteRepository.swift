@@ -108,20 +108,31 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
             print("[Vote] UID 없음 → 저장 불가")
             return
         }
+        // 한글 주석: 경로 안전성 보강 — 공백 제거 후 빈값 가드
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            print("[Vote] groupId 비어 있음 → 저장 중단")
+            return
+        }
+        guard !sid.isEmpty else {
+            print("[Vote] scheduleId 비어 있음 → 저장 중단")
+            return
+        }
 
         let day = dayKey(for: date)
-        let docId = "\(scheduleId)_\(day)_\(uid)"
+        let docId = "\(sid)_\(day)_\(uid)"
 
         // 한국어 주석: C안 평탄화 경로
         // /groups/{groupId}/voteEntries/{docId}  (docId = "{scheduleId}_{dayKey}_{uid}")
         let entryRef = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("voteEntries")
             .document(docId)
 
         // 집계 문서 경로(평탄화): /groups/{groupId}/voteAggregates/{scheduleId}_{dayKey}
         // 왜: 중첩 컬렉션(dates)을 제거해 경로 깊이를 낮추고, 삭제/조회 단순화
-        let aggregateRef = aggregateDocRef(groupId: groupId, scheduleId: scheduleId, date: date)
+        let aggregateRef = aggregateDocRef(groupId: gid, scheduleId: sid, date: date)
 
         do {
             // 한국어 주석: 트랜잭션으로 이전 투표 → 델타 계산 → voteEntries 저장 → 집계 반영까지 원자 처리
@@ -138,7 +149,7 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
 
                 // 엔트리 문서 덮어쓰기(merge:false)
                 let payload: [String: Any] = [
-                    "scheduleId": scheduleId,
+                    "scheduleId": sid,
                     "dayKey": day,
                     "uid": uid,
                     "slots": slots.map { $0.toDictionary() },
@@ -146,20 +157,44 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
                 ]
                 txn.setData(payload, forDocument: entryRef, merge: false)
 
-                // 집계 반영: 제거는 -1, 추가는 +1
-                var updates: [String: Any] = [:]
+                // 집계 반영: 현재 문서를 읽고 델타 적용 → 0이 된 키 제거 → 비면 문서 삭제
+                var agg: [String: Int] = [:]
+                if let aggSnap = try? txn.getDocument(aggregateRef),
+                   let raw = aggSnap.data() {
+                    for (k, v) in raw {
+                        // 슬롯 키만 복원 (h?q? 포맷 + 숫자 값)
+                        if k.first == "h", k.contains("q"),
+                           let n = (v as? NSNumber)?.intValue {
+                            agg[k] = n
+                        }
+                    }
+                }
+                // 제거는 -1
                 for s in removed {
-                    updates[VoteSlotKey.make(s)] = FieldValue.increment(Int64(-1))
+                    let key = VoteSlotKey.make(s)
+                    let next = (agg[key] ?? 0) - 1
+                    agg[key] = next
                 }
+                // 추가는 +1
                 for s in added {
-                    updates[VoteSlotKey.make(s)] = FieldValue.increment(Int64(1))
+                    let key = VoteSlotKey.make(s)
+                    let next = (agg[key] ?? 0) + 1
+                    agg[key] = next
                 }
-                if !updates.isEmpty {
-                    txn.setData(updates, forDocument: aggregateRef, merge: true)
+                // 0 이하 키 제거
+                agg = agg.filter { $0.value > 0 }
+
+                if agg.isEmpty {
+                    // 더 이상 아무 슬롯도 남지 않으면 집계 문서 삭제
+                    txn.deleteDocument(aggregateRef)
+                } else {
+                    // 남은 키만 덮어쓰기 (merge:false)로 문서 정규화
+                    txn.setData(agg, forDocument: aggregateRef, merge: false)
                 }
                 return nil
             }
             print("✅ voteEntry 저장 완료(C안): \(docId)")
+            print("🟢 [Vote Debug] gid:\(gid) sid:\(sid) day:\(day) uid:\(uid)")
         } catch {
             print("❌ voteEntry 저장(트랜잭션) 실패: \(error)")
         }
@@ -167,11 +202,17 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
     // MARK: - 특정 날짜의 나의 투표 슬롯 집합을 반환 (C안: 평탄화 스키마)
     func fetchMyVotes(groupId: String, scheduleId: String, date: Date) async -> Set<TimeSlot> {
         guard let uid = Auth.auth().currentUser?.uid else { return [] }
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            print("⚠️ [fetchMyVotes] 빈 ID(gid:'\(gid)' sid:'\(sid)') → 조회 중단")
+            return []
+        }
         let day = dayKey(for: date)
-        let docId = "\(scheduleId)_\(day)_\(uid)"
+        let docId = "\(sid)_\(day)_\(uid)"
 
         let ref = db.collection("groups")
-            .document(groupId)
+            .document(gid)
             .collection("voteEntries")
             .document(docId)
 

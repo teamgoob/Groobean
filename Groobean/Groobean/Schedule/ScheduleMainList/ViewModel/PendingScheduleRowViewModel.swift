@@ -28,9 +28,13 @@ final class PendingScheduleRowViewModel: ObservableObject {
         if let didVote {
             return didVote ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
         }
-        switch schedule.style {
-        case .votePending: return "exclamationmark.circle.fill"
-        case .voted:       return "checkmark"
+        //style이 옵셔널이므로 기본값(.votePending)으로 보정 후 분기
+        switch (schedule.style) {
+        case .votePending:
+            return "exclamationmark.circle.fill"
+        default:
+            // vote가 완료되었거나 다른 스타일(시간/날짜투표/단순 등)은 체크로 표기
+            return "checkmark"
         }
     }
     
@@ -40,9 +44,11 @@ final class PendingScheduleRowViewModel: ObservableObject {
             return didVote ? Constants.Colors.primaryColor.opacity(0.5)
             : Constants.Colors.redColor.opacity(0.5)
         }
-        switch schedule.style {
-        case .votePending: return Color("#FF6666")
-        case .voted:       return .white
+        switch (schedule.style) {
+        case .votePending:
+            return Color("#FF6666")
+        default:
+            return .white
         }
     }
     
@@ -52,15 +58,19 @@ final class PendingScheduleRowViewModel: ObservableObject {
             return didVote ? Constants.Colors.primaryColor.opacity(0.3)
             : Constants.Colors.redColor.opacity(0.3)
         }
-        switch schedule.style {
-        case .votePending: return .red.opacity(0.1)
-        case .voted:       return .black
+        switch (schedule.style) {
+        case .votePending:
+            return .red.opacity(0.1)
+        default:
+            return .black
         }
     }
     
     // “오늘 마감” 표시 여부
     var isDueToday: Bool {
-        schedule.style == .votePending && Calendar.current.isDateInToday(schedule.voteEndDate)
+        // 한글 주석: style이 없으면 조율 상태로 간주
+        (schedule.style) == .votePending
+        && Calendar.current.isDateInToday(schedule.voteEndDate)
     }
     
     // 날짜 표시 텍스트
@@ -71,16 +81,33 @@ final class PendingScheduleRowViewModel: ObservableObject {
     
     @MainActor
     func refreshDidVote() async {
-        // 예정일자들 중 하나라도 내가 투표했다면 true
+        // 한글 주석: 그룹 ID 추출 (사용자 선택 그룹 우선 → GroupManager 보유값)
+        let gid = (AuthManager.shared.currentUserData?.selectedGroupId
+                   ?? GroupManager.shared.currentGroupData?.id
+                   ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            // 그룹 식별자가 없으면 조회 불가
+            self.didVote = nil
+            return
+        }
+        
+        // documentId는 이제 비옵셔널(String)이므로 옵셔널 바인딩 불필요
+        let docId = schedule.documentId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !docId.isEmpty else {
+            self.didVote = nil
+            return
+        }
+        // 한글 주석: 예정일이 비어 있으면 투표 기준 날짜가 없으므로 false
+        guard !schedule.expectedDates.isEmpty else {
+            self.didVote = false
+            return
+        }
+        // 한글 주석: 예정일자들 중 하나라도 내가 투표했으면 true
         var any = false
         for day in schedule.expectedDates {
-            // 같은 날 비교를 안전하게 위해 자정 기준으로 정규화
-            let key = Calendar.current.startOfDay(for: day)
-            // 문서 ID는 비옵셔널이므로 옵셔널 바인딩이 불필요
-            let idString = schedule.documentId
-            // 그룹 ID를 함께 전달해야 그룹별 투표 여부를 올바르게 조회할 수 있음
-            let mine = await repository.fetchMyVotes(groupId: AuthManager.shared.currentUserData?.selectedGroupId ?? "", scheduleId: idString, date: key) // 그룹 경로 사용
-            if mine.isEmpty == false { any = true; break }
+            let key = Calendar.current.startOfDay(for: day) // 날짜만 비교
+            let mine = await repository.fetchMyVotes(groupId: gid, scheduleId: docId, date: key)
+            if !mine.isEmpty { any = true; break }
         }
         self.didVote = any
     }

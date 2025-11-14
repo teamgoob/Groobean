@@ -15,6 +15,11 @@ import FirebaseFirestore
 final class AuthManager {
     // 싱글톤 구현
     static let shared = AuthManager()
+    static let testerAccounts: [(email: String, password: String)] = [
+        ("email_hidden_1", "pw_hidden"),
+        ("email_hidden_2", "pw_hidden"),
+        ("email_hidden_3", "pw_hidden"),
+    ]
     
     // 로그인 상태 저장 - nil: 확인 중 / true: 로그인 성공 / false: 로그인 실패
     var isLoggedIn: Bool?
@@ -143,11 +148,12 @@ final class AuthManager {
     func signIn(email: String, password: String) async -> Int {
         do {
             let user = try await Auth.auth().signIn(withEmail: email, password: password).user
-            // 이메일 인증이 완료되지 않은 경우 로그아웃 및 반환
-            guard user.isEmailVerified else {
+            // 이메일 인증이 완료되지 않은 경우, 테스트 계정이 아니라면 로그아웃 및 반환
+            guard user.isEmailVerified || AuthManager.testerAccounts.contains(where: { $0.email == email }) else {
                 try Auth.auth().signOut()
                 return 1
             }
+            
             // 이메일 / 비밀번호를 이용하여 로그인 시도
             currentUser = user
             // 사용자 세부 정보 불러오기

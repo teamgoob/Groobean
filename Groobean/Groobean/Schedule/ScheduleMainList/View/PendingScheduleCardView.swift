@@ -35,14 +35,22 @@ struct PendingScheduleCardView: View {
             .onTapGesture { onTap() }
             // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button {
-                    onDelete()
-                } label: {
-                    Text("삭제")
-                        .font(.system(size: 16, weight: .semibold))
+                // 리더(그룹 오너)만 삭제 가능 — 나머지는 버튼 자체를 노출하지 않음
+                let myUid = AuthManager.shared.currentUserData?.id
+                let ownerUid = GroupManager.shared.currentGroupData?.ownerId
+                let isLeader = (myUid != nil && myUid == ownerUid)
+
+                if isLeader {
+                    Button {
+                        onDelete()
+                    } label: {
+                        Text("삭제")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .tint(Color(Constants.Colors.redColor)) // 삭제 버튼 배경색 커스터마이징
                 }
-                .tint(Color(Constants.Colors.redColor)) // ← 원하는 색상으로 변경
             }
+        
             // 리스트 행 좌우 여백/행간을 수동 지정해 기존 ScrollView 때의 패딩을 재현
             .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
             // 카드의 라운드/그림자가 잘 보이도록 리스트 행 배경을 투명 처리

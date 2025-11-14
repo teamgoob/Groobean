@@ -7,6 +7,7 @@
 
 import SwiftUI
 import FirebaseFirestore
+
 //조율일정 쪽의 목록 상태, 삭제, 확정 이동, 실시간 리스너 구독
 final class ScheduleListViewModel: ObservableObject {
     
@@ -23,7 +24,7 @@ final class ScheduleListViewModel: ObservableObject {
     private let repository: ScheduleRepositoryType
 
     // 기본값은 실제 구현을 사용하고, 테스트에서는 모킹 저장소를 주입
-    init(repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+    init(repository: ScheduleRepositoryType = ScheduleFacade.shared) {
         self.repository = repository
     }
     
@@ -59,8 +60,8 @@ final class ScheduleListViewModel: ObservableObject {
         // Firestore 문서 삭제 (조율일정 컬렉션)
         await repository.delete(
             groupId: groupId,
-            documentId: schedule.documentId,
-            in: ScheduleRepository.ScheduleCollection.pending
+            documentId: schedule.documentId ,
+            in: ScheduleFacade.ScheduleCollection.pending
         )
         // 실시간 리스너가 꺼져 있는 경우에만 로컬 목록에서 제거
         // 주의: 본 뷰모델은 `isListening`이 계산 프로퍼티(리스너 존재 여부)로 제공됨

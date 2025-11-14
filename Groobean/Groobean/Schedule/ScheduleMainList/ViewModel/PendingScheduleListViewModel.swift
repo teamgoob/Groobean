@@ -20,7 +20,7 @@ final class PendingScheduleListViewModel: ObservableObject {
     private let repository: ScheduleRepositoryType
 
     // 기본값은 실제 구현을 사용하고, 테스트에서는 모킹 저장소를 주입
-    init(repository: ScheduleRepositoryType = ScheduleRepository.shared) {
+    init(repository: ScheduleRepositoryType = ScheduleFacade.shared) {
         self.repository = repository
     }
     
@@ -54,11 +54,11 @@ final class PendingScheduleListViewModel: ObservableObject {
         // Firestore 문서 삭제
         for schedule in targets {
             // 실제 경로는 pendingSchedules (투표/집계 정리 포함)
-            print("[DEL] groups/\(groupId)/pendingSchedules/\(schedule.documentId)")
+            print("[DEL] groups/\(groupId)/pendingSchedules/\(schedule.documentId )")
             await repository.delete(
                 groupId: groupId,
-                documentId: schedule.documentId,
-                in: ScheduleRepository.ScheduleCollection.pending
+                documentId: schedule.documentId ,
+                in: ScheduleFacade.ScheduleCollection.pending
             )
         }
 
