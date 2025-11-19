@@ -17,6 +17,9 @@ class BoardCommentListViewModel: ObservableObject {
     @Published var showDeleteAlert = false
     @Published var commentToDelete: CommentModel?
     @Published var showingTextField = false
+    @Published var showReportConfirmation = false
+    @Published var showReportView = false
+    @Published var commentToReport: CommentModel?
 
     // 답글 관련 상태 변수
     @Published var replyToUser: (id: String, username: String)? = nil
@@ -277,6 +280,26 @@ class BoardCommentListViewModel: ObservableObject {
         showDeleteAlert = true
     }
 
+    // MARK: - 댓글 신고 확인
+    func reportComment(_ comment: CommentModel) {
+        guard let currentUserId = AuthManager.shared.currentUser?.uid else {
+            errorMessage = "로그인이 필요합니다."
+            showError = true
+            return
+        }
+
+        // 자신의 댓글은 신고 불가
+        guard comment.ownerUid != currentUserId else {
+            errorMessage = "자신의 댓글은 신고할 수 없습니다."
+            showError = true
+            return
+        }
+
+        // 신고 확인 알림 표시
+        commentToReport = comment
+        showReportConfirmation = true
+    }
+
     // MARK: - 댓글 삭제 실행
     func performDeleteComment(_ comment: CommentModel) {
         Task {
@@ -387,6 +410,9 @@ struct BoardCommentListView: View {
                     onDeleteTapped: {
                         viewModel.deleteComment(comment)
                     },
+                    onReportTapped: {
+                        viewModel.reportComment(comment)
+                    },
                     onProfileImageTapped: {
                         // UserModel에서 UserData로 변환
                         let userData = UserData(
@@ -429,6 +455,25 @@ struct BoardCommentListView: View {
             }
         } message: {
             Text("이 댓글을 삭제하시겠습니까?\n삭제된 댓글은 복구할 수 없습니다.")
+        }
+        .alert("신고하기", isPresented: $viewModel.showReportConfirmation) {
+            Button("아니오", role: .cancel) { }
+            Button("예") {
+                viewModel.showReportView = true
+            }
+        } message: {
+            Text("신고하시겠습니까?")
+        }
+        .sheet(isPresented: $viewModel.showReportView) {
+            if let comment = viewModel.commentToReport {
+                ReportView(
+                    groupId: viewModel.groupId,
+                    targetType: .comment,
+                    targetID: comment.commentID,
+                    postID: viewModel.postId,
+                    targetOwnerUid: comment.ownerUid
+                )
+            }
         }
     }
 
