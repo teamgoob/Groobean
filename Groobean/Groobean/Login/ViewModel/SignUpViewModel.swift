@@ -76,6 +76,7 @@ final class SignUpViewModel {
         // 0: 정상 동작, 1: 중복 이메일, 2: 회원 가입 오류
         switch result {
         case 0:
+            await AuthManager.shared.signOut()
             showVerificationSendedAlert = true
         case 1:
             showToastMessage(message: "이미 사용중인 이메일입니다.")

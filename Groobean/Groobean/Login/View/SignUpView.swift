@@ -11,6 +11,7 @@ import SwiftUI
 struct SignUpView: View {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
+    @Environment(\.navigationPath) var path
     @State var signUpViewModel = SignUpViewModel()
     
     var body: some View {
@@ -146,8 +147,8 @@ struct SignUpView: View {
                 Button("확인", role: .cancel) {
                     // 입력한 정보 삭제
                     signUpViewModel.clearSignUpInfo()
-                    // 뒤로 가기
-                    dismiss()
+                    // 처음 화면으로 돌아가기
+                    path.wrappedValue = NavigationPath()
                 }
             } message: {
                 Text("스팸 메일함도 확인해주세요.")
