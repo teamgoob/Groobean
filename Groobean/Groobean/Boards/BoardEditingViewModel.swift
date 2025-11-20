@@ -11,7 +11,7 @@ import Combine
 import SwiftUI
 
 @MainActor
-class BoardEditingViewModel: ObservableObject {
+class BoardEditingViewModel: ObservableObject, ProfanityValidatable {
     @Published var title: String = ""
     @Published var content: String = ""
     @Published var selectedImages: [UIImage] = []
@@ -108,23 +108,37 @@ class BoardEditingViewModel: ObservableObject {
     }
     
     // MARK: - Validation
-    func validateTitle() -> Bool {
+    func validateForm() async -> Bool {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmedTitle.isEmpty && trimmedTitle.count <= maxTitleLength
-    }
-    
-    func validateContent() -> Bool {
         let trimmedContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmedContent.isEmpty && trimmedContent.count <= maxContentLength
-    }
-    
-    func validateForm() -> Bool {
-        return validateTitle() && validateContent()
+
+        // 기본 검증
+        guard !trimmedTitle.isEmpty && trimmedTitle.count <= maxTitleLength else {
+            await MainActor.run {
+                errorMessage = "제목을 \(maxTitleLength)자 이내로 입력해주세요."
+                showError = true
+            }
+            return false
+        }
+
+        guard !trimmedContent.isEmpty && trimmedContent.count <= maxContentLength else {
+            await MainActor.run {
+                errorMessage = "내용을 \(maxContentLength)자 이내로 입력해주세요."
+                showError = true
+            }
+            return false
+        }
+
+        // 비속어 검증 (백그라운드에서 수행)
+        return await validateMultipleProfanity([
+            (trimmedTitle, "제목"),
+            (trimmedContent, "내용")
+        ])
     }
     
     // MARK: - Post Creation
     func createPost() async -> Result<PostModel, PostError> {
-        guard validateForm() else {
+        guard await validateForm() else {
             return .failure(.validationFailed)
         }
         
@@ -183,7 +197,7 @@ class BoardEditingViewModel: ObservableObject {
     
     // MARK: - Post Update
     func updatePost(postToEdit: PostModel) async -> Result<PostModel, PostError> {
-        guard validateForm() else {
+        guard await validateForm() else {
             return .failure(.validationFailed)
         }
         

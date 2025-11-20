@@ -8,7 +8,8 @@
 import SwiftUI
 import PhotosUI
 
-class BoardCommentListViewModel: ObservableObject {
+@MainActor
+class BoardCommentListViewModel: ObservableObject, ProfanityValidatable {
     @Published var comments: [CommentModel] = []
     @Published var commentText = ""
     @Published var isLoading = false
@@ -165,6 +166,13 @@ class BoardCommentListViewModel: ObservableObject {
 
     func addCommentAsync() async {
         guard !commentText.isEmpty else { return }
+
+        // 비속어 검증 - 프로토콜 메서드 사용 (백그라운드 처리)
+        let trimmedText = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard await validateProfanity(trimmedText, fieldName: "댓글") else {
+            return
+        }
+
         guard let currentUserId = AuthManager.shared.currentUser?.uid else {
             await MainActor.run {
                 errorMessage = "로그인이 필요합니다."
@@ -441,11 +449,11 @@ struct BoardCommentListView: View {
             viewModel.comments = [] // 기존 댓글 목록 초기화
             viewModel.loadComments()
         }
-        .alert("오류", isPresented: $viewModel.showError) {
-            Button("확인") { }
-        } message: {
-            Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
-        }
+        .profanityAlert(
+            isPresented: $viewModel.showError,
+            message: viewModel.errorMessage,
+            title: "오류"
+        )
         .alert("댓글 삭제", isPresented: $viewModel.showDeleteAlert) {
             Button("취소", role: .cancel) { }
             Button("삭제", role: .destructive) {

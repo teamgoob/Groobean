@@ -288,13 +288,16 @@ struct ProfileView: View {
                                     Task{
                                         withAnimation(.default){
                                             showWaitingView = true
-                                            
                                         }
-                                        await viewModel.updateUserDatawithFirebase()
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                            withAnimation(.default){
-                                                showWaitingView = false
-                                                viewModel.updateComplete = true
+                                        let success = await viewModel.updateUserDatawithFirebase()
+                                        withAnimation(.default){
+                                            showWaitingView = false
+                                        }
+                                        if success {
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                                withAnimation(.default){
+                                                    viewModel.updateComplete = true
+                                                }
                                             }
                                         }
                                     }
@@ -346,7 +349,15 @@ struct ProfileView: View {
                         )
                     
                     Button {
-                        fullScreenBio.toggle()
+                        // 비속어 검증 (비동기 처리)
+                        Task {
+                            if !viewModel.newBio.isBlank {
+                                if !await viewModel.validateProfanity(viewModel.newBio, fieldName: "소개글") {
+                                    return  // 검증 실패 시 Sheet 유지, Alert 자동 표시
+                                }
+                            }
+                            fullScreenBio.toggle()  // 검증 성공 시 Sheet 닫기
+                        }
                     } label: {
                         Text("완료")
                             .frame(maxWidth: .infinity)
@@ -375,10 +386,13 @@ struct ProfileView: View {
             .frame(alignment: .leading)
             .padding()
             .presentationDetents([.medium, .large])
-            
+            .profanityAlert(
+                isPresented: $viewModel.showError,
+                message: viewModel.errorMessage
+            )
         }
     }
-    
+
 }
 
 #Preview {
