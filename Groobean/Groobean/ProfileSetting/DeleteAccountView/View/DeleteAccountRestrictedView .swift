@@ -9,7 +9,7 @@ import SwiftUI
 import FirebaseFirestore
 
 struct DeleteAccountRestrictedView: View {
-    @State var isOwnerGroups: [GroupData]
+    @Binding var isOwnerGroups: [GroupData]
     @State var showAutoLeaderTransfer: Bool = false
     @State var showManualLeaderTransfer: Bool = false
     
