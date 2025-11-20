@@ -35,12 +35,18 @@ struct PendingScheduleCardView: View {
             .onTapGesture { onTap() }
             // iOS가 기본 "Delete" 텍스트로 대체하지 않도록 텍스트 전용 버튼 사용
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                // 리더(그룹 오너)만 삭제 가능 — 나머지는 버튼 자체를 노출하지 않음
+                // 리더(그룹 오너) or 생성자만 삭제 가능 — 나머지는 버튼 자체를 노출하지 않음
                 let myUid = AuthManager.shared.currentUserData?.id
                 let ownerUid = GroupManager.shared.currentGroupData?.ownerId
+                // 일정 생성자 UID (모델에 맞게 필드명 사용)
+                let creatorUid = schedule.createdByUid
+                // 리더 여부
                 let isLeader = (myUid != nil && myUid == ownerUid)
-
-                if isLeader {
+                // 생성자 여부
+                let isCreator = (myUid != nil && myUid == creatorUid)
+                
+                // 리더이거나 생성자인 경우에만 삭제 버튼 노출
+                if isLeader || isCreator {
                     Button {
                         onDelete()
                     } label: {
