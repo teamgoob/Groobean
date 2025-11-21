@@ -33,3 +33,15 @@ extension EnvironmentValues {
     }
     
 }
+
+// MARK: - 네비게이션 경로 저장을 위한 Environment Key
+struct NavigationPathKey: EnvironmentKey {
+    static let defaultValue: Binding<NavigationPath> = .constant(NavigationPath())
+}
+
+extension EnvironmentValues {
+    var navigationPath: Binding<NavigationPath> {
+        get { self[NavigationPathKey.self] }
+        set { self[NavigationPathKey.self] = newValue }
+    }
+}

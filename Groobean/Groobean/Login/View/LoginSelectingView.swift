@@ -9,8 +9,11 @@ import SwiftUI
 
 // MARK: - 로그인 / 회원 가입 선택 화면
 struct LoginSelectingView: View {
+    // 네비게이션 경로 생성
+    @State private var path = NavigationPath()
+    
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack {
                 Spacer()
                 // 콩돌이 이미지 표시
@@ -31,8 +34,8 @@ struct LoginSelectingView: View {
                             .padding(.horizontal)
                     }
                     // 회원 가입 화면 이동 버튼
-                    NavigationLink {
-                        SignUpView()
+                    Button {
+                        path.append("eula")
                     } label: {
                         Text("계정 만들기")
                             .foregroundStyle(Constants.Colors.textColor)
@@ -40,6 +43,17 @@ struct LoginSelectingView: View {
                     }
                 }
                 .padding(.vertical)
+            }
+            // 네비게이션 스택 내에서 이동할 수 있는 다음 화면 등록
+            .navigationDestination(for: String.self) { value in
+                if value == "eula" {
+                    EULAView()
+                        .environment(\.navigationPath, $path)
+                }
+                else if value == "signup" {
+                    SignUpView()
+                        .environment(\.navigationPath, $path)
+                }
             }
             .background(Constants.Colors.backgroundColor)
             // 네비게이션 바 색상 숨기기
