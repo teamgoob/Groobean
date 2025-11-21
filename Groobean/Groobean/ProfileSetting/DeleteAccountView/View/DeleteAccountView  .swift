@@ -24,7 +24,7 @@ struct DeleteAccountView: View {
                         // MARK: TestCode - 아래 주석 내용은 그룹장인 그룹이 있을 때 뜨는 뷰로 테스트를 위해 주석처리
                         //=============================================
                         if viewModel.isOwnerGroups.count > 0 {
-                            DeleteAccountRestrictedView(isOwnerGroups: viewModel.isOwnerGroups)
+                            DeleteAccountRestrictedView(isOwnerGroups: $viewModel.isOwnerGroups)
                         //=============================================
                         } else if viewModel.isOwnerGroups.count == 0 {
                             DeleteAccountInfo(identityVerificationView: $viewModel.isIdentityVerificationView, showConfirmAlert: $showConfirmAlert) {

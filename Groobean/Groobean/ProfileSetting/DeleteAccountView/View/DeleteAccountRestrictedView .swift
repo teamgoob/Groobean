@@ -9,9 +9,13 @@ import SwiftUI
 import FirebaseFirestore
 
 struct DeleteAccountRestrictedView: View {
-    @State var isOwnerGroups: [GroupData]
+    @Binding var isOwnerGroups: [GroupData]
     @State var showAutoLeaderTransfer: Bool = false
     @State var showManualLeaderTransfer: Bool = false
+    
+    @State var randomTransferGroupOwnerTapped: Bool = false
+    @State var selectedGroup: GroupData?
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             // 안내 타이틀
@@ -41,7 +45,9 @@ struct DeleteAccountRestrictedView: View {
                             if (group.members.filter { $0.value != "탈퇴회원" }
                                 .map { $0.key }.count >= 2) {
                                 Button {
-                                    randomTransferGroupOwner(group)
+                                    selectedGroup = group
+                                    randomTransferGroupOwnerTapped.toggle()
+                                    // randomTransferGroupOwner(group)
                                 } label: {
                                     Text("자동위임")
                                         .foregroundStyle(Constants.Colors.textColor)
@@ -50,6 +56,20 @@ struct DeleteAccountRestrictedView: View {
                                         .padding(.vertical, 5)
                                         .background(Constants.Colors.primaryColor)
                                         .cornerRadius(Constants.CornerRadius.smallButton)
+                                }
+                                .alert("정말 자동으로 위힘하시겠습니까?", isPresented: $randomTransferGroupOwnerTapped) {
+                                    Button("위임", role: .destructive) {
+                                        if let groupData = selectedGroup {
+                                            randomTransferGroupOwner(groupData)
+                                            selectedGroup = nil
+                                            if let index = isOwnerGroups.firstIndex(where: { $0.id == groupData.id }) {
+                                                isOwnerGroups.remove(at: index)
+                                            }
+                                        }
+                                    }
+                                    Button("취소", role: .cancel) { }
+                                } message: {
+                                    Text("탈퇴 후에는 계정을 복구할 수 없습니다.")
                                 }
                                 
                                 
@@ -118,7 +138,7 @@ struct DeleteAccountRestrictedView: View {
         }
     }
 }
-
-#Preview {
-    DeleteAccountRestrictedView(isOwnerGroups: [GroupData(id: "1", name: "1", ownerId: "1", members: ["1": "1"], createdAt: Date()), GroupData(id: "2", name: "2", ownerId: "2", members: ["1": "2"], createdAt: Date())])
-}
+//
+//#Preview {
+//    DeleteAccountRestrictedView(isOwnerGroups: [GroupData(id: "1", name: "1", ownerId: "1", members: ["1": "1"], createdAt: Date()), GroupData(id: "2", name: "2", ownerId: "2", members: ["1": "2"], createdAt: Date())])
+//}

@@ -51,7 +51,6 @@ struct DeleteAccountNoticeView: View {
                     }
                 }
                 .padding()
-                Spacer()
             }
         }
         
