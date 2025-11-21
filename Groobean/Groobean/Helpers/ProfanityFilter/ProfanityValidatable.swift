@@ -58,7 +58,8 @@ extension ProfanityValidatable {
         _ validations: [(text: String, fieldName: String)]
     ) async -> Bool {
         for validation in validations {
-            if !await validateProfanity(validation.text, fieldName: validation.fieldName) {
+            let isValid = await validateProfanity(validation.text, fieldName: validation.fieldName)
+            if !isValid {
                 return false // 첫 번째 실패 시 즉시 중단
             }
         }

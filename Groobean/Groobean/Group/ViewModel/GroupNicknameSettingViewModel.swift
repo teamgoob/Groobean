@@ -41,10 +41,11 @@ final class GroupNicknameSettingViewModel: ProfanityValidatable {
     
     // 새로운 별명 저장하기
     func saveNickname() async {
-        // 비속어 검증 - 프로토콜 메서드 사용
+        // 비속어 검증 - 프로토콜 메서드 사용 (백그라운드 처리)
         let trimmedNickname = newNickname.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedNickname.isEmpty {
-            guard await validateProfanityAsync(trimmedNickname, fieldName: "닉네임") else {
+            let isValid = await validateProfanity(trimmedNickname, fieldName: "닉네임")
+            guard isValid else {
                 return
             }
         }

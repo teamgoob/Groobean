@@ -352,7 +352,8 @@ struct ProfileView: View {
                         // 비속어 검증 (비동기 처리)
                         Task {
                             if !viewModel.newBio.isBlank {
-                                if !await viewModel.validateProfanity(viewModel.newBio, fieldName: "소개글") {
+                                let isValid = await viewModel.validateProfanity(viewModel.newBio, fieldName: "소개글")
+                                if !isValid {
                                     return  // 검증 실패 시 Sheet 유지, Alert 자동 표시
                                 }
                             }
