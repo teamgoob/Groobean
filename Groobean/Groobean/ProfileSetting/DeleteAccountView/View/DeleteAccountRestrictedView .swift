@@ -57,7 +57,7 @@ struct DeleteAccountRestrictedView: View {
                                         .background(Constants.Colors.primaryColor)
                                         .cornerRadius(Constants.CornerRadius.smallButton)
                                 }
-                                .alert("정말 자동으로 위힘하시겠습니까?", isPresented: $randomTransferGroupOwnerTapped) {
+                                .alert("정말 자동으로 위임하시겠습니까?", isPresented: $randomTransferGroupOwnerTapped) {
                                     Button("위임", role: .destructive) {
                                         if let groupData = selectedGroup {
                                             randomTransferGroupOwner(groupData)
