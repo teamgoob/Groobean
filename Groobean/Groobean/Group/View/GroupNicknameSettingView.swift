@@ -61,8 +61,10 @@ struct GroupNicknameSettingView: View {
                     // 새로운 별명으로 변경
                     Task {
                         await viewModel.saveNickname()
-                        // 뒤로 가기
-                        dismiss()
+                        // 비속어 검증 실패 시 화면을 닫지 않음
+                        if !viewModel.showError {
+                            dismiss()
+                        }
                     }
                 }
                 .disabled(viewModel.newNickname.isEmpty || viewModel.newNickname == viewModel.currentNickname)
@@ -70,6 +72,11 @@ struct GroupNicknameSettingView: View {
         }
         // 화면 빈 공간 터치 시 입력 키보드 내리기
         .hideKeyboardOnTap()
+        // 비속어 필터 에러 알림
+        .profanityAlert(
+            isPresented: $viewModel.showError,
+            message: viewModel.errorMessage
+        )
     }
 }
 

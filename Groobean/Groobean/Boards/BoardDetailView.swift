@@ -18,6 +18,8 @@ struct BoardDetailView: View {
     @State private var showingActionSheet = false
     @State private var showingEditView = false
     @State private var showingImageViewer: FullScreenImageViewer? = nil
+    @State private var showingReportConfirmation = false
+    @State private var showingReportView = false
     @StateObject private var commentViewModel: BoardCommentListViewModel
 
     private let groupId: String
@@ -241,17 +243,14 @@ struct BoardDetailView: View {
         //탭바 숨김
         .hideFloatingTabBarStacked()
         .toolbar {
-            // 더보기 버튼 (게시글 작성자만 표시)
-            if let currentUser = AuthManager.shared.currentUser,
-               currentUser.uid == post.ownerUid {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        showingActionSheet = true
-                    }) {
-                        Image(systemName: "ellipsis")
-                            .font(.title3)
-                            .foregroundColor(Constants.Colors.textColor)
-                    }
+            // 더보기 버튼 (모든 사용자에게 표시)
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    showingActionSheet = true
+                }) {
+                    Image(systemName: "ellipsis")
+                        .font(.title3)
+                        .foregroundColor(Constants.Colors.textColor)
                 }
             }
         }
@@ -259,11 +258,20 @@ struct BoardDetailView: View {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
         .confirmationDialog("게시글 관리", isPresented: $showingActionSheet) {
-            Button("수정하기") {
-                showingEditView = true
-            }
-            Button("삭제하기", role: .destructive) {
-                deletePost()
+            if let currentUser = AuthManager.shared.currentUser,
+               currentUser.uid == post.ownerUid {
+                // 자신의 게시글인 경우
+                Button("수정하기") {
+                    showingEditView = true
+                }
+                Button("삭제하기", role: .destructive) {
+                    deletePost()
+                }
+            } else {
+                // 타인의 게시글인 경우
+                Button("신고하기", role: .destructive) {
+                    showingReportConfirmation = true
+                }
             }
             Button("취소", role: .cancel) { }
         }
@@ -280,6 +288,23 @@ struct BoardDetailView: View {
         }
         .fullScreenCover(item: $showingImageViewer) { imageViewer in
             imageViewer
+        }
+        .alert("신고하기", isPresented: $showingReportConfirmation) {
+            Button("아니오", role: .cancel) { }
+            Button("예") {
+                showingReportView = true
+            }
+        } message: {
+            Text("신고하시겠습니까?")
+        }
+        .sheet(isPresented: $showingReportView) {
+            ReportView(
+                groupId: groupId,
+                targetType: .post,
+                targetID: post.postID,
+                postID: post.postID,
+                targetOwnerUid: post.ownerUid
+            )
         }
         .onAppear {
             incrementViewCount()
