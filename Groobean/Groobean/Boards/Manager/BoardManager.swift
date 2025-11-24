@@ -613,12 +613,31 @@ class BoardManager {
                 "isLikedByAuthUser": isLikedByAuthUser
             ])
             
+            // 그룹 별명이 포함된 사용자 정보 가져오기
+            let updatedUser = await fetchUserModel(for: post.ownerUid, groupId: groupId)
+
             // 업데이트된 게시글 정보 반환
-            var updatedPost = post
-            updatedPost.likes = likes
-            updatedPost.likedByUsers = likedByUsers
-            updatedPost.isLikedByAuthUser = isLikedByAuthUser
-            
+            let updatedPost = PostModel(
+                postID: post.postID,
+                ownerUid: post.ownerUid,
+                title: post.title,
+                caption: post.caption,
+                timestamp: post.timestamp,
+                likes: likes,
+                isLikedByAuthUser: isLikedByAuthUser,
+                likedByUsers: likedByUsers,
+                user: updatedUser,  // 그룹 닉네임이 포함된 user
+                commentCount: post.commentCount,
+                viewCount: post.viewCount,
+                isEdited: post.isEdited,
+                editedAt: post.editedAt,
+                imageUrls: post.imageUrls,
+                tags: post.tags,
+                category: post.category,
+                isPinned: post.isPinned,
+                isLocked: post.isLocked
+            )
+
             return .success(updatedPost)
         } catch {
             return .failure(.network)
@@ -662,12 +681,29 @@ class BoardManager {
                 "isLikedByAuthUser": isLikedByAuthUser
             ])
             
+            // 그룹 별명이 포함된 사용자 정보 가져오기
+            let updatedUser = await fetchUserModel(for: comment.ownerUid, groupId: groupId)
+
             // 업데이트된 댓글 정보 반환
-            var updatedComment = comment
-            updatedComment.likes = likes
-            updatedComment.likedByUsers = likedByUsers
-            updatedComment.isLikedByAuthUser = isLikedByAuthUser
-            
+            let updatedComment = CommentModel(
+                commentID: comment.commentID,
+                postID: comment.postID,
+                ownerUid: comment.ownerUid,
+                content: comment.content,
+                timestamp: comment.timestamp,
+                likes: likes,
+                isLikedByAuthUser: isLikedByAuthUser,
+                likedByUsers: likedByUsers,
+                user: updatedUser,  // 그룹 닉네임이 포함된 user
+                isEdited: comment.isEdited,
+                editedAt: comment.editedAt,
+                parentCommentID: comment.parentCommentID,
+                replyCount: comment.replyCount,
+                replyToUsername: comment.replyToUsername,
+                replyToUserId: comment.replyToUserId,
+                imageUrls: comment.imageUrls
+            )
+
             return .success(updatedComment)
         } catch {
             return .failure(.network)
