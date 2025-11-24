@@ -160,8 +160,16 @@ private struct TimeListSection: View {
     let voters: [TimeSlot: [String]]
     let voteTapped: () -> Void
     
+    // 선택된 날짜의 전체 투표 수(슬롯별 투표자 수의 합계)를 계산
+    private var totalVotes: Int {
+        voters.values.reduce(0) { partialResult, urls in
+            partialResult + urls.count
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
+
             InlineTimeList(
                 date: date,
                 counts: counts,
@@ -171,7 +179,7 @@ private struct TimeListSection: View {
             .id(date)
             .padding(.top, 4)
             .frame(maxHeight: .infinity, alignment: .top)
-            
+          
             Button("투표하기", action: voteTapped)
                 .floatingCapsuleStyle()
                 .padding()
