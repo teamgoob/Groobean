@@ -23,6 +23,7 @@
 		983CF7F82EA5D7A900CFFE45 /* Exceptions for "Groobean" folder in "Groobean" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Info-Prod.plist",
 				Info.plist,
 			);
 			target = 64C067C92E2F4C1700906F80 /* Groobean */;
@@ -290,14 +291,14 @@
 				CODE_SIGN_ENTITLEMENTS = Groobean/Groobean.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = LZ4F6BM3ZL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Groobean/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Groobean;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "사진을 저장하기 위해 권한이 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "사진을 업로드하기위해 권한이 필요합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -311,7 +312,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.Song.Groobean;
+				PRODUCT_BUNDLE_IDENTIFIER = com.devgoob.Groobean;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -330,14 +331,14 @@
 				CODE_SIGN_ENTITLEMENTS = Groobean/Groobean.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = LZ4F6BM3ZL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Groobean/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Groobean;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "사진을 저장하기 위해 권한이 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "사진을 업로드하기위해 권한이 필요합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -352,7 +353,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "-D ENABLE_PUSH_NOTIFICATIONS";
-				PRODUCT_BUNDLE_IDENTIFIER = com.Song.Groobean;
+				PRODUCT_BUNDLE_IDENTIFIER = com.devgoob.Groobean;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -490,14 +491,14 @@
 				CODE_SIGN_ENTITLEMENTS = "Groobean/Groobean-Dev.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = LZ4F6BM3ZL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Groobean/Info-Dev.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Groobean;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "사진을 저장하기 위해 권한이 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "사진을 업로드하기위해 권한이 필요합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -511,7 +512,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.Song.Groobean;
+				PRODUCT_BUNDLE_IDENTIFIER = com.devgoob.Groobean;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -530,14 +531,14 @@
 				CODE_SIGN_ENTITLEMENTS = "Groobean/Groobean-Prod.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Groobean/Preview Content\"";
-				DEVELOPMENT_TEAM = 278MBP86M3;
+				DEVELOPMENT_TEAM = LZ4F6BM3ZL;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Groobean/Info-Prod.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Groobean;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "사진을 저장하기 위해 권한이 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "사진을 업로드하기위해 권한이 필요합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -552,7 +553,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "-D ENABLE_PUSH_NOTIFICATIONS";
-				PRODUCT_BUNDLE_IDENTIFIER = com.Song.Groobean;
+				PRODUCT_BUNDLE_IDENTIFIER = com.devgoob.Groobean;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
