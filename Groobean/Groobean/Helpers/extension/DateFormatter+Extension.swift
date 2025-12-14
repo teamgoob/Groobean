@@ -96,7 +96,7 @@ struct ConfirmedTimeFormatter {
         return DateFormatter.hm.string(from: start)
     }
 
-    // 한글 주석: "yyyy.MM.dd E   HH:mm~HH:mm" 형태로 합성
+    //     "yyyy.MM.dd E   HH:mm~HH:mm" 형태로 합성
     static func dateAndTimeLine(date: Date, end: Date?) -> String {
         let d = DateFormatter.pendingSchedule.string(from: date)
         let t = timeLine(start: date, end: end)

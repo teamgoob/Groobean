@@ -68,7 +68,7 @@ final class PendingScheduleRowViewModel: ObservableObject {
     
     // “오늘 마감” 표시 여부
     var isDueToday: Bool {
-        // 한글 주석: style이 없으면 조율 상태로 간주
+        //    style이 없으면 조율 상태로 간주
         (schedule.style) == .votePending
         && Calendar.current.isDateInToday(schedule.voteEndDate)
     }
@@ -81,7 +81,7 @@ final class PendingScheduleRowViewModel: ObservableObject {
     
     @MainActor
     func refreshDidVote() async {
-        // 한글 주석: 그룹 ID 추출 (사용자 선택 그룹 우선 → GroupManager 보유값)
+        //    그룹 ID 추출 (사용자 선택 그룹 우선 → GroupManager 보유값)
         let gid = (AuthManager.shared.currentUserData?.selectedGroupId
                    ?? GroupManager.shared.currentGroupData?.id
                    ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -97,12 +97,12 @@ final class PendingScheduleRowViewModel: ObservableObject {
             self.didVote = nil
             return
         }
-        // 한글 주석: 예정일이 비어 있으면 투표 기준 날짜가 없으므로 false
+        //    예정일이 비어 있으면 투표 기준 날짜가 없으므로 false
         guard !schedule.expectedDates.isEmpty else {
             self.didVote = false
             return
         }
-        // 한글 주석: 예정일자들 중 하나라도 내가 투표했으면 true
+        //    예정일자들 중 하나라도 내가 투표했으면 true
         var any = false
         for day in schedule.expectedDates {
             let key = Calendar.current.startOfDay(for: day) // 날짜만 비교

@@ -41,6 +41,16 @@ protocol ScheduleRepositoryType {
 
     // 일정 삭제(통합 API)
     func delete(groupId: String, documentId: String, in collection: ScheduleFacade.ScheduleCollection) async
+
+    /// 조율 일정(pendingSchedules) 실시간 구독 시작
+    /// - Returns: 리스너 해제용 핸들(ListenerRegistration)
+    func startListeningPendingSchedules(
+        groupId: String,
+        onChange: @escaping ([PendingScheduleModel]) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration
+    
+    
 }
 
 
@@ -142,6 +152,40 @@ final class ScheduleFacade {
         try await confirmedRepo.moveFromPending(payload: payload)
     }
     
+    // MARK: - 조율 일정 실시간 리스너
+    /// 조율 일정 목록을 실시간으로 구독하고 변경사항을 콜백으로 전달
+    /// - 왜: ViewModel에서 Firestore 직접 의존을 제거하고, 데이터 계층에서 실시간 구독을 응집하기 위함
+    func startListeningPendingSchedules(
+        groupId: String,
+        onChange: @escaping ([PendingScheduleModel]) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration {
+        //    groupId 공백 제거 후 검증
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            // 프로토콜 상 반드시 ListenerRegistration을 반환해야 하므로 더미 리스너 반환
+            let dummy = db.collection("_invalid").document(UUID().uuidString)
+            return dummy.addSnapshotListener { _, _ in }
+        }
+
+        // /groups/{groupId}/pendingSchedules 컬렉션을 실시간 구독
+        let query = db.collection("groups")
+            .document(gid)
+            .collection(ScheduleCollection.pending.collectionName)
+            .order(by: "voteStartDate", descending: false)
+
+        return query.addSnapshotListener { snapshot, error in
+            if let error = error {
+                onError(error)
+                return
+            }
+
+            let docs = snapshot?.documents ?? []
+            let items = docs.compactMap { PendingScheduleModel.fromSnapshot($0) }
+            onChange(items)
+        }
+    }
+
     // MARK: - 조율일정 삭제: 도메인 저장소로 위임
     /// 설명: 파사드에서 조율 삭제는 PendingScheduleRepository로 위임만 수행
     /// 왜: 관심사 분리(도메인별 로직 응집) + 테스트 용이성
