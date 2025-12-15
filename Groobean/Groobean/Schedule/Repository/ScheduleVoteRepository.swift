@@ -58,6 +58,27 @@ extension Dictionary where Key == TimeSlot, Value == Int {
 protocol ScheduleVoteRepository {
     /// 특정 일정/날짜에 대한 슬롯별 집계 조회
     func fetchAggregatedCounts(groupId: String, scheduleId: String, date: Date) async -> SlotCountMap
+
+    /// 특정 일정/날짜의 슬롯별 집계 문서를 실시간 구독
+    /// - Returns: 리스너 해제용 핸들(ListenerRegistration)
+    func startListeningAggregatedCounts(
+        groupId: String,
+        scheduleId: String,
+        date: Date,
+        onChange: @escaping (SlotCountMap) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration
+
+    /// 특정 일정/날짜에 대한 '내 투표' 엔트리를 실시간 구독
+    /// - Returns: 리스너 해제용 핸들(ListenerRegistration)
+    func startListeningMyVotes(
+        groupId: String,
+        scheduleId: String,
+        date: Date,
+        onChange: @escaping (Set<TimeSlot>) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration
+
     /// 특정 날짜의 나의 투표 슬롯을 저장
     func saveVotes(groupId: String, scheduleId: String, date: Date, slots: Set<TimeSlot>) async
     /// 특정 날짜의 나의 투표 슬롯 집합을 반환
@@ -100,6 +121,37 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
             return [:]
         }
     }
+
+    // MARK: - 특정 일정/날짜에 대한 슬롯별 집계 실시간 구독
+    func startListeningAggregatedCounts(
+        groupId: String,
+        scheduleId: String,
+        date: Date,
+        onChange: @escaping (SlotCountMap) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration {
+        //집계 문서(/voteAggregates/{scheduleId}_{dayKey})를 실시간 구독
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty else {
+            // 리스너는 반드시 반환해야 하므로 더미 리스너 반환
+            let dummy = db.collection("_invalid").document(UUID().uuidString)
+            return dummy.addSnapshotListener { _, _ in }
+        }
+
+        let ref = aggregateDocRef(groupId: gid, scheduleId: sid, date: date)
+        return ref.addSnapshotListener { snap, error in
+            if let error = error {
+                onError(error)
+                return
+            }
+            guard let data = snap?.data() else {
+                onChange([:])
+                return
+            }
+            onChange(SlotCountMap.fromFirestore(data: data))
+        }
+    }
     
     // MARK: - 특정 날짜의 나의 투표 슬롯을 저장 (C안: 평탄화 스키마)
     func saveVotes(groupId: String, scheduleId: String, date: Date, slots: Set<TimeSlot>) async {
@@ -108,7 +160,7 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
             print("[Vote] UID 없음 → 저장 불가")
             return
         }
-        // 한글 주석: 경로 안전성 보강 — 공백 제거 후 빈값 가드
+        //경로 안전성 보강 — 공백 제거 후 빈값 가드
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty else {
@@ -224,6 +276,49 @@ final class FirestoreScheduleVoteRepository: ScheduleVoteRepository {
         } catch {
             print("❌ 내 투표 조회 실패(C안): \(error)")
             return []
+        }
+    }
+
+    // MARK: - 특정 일정/날짜에 대한 내 투표 실시간 구독
+    func startListeningMyVotes(
+        groupId: String,
+        scheduleId: String,
+        date: Date,
+        onChange: @escaping (Set<TimeSlot>) -> Void,
+        onError: @escaping (Error) -> Void
+    ) -> ListenerRegistration {
+        // 로그인 사용자 UID 기준으로 voteEntries 문서(단건)를 실시간 구독
+        let uid = Auth.auth().currentUser?.uid ?? ""
+
+        //  경로 안전성 보강 — 공백 제거 후 빈값 가드
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty, !sid.isEmpty, !uid.isEmpty else {
+            // 리스너는 반드시 반환해야 하므로 더미 리스너 반환
+            let dummy = db.collection("_invalid").document(UUID().uuidString)
+            return dummy.addSnapshotListener { _, _ in }
+        }
+
+        let day = dayKey(for: date)
+        let docId = "\(sid)_\(day)_\(uid)"
+
+        let ref = db.collection("groups")
+            .document(gid)
+            .collection("voteEntries")
+            .document(docId)
+
+        return ref.addSnapshotListener { snap, error in
+            if let error = error {
+                onError(error)
+                return
+            }
+            guard let data = snap?.data(),
+                  let raw = data["slots"] as? [[String: Any]] else {
+                onChange([])
+                return
+            }
+            let set = Set(raw.compactMap { TimeSlot.fromDictionary($0) })
+            onChange(set)
         }
     }
 

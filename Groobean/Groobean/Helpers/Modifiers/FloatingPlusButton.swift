@@ -108,13 +108,13 @@ struct FloatingPlusButtonLink<Destination: View>: View {
  
  */
 struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
-    // 한글 주석: 각 선택지의 라벨과 목적지 뷰를 클로저로 주입받음 (네비게이션용)
+    //     각 선택지의 라벨과 목적지 뷰를 클로저로 주입받음 (네비게이션용)
     let label1: String
     let dest1: () -> Dest1
     let label2: String
     let dest2: () -> Dest2
     
-    // 한글 주석: 버튼 비주얼/레이아웃 파라미터
+    //     버튼 비주얼/레이아웃 파라미터
     var size: CGFloat = 56
     var trailing: CGFloat = 20
     var bottom: CGFloat = 150
@@ -124,7 +124,7 @@ struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
     var spacing: CGFloat = 14      // 펼침 시 각 옵션 간 간격
     var labelPadding: CGFloat = 10 // 옵션 라벨 캡슐 내 패딩
     
-    // 한글 주석: 펼침 상태
+    //     펼침 상태
     @State private var isOpen: Bool = false
     
     var body: some View {
@@ -222,7 +222,7 @@ struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
         }
         // 화면 전환/사라질 때 자동으로 접기
         .onDisappear {
-            // 한글 주석: 다른 화면으로 이동하거나, 이 뷰가 사라질 때 자동으로 닫음
+            //     다른 화면으로 이동하거나, 이 뷰가 사라질 때 자동으로 닫음
             isOpen = false
         }
     }

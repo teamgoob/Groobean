@@ -82,7 +82,9 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
     }
 
     // MARK: - 조율일정 생성
-    // 설명: /groups/{groupId}/pendingSchedules/{docId}에 문서를 생성하고 docId를 반환
+    // 설명:
+    // groups/{groupId}
+    // pendingSchedules/{docId}    에 문서를 생성하고 docId를 반환
     // 왜: ViewModel은 docId로 알림 전송 등 후속 작업을 하기 위함
     func createPendingSchedule(
         groupId: String,
@@ -104,7 +106,7 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
         let docId = ref.documentID
         let nowServer = FieldValue.serverTimestamp()
         let currentUser = AuthManager.shared.currentUserData?.id ?? "unknown"
-        // 한글 주석: 호출부에서 전달된 생성자 UID를 우선 사용하고, 비어 있으면 현재 사용자로 대체
+        //    호출부에서 전달된 생성자 UID를 우선 사용하고, 비어 있으면 현재 사용자로 대체
         let creatorUid = {
             let trimmed = createdByUid.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? currentUser : trimmed
@@ -298,11 +300,11 @@ final class PendingScheduleRepository: PendingScheduleRepositoryType {
         }
     }
     
-    // 한글 주석: FirestoreSwift 디코딩 사용(snap.data(as:)), createdByUid 등 필드가 모델로 매핑됨
+    //    FirestoreSwift 디코딩 사용(snap.data(as:)), createdByUid 등 필드가 모델로 매핑됨
     // MARK: - Read (단건 조회)
     /// 지정한 그룹/문서 ID로 조율일정을 단건 조회
     func fetchPendingById(groupId: String, documentId: String) async throws -> PendingScheduleModel? {
-        // 한글 주석: 경로 안전성 체크 (빈 문자열이면 Firestore가 "Document path cannot be empty." 예외를 던짐)
+        //    경로 안전성 체크 (빈 문자열이면 Firestore가 "Document path cannot be empty." 예외를 던짐)
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         let docId = documentId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !gid.isEmpty else {
