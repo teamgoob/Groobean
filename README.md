@@ -1,4 +1,4 @@
-![groobean-icon.png](ReadMePhoto/groobean-icon.png)
+<img width="960" height="540" alt="Groobean Architecture" src="https://github.com/user-attachments/assets/5bf0ab66-2c7f-4a06-8fcc-c80c71ecb60b" />![groobean-icon.png](ReadMePhoto/groobean-icon.png)
 
 ## Groobean
 
@@ -64,7 +64,7 @@
 
 ## 아키텍처
 
-![그루빈아키텍쳐.001.jpeg](ReadMePhoto/그루빈아키텍쳐.001.jpeg)
+![Groobean Architecture.png](ReadMePhoto/Groobean Architecture.png)
 
 ## 디자인패턴
 
