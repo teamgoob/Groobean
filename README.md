@@ -1,6 +1,7 @@
-<p align="center">
+<p align="left">
   <img src="ReadMePhoto/groobean-icon.png" width="120" />
 </p>
+
 ## Groobean
 
 > App Store: https://apps.apple.com/kr/app/groobean/id6755280798
