@@ -21,17 +21,17 @@
 
 ## 스크린샷
 
-![Groobean-1.png](ReadMePhoto/Groobean-1.png)
+<p align="center">
+  <img src="ReadMePhoto/Groobean-1.png" width="200" />
+  <img src="ReadMePhoto/Groobean-2.png" width="200" />
+  <img src="ReadMePhoto/Groobean-3.png" width="200" />
+</p>
 
-![Groobean-2.png](ReadMePhoto/Groobean-2.png)
-
-![Groobean-3.png](ReadMePhoto/Groobean-3.png)
-
-![Groobean-4.png](ReadMePhoto/Groobean-4.png)
-
-![Groobean-5.png](ReadMePhoto/Groobean-5.png)
-
-![Groobean-6.png](ReadMePhoto/Groobean-6.png)
+<p align="center">
+  <img src="ReadMePhoto/Groobean-4.png" width="200" />
+  <img src="ReadMePhoto/Groobean-5.png" width="200" />
+  <img src="ReadMePhoto/Groobean-6.png" width="200" />
+</p>
 
 ## 인원 - 담당 기능
 
