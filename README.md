@@ -1,4 +1,4 @@
-![groobean-icon.png](attachment:97e77d9f-d2c3-4ee2-af5f-bfc05e911c48:groobean-icon.png)
+![groobean-icon.png](ReadMePhoto/groobean-icon.png)
 
 ## Groobean
 
@@ -21,17 +21,17 @@
 
 ## 스크린샷
 
-![Groobean-1.png](attachment:d8f388bf-fa87-45b0-ba0f-4c68bf3fc712:Groobean-1.png)
+![Groobean-1.png](ReadMePhoto/Groobean-1.png)
 
-![Groobean-2.png](attachment:d584a218-3494-4e4d-a7c0-795770ad4f26:Groobean-2.png)
+![Groobean-2.png](ReadMePhoto/Groobean-2.png)
 
-![Groobean-3.png](attachment:9e48dc44-49d5-4228-a127-cfb0dd94c3d2:Groobean-3.png)
+![Groobean-3.png](ReadMePhoto/Groobean-3.png)
 
-![Groobean-4.png](attachment:8bb6618e-3245-4d9e-8f06-a669542342da:Groobean-4.png)
+![Groobean-4.png](ReadMePhoto/Groobean-4.png)
 
-![Groobean-5.png](attachment:ee27eb2d-e105-4adb-bdb7-7f7682f8c742:Groobean-5.png)
+![Groobean-5.png](ReadMePhoto/Groobean-5.png)
 
-![Groobean-6.png](attachment:1a2f657c-5315-4991-b9d2-278498f85923:Groobean-6.png)
+![Groobean-6.png](ReadMePhoto/Groobean-6.png)
 
 ## 인원 - 담당 기능
 
@@ -64,7 +64,7 @@
 
 ## 아키텍처
 
-![그루빈아키텍쳐.001.jpeg](attachment:bdb27ad8-4deb-4238-a014-082f559eaa87:그루빈아키텍쳐.001.jpeg)
+![그루빈아키텍쳐.001.jpeg](ReadMePhoto/그루빈아키텍쳐.001.jpeg)
 
 ## 디자인패턴
 
