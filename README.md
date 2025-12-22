@@ -1,5 +1,6 @@
-<img width="960" height="540" alt="Groobean Architecture" src="https://github.com/user-attachments/assets/5bf0ab66-2c7f-4a06-8fcc-c80c71ecb60b" />![groobean-icon.png](ReadMePhoto/groobean-icon.png)
-
+<p align="center">
+  <img src="ReadMePhoto/groobean-icon.png" width="120" />
+</p>
 ## Groobean
 
 > App Store: https://apps.apple.com/kr/app/groobean/id6755280798
@@ -64,7 +65,9 @@
 
 ## 아키텍처
 
-![Groobean Architecture.png](ReadMePhoto/Groobean Architecture.png)
+<p align="center">
+  <img src="ReadMePhoto/Groobean Architecture.png" width="600" />
+</p>
 
 ## 디자인패턴
 
