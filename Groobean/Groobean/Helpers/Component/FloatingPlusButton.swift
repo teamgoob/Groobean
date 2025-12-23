@@ -17,7 +17,7 @@ struct FloatingPlusButton: View {
     var trailing: CGFloat = 20
     var bottom: CGFloat = 150
     var background: Color = Constants.Colors.primaryColor
-    var foreground: Color = .white
+    var foreground: Color = Constants.Colors.backgroundColor
     var shadowOpacity: Double = 0.2
     
     var body: some View {
@@ -64,7 +64,7 @@ struct FloatingPlusButtonLink<Destination: View>: View {
     var trailing: CGFloat = 20
     var bottom: CGFloat = 150
     var background: Color = Constants.Colors.primaryColor
-    var foreground: Color = .white
+    var foreground: Color = Constants.Colors.backgroundColor
     var shadowOpacity: Double = 0.2
     
     var body: some View {
@@ -119,7 +119,7 @@ struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
     var trailing: CGFloat = 20
     var bottom: CGFloat = 150
     var background: Color = Constants.Colors.primaryColor
-    var foreground: Color = .white
+    var foreground: Color = Constants.Colors.backgroundColor
     var shadowOpacity: Double = 0.2
     var spacing: CGFloat = 14      // 펼침 시 각 옵션 간 간격
     var labelPadding: CGFloat = 10 // 옵션 라벨 캡슐 내 패딩
@@ -225,5 +225,80 @@ struct FloatingPlusSpeedDial<Dest1: View, Dest2: View>: View {
             //     다른 화면으로 이동하거나, 이 뷰가 사라질 때 자동으로 닫음
             isOpen = false
         }
+    }
+}
+
+
+
+
+extension View {
+    // 화면에 플로팅 + 버튼을 붙이는 헬퍼
+    func floatingPlusButton(
+        size: CGFloat = 56,
+        trailing: CGFloat = 20,
+        bottom: CGFloat = 150,
+        background: Color = Constants.Colors.primaryColor,
+        foreground: Color = Constants.Colors.backgroundColor,
+        shadowOpacity: Double = 0.2,
+        action: (() -> Void)? = nil
+    ) -> some View {
+        // 기존 View 위에 오버레이로 플로팅 버튼을 얹음
+        self.overlay(
+            FloatingPlusButton(
+                action: action,
+                size: size,
+                trailing: trailing,
+                bottom: bottom,
+                background: background,
+                foreground: foreground,
+                shadowOpacity: shadowOpacity
+            )
+        )
+    }
+
+    // 네비게이션 링크 버전
+    func floatingPlusLink<Destination: View>(
+        size: CGFloat = 56,
+        trailing: CGFloat = 20,
+        bottom: CGFloat = 150,
+        background: Color = Constants.Colors.primaryColor,
+        foreground: Color = Constants.Colors.backgroundColor,
+        shadowOpacity: Double = 0.2,
+        destination: Destination
+    ) -> some View {
+        self.overlay(
+            FloatingPlusButtonLink(
+                destination: destination,
+                size: size,
+                trailing: trailing,
+                bottom: bottom,
+                background: background,
+                foreground: foreground,
+                shadowOpacity: shadowOpacity
+            )
+        )
+    }
+
+    // 스피드 다이얼 버전
+    func floatingPlusSpeedDial<Dest1: View, Dest2: View>(
+        label1: String,
+        dest1: @escaping () -> Dest1,
+        label2: String,
+        dest2: @escaping () -> Dest2,
+        size: CGFloat = 56,
+        trailing: CGFloat = 20,
+        bottom: CGFloat = 150
+    ) -> some View {
+        self.overlay(
+            FloatingPlusSpeedDial(
+                label1: label1,
+                dest1: dest1,
+                label2: label2,
+                dest2: dest2,
+                size: size,
+                trailing: trailing,
+                bottom: bottom
+            )
+        )
     }
 }

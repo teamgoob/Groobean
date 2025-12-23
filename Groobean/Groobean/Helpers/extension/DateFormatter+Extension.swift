@@ -24,6 +24,14 @@ extension Date {
         f.dateFormat = "MM.dd"
         return f.string(from: self)
     }
+    
+    //리스트뷰에서 표기할 날짜 포맷
+    static let pendingSchedule: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "yy.MM.dd (E)"
+        return f
+    }()
 }
 
 extension DateFormatter {
@@ -34,10 +42,7 @@ extension DateFormatter {
         f.dateFormat = "yy.MM.dd (E)"
         return f
     }()
-}
-
-
-extension DateFormatter {
+    
     // 조율 마감일 표기를 위한 전용 포맷
     static let scheduleVoteEnd: DateFormatter = {
         let f = DateFormatter()
@@ -45,18 +50,15 @@ extension DateFormatter {
         f.dateFormat = "yyyy.MM.dd.EEEE"
         return f
     }()
-}
-
-extension DateFormatter { //ScheduleVotingView 에서 사용
-    static let shortKOR: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ko_KR")
-        f.dateFormat = "M월 d일(E)"
-        return f
-    }()
-}
-
-extension DateFormatter {
+    
+    //ScheduleVotingView 에서 사용
+        static let shortKOR: DateFormatter = {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "ko_KR")
+            f.dateFormat = "M월 d일(E)"
+            return f
+        }()
+    
     //ConfirmScheduleView에서 사용
     static let timeOnly: DateFormatter = {
         let f = DateFormatter()
@@ -64,9 +66,7 @@ extension DateFormatter {
         f.dateFormat = "a HH시 mm분"
         return f
     }()
-}
-
-extension DateFormatter {
+    
     // 24시간제 시:분
     static let hm: DateFormatter = {
         let f = DateFormatter()
@@ -74,11 +74,9 @@ extension DateFormatter {
         f.dateFormat = "HH:mm"
         return f
     }()
-}
-
-// 날짜만 표시
-// Text(dateOnly.yyMMdd..string(from: model.finalDate))
-extension DateFormatter {
+    
+    // 날짜만 표시
+    // Text(dateOnly.yyMMdd..string(from: model.finalDate))
     static let dateOnly: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ko_KR")
@@ -86,20 +84,4 @@ extension DateFormatter {
         return f
     }()
     
-    
-}
-
-struct ConfirmedTimeFormatter {    
-    //시작/끝 시간이 모두 있으면 "HH:mm~HH:mm", 아니면 시작만
-    static func timeLine(start: Date, end: Date?) -> String {
-        if let end { return "\(DateFormatter.hm.string(from: start))~\(DateFormatter.hm.string(from: end))" }
-        return DateFormatter.hm.string(from: start)
-    }
-
-    //     "yyyy.MM.dd E   HH:mm~HH:mm" 형태로 합성
-    static func dateAndTimeLine(date: Date, end: Date?) -> String {
-        let d = DateFormatter.pendingSchedule.string(from: date)
-        let t = timeLine(start: date, end: end)
-        return "\(d)   \(t)"
-    }
 }
