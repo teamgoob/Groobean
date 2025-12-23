@@ -71,28 +71,31 @@ struct BoardListView: View {
             viewModel.refreshPosts()
         }
         // MARK: - 플로팅 액션 버튼
-        .overlay(
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
-                        viewModel.addNewPost(newPost)
-                    })) {
-                        Image(systemName: "plus")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                            .foregroundColor(Constants.Colors.backgroundColor)
-                            .frame(width: 56, height: 56)
-                            .background(Constants.Colors.primaryColor)
-                            .clipShape(Circle())
-                            .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
-                    }
-                    .padding(.trailing, 20)
-                    .padding(.bottom, 150)
-                }
-            }
-        )
+//        .overlay(
+//            VStack {
+//                Spacer()
+//                HStack {
+//                    Spacer()
+//                    NavigationLink(destination: BoardEditingView(onPostCreated: { newPost in
+//                        viewModel.addNewPost(newPost)
+//                    })) {
+//                        Image(systemName: "plus")
+//                            .font(.title2)
+//                            .fontWeight(.semibold)
+//                            .foregroundColor(Constants.Colors.backgroundColor)
+//                            .frame(width: 56, height: 56)
+//                            .background(Constants.Colors.primaryColor)
+//                            .clipShape(Circle())
+//                            .shadow(color: Constants.Colors.textColor.opacity(0.2), radius: 4, x: 0, y: 2)
+//                    }
+//                    .padding(.trailing, 20)
+//                    .padding(.bottom, 150)
+//                }
+//            }
+//        )
+        .floatingPlusLink(destination: BoardEditingView(onPostCreated: { newPost in
+            viewModel.addNewPost(newPost)
+        }))
     }
 
     // MARK: - 컨텐츠 뷰들
