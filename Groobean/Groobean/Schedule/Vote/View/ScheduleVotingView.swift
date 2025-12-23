@@ -76,6 +76,12 @@ struct ScheduleVotingView: View {
     
     var body: some View {
         ScrollView(.vertical, showsIndicators: true) {
+            // MARK: - 스크롤 / 드래그 안내 텍스트
+            Text("왼쪽은 스크롤, 오른쪽은 드래그로 시간을 선택하세요.")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 8)
             HStack(spacing: 0) {
                 // MARK: 왼쪽 시간 레일 (단일 ScrollView 내 VStack)
                 leftTimeRail
@@ -88,7 +94,6 @@ struct ScheduleVotingView: View {
                     .background(Color(.systemBackground))
             }
         }
-        .background(Color(.systemGroupedBackground))
         .overlay(alignment: .topTrailing) {
             // 전체 해제 버튼: 선택이 없으면 비활성(반투명)
             Button {
@@ -107,12 +112,15 @@ struct ScheduleVotingView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(Constants.Colors.tintColor, in: Capsule())
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Constants.Colors.tintColor)
+                )
                 .opacity(viewModel.selected.isEmpty ? 0.8 : 1.0)
             }
             .buttonStyle(.plain)
             .disabled(viewModel.selected.isEmpty)
-            .padding(.top, 8)
+            .padding(.top, 50)
             .padding(.trailing, 12)
             .accessibilityLabel("전체 선택 해제")
         }
@@ -128,9 +136,11 @@ struct ScheduleVotingView: View {
                     // (권장) 저장은 상위에서 처리: 상위가 selectedDate를 캡처하고 있음
                     dismiss()
                 }
+                .foregroundColor(Constants.Colors.primaryColor)
             }
         }
-        .toolbarBackground(Color(.systemGroupedBackground))
+        .toolbarBackground(Constants.Colors.tintColor, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
 
         .task(id: selectedDate) {
             // 화면 최초 진입 및 날짜 변경 시 집계/내 선택 로드 → "n명" 배지 표시를 위해 필요
