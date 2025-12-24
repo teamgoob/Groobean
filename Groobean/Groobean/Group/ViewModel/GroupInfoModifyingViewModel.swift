@@ -27,6 +27,10 @@ final class GroupInfoModifyingViewModel {
     init(currentGroupId: String) {
         Task {
             self.currentGroupData = await GroupManager.shared.loadGroupData(for: currentGroupId) ?? GroupData(id: "", name: "", ownerId: "", members: [:], description: "", createdAt: Date())
+            self.newGroupName = self.currentGroupData.name
+            if let description = self.currentGroupData.description {
+                self.newGroupDescription = description
+            }
         }
     }
     

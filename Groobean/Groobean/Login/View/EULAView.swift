@@ -109,7 +109,7 @@ This agreement may be updated. Continued use of the service constitutes acceptan
                     Image(systemName: isAgreed ? "checkmark.square" : "square")
                         .resizable()
                         .frame(width: 20, height: 20)
-                        .foregroundStyle(Constants.Colors.primaryColor)
+                        .foregroundStyle(Constants.Colors.textColor)
                 }
             }
             .padding(.horizontal, 20)
