@@ -16,9 +16,11 @@ struct BoardCommentListCellView: View {
     var onLikeTapped: (() -> Void)?
     var onReplyTapped: ((CommentModel) -> Void)? // 전체 댓글 객체 전달
     var onDeleteTapped: (() -> Void)?
+    var onReportTapped: (() -> Void)?
     var onProfileImageTapped: (() -> AnyView)?
-    
+
     @State private var showingImageViewer: FullScreenImageViewer? = nil
+    @State private var showingActionMenu = false
     
     var body: some View {
         
@@ -64,18 +66,16 @@ struct BoardCommentListCellView: View {
                         }
                         
                         Spacer()
-                        
-                        // 삭제 버튼 (댓글 작성자만 표시)
-                        if isAuthor {
-                            Button(action: {
-                                onDeleteTapped?()
-                            }) {
-                                Image(systemName: "trash")
-                                    .font(.caption)
-                                    .foregroundColor(Constants.Colors.redColor)
-                            }
-                            .buttonStyle(PlainButtonStyle())
+
+                        // 더보기 버튼 (모든 사용자에게 표시)
+                        Button(action: {
+                            showingActionMenu = true
+                        }) {
+                            Image(systemName: "ellipsis")
+                                .font(.caption)
+                                .foregroundColor(Constants.Colors.lightGrayColor)
                         }
+                        .buttonStyle(PlainButtonStyle())
                     }
                     
                     // 댓글 이미지 (작성자 정보와 텍스트 사이에 위치)
@@ -182,6 +182,20 @@ struct BoardCommentListCellView: View {
         .padding(.vertical, 8)
         .fullScreenCover(item: $showingImageViewer) { imageViewer in
             imageViewer
+        }
+        .confirmationDialog("댓글 관리", isPresented: $showingActionMenu) {
+            if isAuthor {
+                // 자신의 댓글인 경우
+                Button("삭제하기", role: .destructive) {
+                    onDeleteTapped?()
+                }
+            } else {
+                // 타인의 댓글인 경우
+                Button("신고하기", role: .destructive) {
+                    onReportTapped?()
+                }
+            }
+            Button("취소", role: .cancel) { }
         }
     }
     

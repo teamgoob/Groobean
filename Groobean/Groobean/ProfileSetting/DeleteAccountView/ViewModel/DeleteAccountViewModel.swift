@@ -15,6 +15,7 @@ class DeleteAccountViewModel {
     
     var groupDatas: [GroupData] = []
     var isOwnerGroups: [GroupData] = []
+    var ownerOnlyGroups: [GroupData] = []
     
     var email = ""
     var password = ""
@@ -50,10 +51,15 @@ class DeleteAccountViewModel {
         guard let userId = AuthManager.shared.currentUser?.uid else { return }
         for groupData in groupDatas {
              if groupData.ownerId == userId {
-                self.isOwnerGroups.append(groupData)
+                 if groupData.members.count > 1 {
+                     self.isOwnerGroups.append(groupData)
+                 }
+                 if groupData.members.count == 1, groupData.ownerId == userId {
+                     self.ownerOnlyGroups.append(groupData)
+                 }
             }
         }
-        
+        dump(ownerOnlyGroups)
     }
     
     func reauthenticateCurrentUser(completion: @escaping (Result<Void, Error>) -> Void) {
@@ -108,6 +114,10 @@ class DeleteAccountViewModel {
         DeleteAccountManager.shared.showSheet = true
         DeleteAccountManager.shared.isDeletedAccount = false
         
+        for groupData in ownerOnlyGroups {
+            await GroupManager.shared.deleteGroup(with: groupData.id)
+            print(groupData.name + "그룹 삭제 완료")
+        }
         deleteAccount() // firestore Auth에 등록된 계정 삭제
         
         // 스토리지에 있는 이미지 삭제

@@ -8,7 +8,8 @@
 import SwiftUI
 import PhotosUI
 
-class BoardCommentListViewModel: ObservableObject {
+@MainActor
+class BoardCommentListViewModel: ObservableObject, ProfanityValidatable {
     @Published var comments: [CommentModel] = []
     @Published var commentText = ""
     @Published var isLoading = false
@@ -17,6 +18,9 @@ class BoardCommentListViewModel: ObservableObject {
     @Published var showDeleteAlert = false
     @Published var commentToDelete: CommentModel?
     @Published var showingTextField = false
+    @Published var showReportConfirmation = false
+    @Published var showReportView = false
+    @Published var commentToReport: CommentModel?
 
     // 답글 관련 상태 변수
     @Published var replyToUser: (id: String, username: String)? = nil
@@ -162,6 +166,13 @@ class BoardCommentListViewModel: ObservableObject {
 
     func addCommentAsync() async {
         guard !commentText.isEmpty else { return }
+
+        // 비속어 검증 - 프로토콜 메서드 사용 (백그라운드 처리)
+        let trimmedText = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard await validateProfanity(trimmedText, fieldName: "댓글") else {
+            return
+        }
+
         guard let currentUserId = AuthManager.shared.currentUser?.uid else {
             await MainActor.run {
                 errorMessage = "로그인이 필요합니다."
@@ -277,6 +288,26 @@ class BoardCommentListViewModel: ObservableObject {
         showDeleteAlert = true
     }
 
+    // MARK: - 댓글 신고 확인
+    func reportComment(_ comment: CommentModel) {
+        guard let currentUserId = AuthManager.shared.currentUser?.uid else {
+            errorMessage = "로그인이 필요합니다."
+            showError = true
+            return
+        }
+
+        // 자신의 댓글은 신고 불가
+        guard comment.ownerUid != currentUserId else {
+            errorMessage = "자신의 댓글은 신고할 수 없습니다."
+            showError = true
+            return
+        }
+
+        // 신고 확인 알림 표시
+        commentToReport = comment
+        showReportConfirmation = true
+    }
+
     // MARK: - 댓글 삭제 실행
     func performDeleteComment(_ comment: CommentModel) {
         Task {
@@ -387,6 +418,9 @@ struct BoardCommentListView: View {
                     onDeleteTapped: {
                         viewModel.deleteComment(comment)
                     },
+                    onReportTapped: {
+                        viewModel.reportComment(comment)
+                    },
                     onProfileImageTapped: {
                         // UserModel에서 UserData로 변환
                         let userData = UserData(
@@ -415,11 +449,11 @@ struct BoardCommentListView: View {
             viewModel.comments = [] // 기존 댓글 목록 초기화
             viewModel.loadComments()
         }
-        .alert("오류", isPresented: $viewModel.showError) {
-            Button("확인") { }
-        } message: {
-            Text(viewModel.errorMessage ?? "알 수 없는 오류가 발생했습니다.")
-        }
+        .profanityAlert(
+            isPresented: $viewModel.showError,
+            message: viewModel.errorMessage,
+            title: "오류"
+        )
         .alert("댓글 삭제", isPresented: $viewModel.showDeleteAlert) {
             Button("취소", role: .cancel) { }
             Button("삭제", role: .destructive) {
@@ -429,6 +463,25 @@ struct BoardCommentListView: View {
             }
         } message: {
             Text("이 댓글을 삭제하시겠습니까?\n삭제된 댓글은 복구할 수 없습니다.")
+        }
+        .alert("신고하기", isPresented: $viewModel.showReportConfirmation) {
+            Button("아니오", role: .cancel) { }
+            Button("예") {
+                viewModel.showReportView = true
+            }
+        } message: {
+            Text("신고하시겠습니까?")
+        }
+        .sheet(isPresented: $viewModel.showReportView) {
+            if let comment = viewModel.commentToReport {
+                ReportView(
+                    groupId: viewModel.groupId,
+                    targetType: .comment,
+                    targetID: comment.commentID,
+                    postID: viewModel.postId,
+                    targetOwnerUid: comment.ownerUid
+                )
+            }
         }
     }
 

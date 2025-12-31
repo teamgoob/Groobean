@@ -68,7 +68,8 @@ struct InlineTimeList: View {
                                 VStack(spacing: 0) {
                                     ForEach(0..<VoteSlotConfig.segmentsPerHour, id: \.self) { s in
                                         let slot = TimeSlot(hour: h, quarter: s)
-                                        let n = counts[slot] ?? 0
+                                        // 이 슬롯에 투표한 전체 인원 수를 votersBySlot 배열 길이로 계산
+                                        let n = votersBySlot[slot]?.count ?? 0
                                         let isMine = mySelection.contains(slot)
                                         
                                         HStack(spacing: 0) {

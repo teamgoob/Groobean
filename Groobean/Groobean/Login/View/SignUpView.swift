@@ -11,6 +11,7 @@ import SwiftUI
 struct SignUpView: View {
     // 이전 화면으로 돌아가기 기능
     @Environment(\.dismiss) var dismiss
+    @Environment(\.navigationPath) var path
     @State var signUpViewModel = SignUpViewModel()
     
     var body: some View {
@@ -75,7 +76,7 @@ struct SignUpView: View {
                             ZStack(alignment: .trailing) {
                                 // 비밀번호 표시 여부에 따라 SecureField 혹은 TextField 표시
                                 if signUpViewModel.isSecure {
-                                    SecureField("비밀번호 입력", text: $signUpViewModel.password)
+                                    SecureField("비밀번호 입력 (8 ~ 20자)", text: $signUpViewModel.password)
                                         .padding(.vertical, 1)
                                         .largeTextFieldStyle()
                                     // 비밀번호 글자 수가 설정한 제한을 넘지 않도록 구현
@@ -86,7 +87,7 @@ struct SignUpView: View {
                                             }
                                         }
                                 } else {
-                                    TextField("비밀번호 입력", text: $signUpViewModel.password)
+                                    TextField("비밀번호 입력 (8 ~ 20자)", text: $signUpViewModel.password)
                                         .largeTextFieldStyle()
                                     // 비밀번호 글자 수가 설정한 제한을 넘지 않도록 구현
                                     // 제한을 넘을 경우 추가로 입력되는 내용 자르기
@@ -114,7 +115,7 @@ struct SignUpView: View {
                             Text("이름")
                                 .foregroundStyle(Constants.Colors.textColor)
                                 .padding(.horizontal, 20)
-                            TextField("이름 입력", text: $signUpViewModel.name)
+                            TextField("이름 입력 (최대 10글자)", text: $signUpViewModel.name)
                                 .largeTextFieldStyle()
                             // 이름 글자 수가 설정한 제한을 넘지 않도록 구현
                             // 제한을 넘을 경우 추가로 입력되는 내용 자르기
@@ -146,8 +147,8 @@ struct SignUpView: View {
                 Button("확인", role: .cancel) {
                     // 입력한 정보 삭제
                     signUpViewModel.clearSignUpInfo()
-                    // 뒤로 가기
-                    dismiss()
+                    // 처음 화면으로 돌아가기
+                    path.wrappedValue = NavigationPath()
                 }
             } message: {
                 Text("스팸 메일함도 확인해주세요.")

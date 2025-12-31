@@ -76,7 +76,7 @@ final class ScheduleListViewModel: ObservableObject {
     
     
     // MARK: - 실시간 리스너 (schedules) 관리
-    // Firestore 리스너 핸들
+    //    Firestore 리스너 핸들(해제/중복 구독 방지용)
     private var schedulesListener: ListenerRegistration?
 
     /// 외부에서 현재 리스닝 여부 확인용
@@ -85,34 +85,31 @@ final class ScheduleListViewModel: ObservableObject {
     /// 그룹 ID 기반 실시간 구독 시작
     @MainActor
     func startListening(groupId: String) {
-        // 그룹 ID가 비어 있으면 리스너 해제 및 목록 초기화
-        guard !groupId.isEmpty else {
-            self.pendingSchedules = []
-            schedulesListener?.remove()
-            schedulesListener = nil
+        //    groupId 공백 제거 후 검증
+        let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gid.isEmpty else {
+            stopListening()
+            pendingSchedules = []
             return
         }
-        // 기존 리스너 해제
-        schedulesListener?.remove()
-        schedulesListener = nil
 
-        let query = Firestore.firestore()
-            .collection("groups").document(groupId)
-            .collection("pendingSchedules")
-            .order(by: "voteStartDate", descending: false)
+        //    중복 구독 방지(기존 리스너 해제)
+        stopListening()
 
-        // 실시간 구독 시작
-        schedulesListener = query.addSnapshotListener { [weak self] snapshot, error in
-            if let error = error {
+        //    Firestore 직접 접근은 Repository로 위임하여 ViewModel 책임을 줄임
+        schedulesListener = repository.startListeningPendingSchedules(
+            groupId: gid,
+            onChange: { [weak self] items in
+                //    리스너 콜백 스레드는 보장되지 않으므로 MainActor로 상태 업데이트 통일
+                Task { @MainActor in
+                    self?.pendingSchedules = items
+                }
+            },
+            onError: { error in
+                //    에러 발생 시 로그만 남기고, 기존 목록은 유지(UX 관점에서 갑작스런 빈 화면 방지)
                 print("🔥 schedules listener error: \(error)")
             }
-            guard let docs = snapshot?.documents else {
-                DispatchQueue.main.async { self?.pendingSchedules = [] }
-                return
-            }
-            let items = docs.compactMap { PendingScheduleModel.fromSnapshot($0) }
-            DispatchQueue.main.async { self?.pendingSchedules = items }
-        }
+        )
     }
 
     /// 실시간 구독 중단

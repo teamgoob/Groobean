@@ -47,7 +47,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     
     // Firestore 접근을 뷰모델에서 직접 하지 않고 저장소(Repository)로 위임
     private let repository: ScheduleVoteRepository
-    // 한글 주석: 런타임에 식별자(gid/sid)를 주입/갱신할 수 있도록 변경
+    //    런타임에 식별자(gid/sid)를 주입/갱신할 수 있도록 변경
     @Published var scheduleId: String
     @Published var groupId: String
 
@@ -201,7 +201,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
         }
     }
 
-    // 한글 주석: 특정 날짜의 집계 카운트를 서버에서 읽어서 캐시에 반영
+    //    특정 날짜의 집계 카운트를 서버에서 읽어서 캐시에 반영
     func loadAggregates(for date: Date) async {
         let gid = groupId.trimmingCharacters(in: .whitespacesAndNewlines)
         let sid = scheduleId.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -358,7 +358,7 @@ final class ScheduleVotingResultViewModel: ObservableObject {
     // 날짜별 나의 선택 슬롯 (하이라이트용) – 뷰가 재생성돼도 유지됨
     @Published var mySelectionsByDate: [Date: Set<TimeSlot>] = [:]
     
-    // 한글 주석: 시트에서 선택한 시간대를 저장(이 VM이 보유한 gid/sid 사용)
+    //    시트에서 선택한 시간대를 저장(이 VM이 보유한 gid/sid 사용)
     func saveMyVotes(for date: Date, slots: Set<TimeSlot>) async {
         let dayKey = Calendar.current.startOfDay(for: date)
 

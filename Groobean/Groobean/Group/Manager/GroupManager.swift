@@ -388,6 +388,13 @@ final class GroupManager {
                 .collection("UserGoalProgress")
                 .getDocuments()
             snapshotForUserGoalProgress.documents.forEach { $0.reference.delete() }
+            
+            // 그룹 신고 정보 삭제
+            let snapshotForReport = try await db.collection("groups")
+                .document(groupId)
+                .collection("reports")
+                .getDocuments()
+            snapshotForReport.documents.forEach { $0.reference.delete() }
 
             // 확정일정, 조율일정, 투표 내용 삭제
             let groupRef = db.collection("groups").document(groupId)

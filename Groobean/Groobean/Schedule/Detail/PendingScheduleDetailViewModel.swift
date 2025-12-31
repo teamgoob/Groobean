@@ -20,7 +20,7 @@ final class PendingScheduleDetailViewModel: ObservableObject {
     /// 다른 문서로 이동하거나 상위에서 전달된 모델이 바뀔 때 뷰모델의 스케줄을 갱신
     /// - 왜: @StateObject 재사용 시 이전 문서의 createdByUid로 권한 판정되는 문제 방지
     func updateSchedule(_ new: PendingScheduleModel) {
-        // 한글 주석: 변경된 모델로 교체하여 canShowBothButtons 등 계산 프로퍼티가 최신 값으로 동작
+        //     변경된 모델로 교체하여 canShowBothButtons 등 계산 프로퍼티가 최신 값으로 동작
         self.schedule = new
     }
     @MainActor

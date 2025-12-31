@@ -263,13 +263,17 @@ struct BoardEditingView: View {
     private func createPost() {
         Task {
             let result = await viewModel.createPost()
-            
+
             await MainActor.run {
                 switch result {
                 case .success(let post):
                     onPostCreated(post)
                     dismiss()
                 case .failure(let error):
+                    // validationFailed는 이미 validateForm()에서 에러 메시지를 설정했으므로 덮어쓰지 않음
+                    if case .validationFailed = error {
+                        return
+                    }
                     viewModel.showError(error.localizedDescription)
                 }
             }
@@ -278,16 +282,20 @@ struct BoardEditingView: View {
     
     private func updatePost() {
         guard let postToEdit = postToEdit else { return }
-        
+
         Task {
             let result = await viewModel.updatePost(postToEdit: postToEdit)
-            
+
             await MainActor.run {
                 switch result {
                 case .success(let post):
                     onPostCreated(post)
                     dismiss()
                 case .failure(let error):
+                    // validationFailed는 이미 validateForm()에서 에러 메시지를 설정했으므로 덮어쓰지 않음
+                    if case .validationFailed = error {
+                        return
+                    }
                     viewModel.showError(error.localizedDescription)
                 }
             }

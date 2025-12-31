@@ -179,7 +179,7 @@ struct ProfileSettingView: View {
             EmptyView()
         case .deleteAccount:
             DeleteAccountView()
-                .hideFloatingTabBar(forNow: false, forNext: true)
+                .hideFloatingTabBar(forNow: false, forNext: false)
         }
     }
 }

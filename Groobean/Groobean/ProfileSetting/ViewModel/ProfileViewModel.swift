@@ -17,7 +17,7 @@ enum isMyProfile {
 
 @MainActor
 @Observable
-class ProfileViewModel {
+class ProfileViewModel: ProfanityValidatable {
     // 사용자가 이미지 선택 시, 데이터를 변환하는 함수
     var userData: Binding<UserData?> {
         didSet {
@@ -50,7 +50,11 @@ class ProfileViewModel {
             }
         }
     }
-    
+
+    // 에러 처리 관련 프로퍼티들
+    var errorMessage: String?
+    var showError = false
+
     // 프로필 이미지 관련 프로퍼티들
     var selectedItem: PhotosPickerItem?  {  // 사용자가 선택한 이미지 항목
         didSet {
@@ -104,18 +108,34 @@ class ProfileViewModel {
         }
     }
     
-    func updateUserDatawithFirebase() async {
+    func updateUserDatawithFirebase() async -> Bool {
+        // 비속어 검증 (변경사항 체크보다 먼저 실행) - 프로토콜 메서드 사용
+        var validations: [(text: String, fieldName: String)] = []
+
+        if !newBio.isBlank {
+            validations.append((newBio, "소개글"))
+        }
+        if !newNickName.isEmpty {
+            validations.append((newNickName, "닉네임"))
+        }
+
+        guard await validateMultipleProfanity(validations) else {
+            return false
+        }
+
         print("변경사항 체크")
         do {
-            guard try checkChangeData() else { return }
+            guard try checkChangeData() else { return false }
         } catch {
             print("사용자 아이디 불러오기 실패로 함수 중단")
+            return false
         }
+
         print("변경사항 있음")
         print("유저 데이터 원본 가드렛바인딩 시작")
-        guard let userData = userData.wrappedValue else { return }
+        guard let userData = userData.wrappedValue else { return false }
         print("유저 데이터 원본 가드렛바인딩 성공")
-        
+
         print("새로운 유저데이터 객체 생성")
         var newUserData = UserData(
             id: userData.id,
@@ -124,7 +144,7 @@ class ProfileViewModel {
             groupIds: AuthManager.shared.currentUserData?.groupIds ?? [],
             selectedGroupId: AuthManager.shared.currentUserData?.selectedGroupId
         )
-        
+
         if newBio.isBlank {
             newUserData.bio = nil
         } else {
@@ -164,9 +184,11 @@ class ProfileViewModel {
                 print("사용자 아이디 불러오기 실패로 함수 중단")
             }
 //            updateComplete.toggle()
+            return true
         } catch {
             // Firebase Firestore 사용자 정보 업로드 실패 시
             print("DEBUG: Failed to upload user data with error \(error.localizedDescription)")
+            return false
         }
     }
     
