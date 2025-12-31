@@ -16,9 +16,9 @@ final class AuthManager {
     // 싱글톤 구현
     static let shared = AuthManager()
     static let testerAccounts: [(email: String, password: String)] = [
-        ("email_hidden_1", "pw_hidden"),
-        ("email_hidden_2", "pw_hidden"),
-        ("email_hidden_3", "pw_hidden"),
+        ("email_hidden_1", "pw_hidden_1"),
+        ("email_hidden_2", "pw_hidden_2"),
+        ("email_hidden_3", "pw_hidden_3"),
     ]
     
     // 로그인 상태 저장 - nil: 확인 중 / true: 로그인 성공 / false: 로그인 실패

@@ -50,3 +50,7 @@ Groobean/Groobean/GoogleService-Info.plist
 # vim 등 편집기에서 생성하는 임시 파일
 *.swp
 *.swo
+
+# public 레포지토리 공개용 삭제 파일
+*.plist
+*.entitlements
